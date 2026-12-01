@@ -2,14 +2,13 @@
 
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import Image from "next/image";
 import {
   motion,
-  scroll,
   useInView,
-  useMotionValue,
   useReducedMotion,
+  useScroll,
   useTransform,
   useMotionValueEvent,
   type MotionValue,
@@ -101,7 +100,7 @@ function ProofCard({ card, layout, progress, reduced, active }: { card: Card; la
       data-elevated-card={card.id}
       aria-label={card.name}
       className="pointer-events-none absolute select-none overflow-hidden rounded-[20px] text-left shadow-[0_30px_76px_-34px_rgba(0,0,0,0.58)] outline-none ring-1 ring-black/[0.08] md:rounded-[24px]"
-      style={{ left: layout.left, top: layout.top, width: layout.width, aspectRatio: layout.aspectRatio, y, x, zIndex: layout.zIndex, willChange: active && !reduced ? "transform" : undefined }}
+      style={{ left: layout.left, top: layout.top, width: layout.width, aspectRatio: layout.aspectRatio, y: active ? y : y.get(), x: active ? x : x.get(), zIndex: layout.zIndex, willChange: active && !reduced ? "transform" : undefined }}
     >
       <Image src={enc(card.image)} alt="" fill sizes="(max-width: 767px) 34vw, (max-width: 1439px) 26vw, 440px" draggable={false} className="object-cover brightness-[0.62] saturate-[0.82]" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-black/5" />
@@ -126,7 +125,7 @@ function ProofCard({ card, layout, progress, reduced, active }: { card: Card; la
     </motion.article>
   );
 }
-function Title({ progress, reduced }: { progress: MotionValue<number>; reduced: boolean }) {
+function Title({ progress, reduced, active }: { progress: MotionValue<number>; reduced: boolean; active: boolean }) {
   const tr = usePublicCopy();
   const dark = useTransform(progress, [0, 0.35, 0.41, 0.43, 1], [1, 1, 0, 0, 0]);
   const light = useTransform(progress, [0, 0.35, 0.43, 0.49, 1], [0, 0, 0, 1, 1]);
@@ -137,8 +136,8 @@ function Title({ progress, reduced }: { progress: MotionValue<number>; reduced: 
 
   return (
     <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden" aria-hidden>
-      <motion.div className={`${title} text-[#171412]`} style={{ opacity: dark, x }}>{darkWords}</motion.div>
-      <motion.div className={`${title} text-white`} style={{ opacity: light, x }}>{lightWords}</motion.div>
+      <motion.div className={`${title} text-[#171412]`} style={{ opacity: active ? dark : dark.get(), x: active ? x : x.get() }}>{darkWords}</motion.div>
+      <motion.div className={`${title} text-white`} style={{ opacity: active ? light : light.get(), x: active ? x : x.get() }}>{lightWords}</motion.div>
     </div>
   );
 }
@@ -148,14 +147,9 @@ export default function BrandsElevatedScrollV2() {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = Boolean(useReducedMotion());
   const active = useInView(ref, { margin: "96px 0px" });
-  const scrollYProgress = useMotionValue(0);
-  useEffect(() => {
-    const target = ref.current;
-    if (!target || !active) return;
-    // Keep the runway in document flow. Only the nearby scene needs a
-    // scroll sampler; it reads the current position when entering either way.
-    return scroll((progress: number) => scrollYProgress.set(progress), { target, offset: ["start start", "end end"] });
-  }, [active, scrollYProgress]);
+  // Keep the native scroll timeline when the chapter is nearby. Swapping the
+  // style bindings to their current values releases the animations offscreen.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
 
   /* Symmetric midpoint transition: the second row passes during the switch,
      with equal visual weight on the off-white and black halves. */
@@ -172,8 +166,8 @@ export default function BrandsElevatedScrollV2() {
       aria-label={tr("Brands elevated — selected client results")}
     >
       <div className="sticky top-0 h-[100dvh] min-h-[100svh] overflow-hidden bg-bg-surface-light">
-        <motion.div className="pointer-events-none absolute inset-0 bg-bg-dark" style={{ opacity: black }} aria-hidden />
-        <Title progress={scrollYProgress} reduced={reduced} />
+        <motion.div className="pointer-events-none absolute inset-0 bg-bg-dark" style={{ opacity: active ? black : black.get() }} aria-hidden />
+        <Title progress={scrollYProgress} reduced={reduced} active={active} />
         <div className={`absolute inset-0 z-10 hidden md:block ${styles.cardPlane}`}>
           {CARDS.map((card, i) => <ProofCard key={card.id} card={card} layout={DESKTOP[i]} progress={scrollYProgress} reduced={reduced} active={active} />)}
         </div>
