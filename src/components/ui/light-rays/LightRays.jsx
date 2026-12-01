@@ -54,6 +54,7 @@ const LightRays = ({
   onUnavailable = noop,
   onFirstFrame = noop,
   holdFirstFrame = false,
+  active = true,
   className = ''
 }) => {
   const containerRef = useRef(null);
@@ -63,16 +64,19 @@ const LightRays = ({
   const smoothMouseRef = useRef({ x: 0.5, y: 0.5 });
   const animationIdRef = useRef(null);
   const holdRef = useRef(holdFirstFrame);
-  const wakeRef = useRef(null);
+  const activeRef = useRef(false);
+  const syncRef = useRef(null);
   const meshRef = useRef(null);
   const cleanupFunctionRef = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
   const observerRef = useRef(null);
 
   useEffect(() => {
     holdRef.current = holdFirstFrame;
-    if (!holdFirstFrame) wakeRef.current?.();
-  }, [holdFirstFrame]);
+    activeRef.current = active && isVisible;
+    syncRef.current?.();
+  }, [active, holdFirstFrame, isVisible]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -81,6 +85,7 @@ const LightRays = ({
       entries => {
         const entry = entries[0];
         setIsVisible(entry.isIntersecting);
+        if (entry.isIntersecting) setHasEntered(true);
       },
       { threshold: 0.1 }
     );
@@ -96,7 +101,7 @@ const LightRays = ({
   }, []);
 
   useEffect(() => {
-    if (!isVisible || !containerRef.current) return;
+    if (!hasEntered || !containerRef.current) return;
 
     if (cleanupFunctionRef.current) {
       cleanupFunctionRef.current();
@@ -317,7 +322,8 @@ void main() {
       let lastPaint;
       const loop = t => {
         animationIdRef.current = null;
-        if (!rendererRef.current || !uniformsRef.current || !meshRef.current) {
+        if (!activeRef.current || document.hidden || !rendererRef.current || !uniformsRef.current || !meshRef.current) {
+          lastPaint = undefined;
           return;
         }
 
@@ -344,22 +350,33 @@ void main() {
         }
       };
       function wake() {
-        if (animationIdRef.current === null) animationIdRef.current = requestAnimationFrame(loop);
+        if (activeRef.current && !document.hidden && animationIdRef.current === null) {
+          animationIdRef.current = requestAnimationFrame(loop);
+        }
       }
-      wakeRef.current = wake;
+      function sync() {
+        if (!activeRef.current || document.hidden) {
+          if (animationIdRef.current !== null) cancelAnimationFrame(animationIdRef.current);
+          animationIdRef.current = null;
+          lastPaint = undefined;
+        } else if (!holdRef.current || !painted) wake();
+      }
+      syncRef.current = sync;
 
       canvas.addEventListener('webglcontextlost', onUnavailable);
       window.addEventListener('resize', updatePlacement);
+      document.addEventListener('visibilitychange', sync);
 
       cleanupFunctionRef.current = () => {
-        wakeRef.current = null;
-        if (animationIdRef.current) {
+        syncRef.current = null;
+        if (animationIdRef.current !== null) {
           cancelAnimationFrame(animationIdRef.current);
           animationIdRef.current = null;
         }
 
         canvas.removeEventListener('webglcontextlost', onUnavailable);
         window.removeEventListener('resize', updatePlacement);
+        document.removeEventListener('visibilitychange', sync);
 
         if (renderer) {
           try {
@@ -396,7 +413,7 @@ void main() {
       }
     };
   }, [
-    isVisible,
+    hasEntered,
     onUnavailable,
     onFirstFrame,
     raysOrigin,
@@ -463,7 +480,7 @@ void main() {
 
   useEffect(() => {
     const handleMouseMove = e => {
-      if (!containerRef.current || !rendererRef.current) return;
+      if (!activeRef.current || document.hidden || !containerRef.current || !rendererRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;

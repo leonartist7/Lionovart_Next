@@ -17,8 +17,7 @@
 .pause { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid #e5192a40; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
 .pause svg { width: 14px; height: 14px; }
 .actions :is(a,button):focus-visible { outline: 2px solid var(--color-brand-red,#e5192a); outline-offset: 5px; }
-.section[data-motion-active=true] :is(.headlineTrack,.outcomeTrack) { animation-play-state: running; }
-.section:is(:hover,:focus-within) :is(.headlineTrack,.outcomeTrack) { animation-play-state: paused; }
+.section[data-motion-active=true]:not(:hover,:focus-within) [data-track-visible=true] > :is(.headlineTrack,.outcomeTrack) { animation-play-state: running; }
 @keyframes campaign-drift { to { transform: translateX(-50%); } }
 @media(max-width:639px) { .footer { flex-direction: column; align-items: flex-start; gap: 1rem; }.actions { width: 100%; justify-content: space-between; }.headlineCopy { letter-spacing: -.045em; } }
 @media(prefers-reduced-motion:reduce) {

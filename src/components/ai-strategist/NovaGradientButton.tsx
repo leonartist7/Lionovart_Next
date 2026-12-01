@@ -10,7 +10,6 @@ export function NovaGradientButton({ label = "Talk to Nova", onClick }: { label?
       variant="white"
       metalTone="gold"
       textColor="#17120a"
-      alwaysAnimate
       onClick={onClick}
     />
   );

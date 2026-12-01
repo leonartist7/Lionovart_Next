@@ -2,12 +2,14 @@
 
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import {
   motion,
+  scroll,
+  useInView,
+  useMotionValue,
   useReducedMotion,
-  useScroll,
   useTransform,
   useMotionValueEvent,
   type MotionValue,
@@ -89,18 +91,17 @@ const MOBILE: Layout[] = [
   { left: "calc(96% - clamp(128px,34vw,210px))", top: "158%", width: "clamp(128px,34vw,210px)", aspectRatio: "4 / 5", yFrom: "0vh", yTo: "-105vh", xFrom: "0vw", xTo: "0vw", zIndex: 30 },
 ];
 
-function ProofCard({ card, layout, progress, reduced }: { card: Card; layout: Layout; progress: MotionValue<number>; reduced: boolean }) {
+function ProofCard({ card, layout, progress, reduced, active }: { card: Card; layout: Layout; progress: MotionValue<number>; reduced: boolean; active: boolean }) {
   const tr = usePublicCopy();
   const y = useTransform(progress, [0, 1], reduced ? ["0vh", "0vh"] : [layout.yFrom, layout.yTo]);
   const x = useTransform(progress, [0, 1], reduced ? ["0vw", "0vw"] : [layout.xFrom ?? "0vw", layout.xTo ?? "0vw"]);
-  const scale = useTransform(progress, [0, 0.5, 1], [1, 1, 1]);
 
   return (
     <motion.article
       data-elevated-card={card.id}
       aria-label={card.name}
       className="pointer-events-none absolute select-none overflow-hidden rounded-[20px] text-left shadow-[0_30px_76px_-34px_rgba(0,0,0,0.58)] outline-none ring-1 ring-black/[0.08] md:rounded-[24px]"
-      style={{ left: layout.left, top: layout.top, width: layout.width, aspectRatio: layout.aspectRatio, y, x, scale, zIndex: layout.zIndex, willChange: reduced ? undefined : "transform" }}
+      style={{ left: layout.left, top: layout.top, width: layout.width, aspectRatio: layout.aspectRatio, y, x, zIndex: layout.zIndex, willChange: active && !reduced ? "transform" : undefined }}
     >
       <Image src={enc(card.image)} alt="" fill sizes="(max-width: 767px) 34vw, (max-width: 1439px) 26vw, 440px" draggable={false} className="object-cover brightness-[0.62] saturate-[0.82]" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/25 to-black/5" />
@@ -146,7 +147,15 @@ export default function BrandsElevatedScrollV2() {
   const tr = usePublicCopy();
   const ref = useRef<HTMLDivElement>(null);
   const reduced = Boolean(useReducedMotion());
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const active = useInView(ref, { margin: "96px 0px" });
+  const scrollYProgress = useMotionValue(0);
+  useEffect(() => {
+    const target = ref.current;
+    if (!target || !active) return;
+    // Keep the runway in document flow. Only the nearby scene needs a
+    // scroll sampler; it reads the current position when entering either way.
+    return scroll((progress: number) => scrollYProgress.set(progress), { target, offset: ["start start", "end end"] });
+  }, [active, scrollYProgress]);
 
   /* Symmetric midpoint transition: the second row passes during the switch,
      with equal visual weight on the off-white and black halves. */
@@ -157,7 +166,7 @@ export default function BrandsElevatedScrollV2() {
   return (
     <div
       ref={ref}
-      data-brands-scroll-scene data-nav-surface="light"
+      data-brands-scroll-scene data-nav-surface="light" data-results-motion-active={active}
       className={`relative w-full ${reduced ? "min-h-[140svh]" : "h-[225svh] md:h-[245svh] lg:h-[250svh]"}`}
       style={{ background: "linear-gradient(to bottom, var(--site-surface-light) 0%, var(--site-surface-light) 45%, var(--site-surface-dark) 55%, var(--site-surface-dark) 100%)" }}
       aria-label={tr("Brands elevated — selected client results")}
@@ -166,10 +175,10 @@ export default function BrandsElevatedScrollV2() {
         <motion.div className="pointer-events-none absolute inset-0 bg-bg-dark" style={{ opacity: black }} aria-hidden />
         <Title progress={scrollYProgress} reduced={reduced} />
         <div className={`absolute inset-0 z-10 hidden md:block ${styles.cardPlane}`}>
-          {CARDS.map((card, i) => <ProofCard key={card.id} card={card} layout={DESKTOP[i]} progress={scrollYProgress} reduced={reduced} />)}
+          {CARDS.map((card, i) => <ProofCard key={card.id} card={card} layout={DESKTOP[i]} progress={scrollYProgress} reduced={reduced} active={active} />)}
         </div>
         <div className={`absolute inset-0 z-10 md:hidden ${styles.cardPlane}`}>
-          {CARDS.map((card, i) => <ProofCard key={card.id} card={card} layout={MOBILE[i]} progress={scrollYProgress} reduced={reduced} />)}
+          {CARDS.map((card, i) => <ProofCard key={card.id} card={card} layout={MOBILE[i]} progress={scrollYProgress} reduced={reduced} active={active} />)}
         </div>
       </div>
     </div>

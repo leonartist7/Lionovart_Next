@@ -75,7 +75,7 @@ function CompactClosing({ words, onStart, ringRef, chapterInJourney }: { words: 
         <div className={styles.stage} data-closing-stage>
           <div className={styles.action} data-closing-action>
             <TrailAttractionTarget>
-              <LiquidMetalButton label={fr ? "Commencer" : "Start"} width={220} paused={paused} shaderEnabled={!compact && !saveData && !reducedMotion && inView && revealed} onClick={() => intakeDialog.current?.showModal()} />
+              <LiquidMetalButton label={fr ? "Commencer" : "Start"} width={220} paused={paused} shaderEnabled={!compact} onClick={() => intakeDialog.current?.showModal()} />
             </TrailAttractionTarget>
           </div>
         </div>

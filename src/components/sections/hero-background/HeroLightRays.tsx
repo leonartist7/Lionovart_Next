@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useState, useSyncExternalStore } from "react";
-import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
+import { useCallback, useState } from "react";
+import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
 import { motion, useMotionValueEvent, useTransform } from "framer-motion";
 import { useLionJourney } from "../lion-journey/LionJourney";
@@ -11,12 +11,6 @@ import styles from "./HeroLightRays.module.css";
 
 // Load the ray shader only on the client.
 const LightRays = dynamic(() => import("@/components/ui/light-rays/LightRays"), { ssr: false });
-const subscribeVisibility = (callback: () => void) => {
-  document.addEventListener("visibilitychange", callback);
-  return () => document.removeEventListener("visibilitychange", callback);
-};
-const isPageVisible = () => document.visibilityState === "visible";
-const serverVisible = () => false;
 
 export default function HeroLightRays() {
   const { openingProgress } = useLionJourney()!;
@@ -24,19 +18,19 @@ export default function HeroLightRays() {
   const opacity = useTransform(openingProgress, [0, 0.03, 0.26], [1, 1, 0]);
   useMotionValueEvent(openingProgress, "change", progress => setActive(progress <= 0.25));
   const { composition: { scene } } = useHeroComposition();
-  const visible = useSyncExternalStore(subscribeVisibility, isPageVisible, serverVisible);
-  const reducedMotion = useHydratedReducedMotion();
+  const { available, running } = useDecorativeMotion(active);
   const { released } = useIntroLifecycle();
   const [graphicsUnavailable, setGraphicsUnavailable] = useState(false);
   const [painted, setPainted] = useState(false);
   const showStill = useCallback(() => { setGraphicsUnavailable(true); setPainted(false); }, []);
   const showLive = useCallback(() => setPainted(true), []);
-  const still = reducedMotion || graphicsUnavailable;
-  const animated = active && visible && !still;
+  const still = !available || graphicsUnavailable;
+  const animated = running && !graphicsUnavailable;
 
   return <motion.div className={styles.host} style={{ opacity }} aria-hidden="true" data-hero-light-rays data-intro-rays={!active || still ? "still" : painted ? "live" : "pending"} data-rays-active={animated} data-rays-color={scene.raysColor} data-rays-secondary-color="#ef152b" data-rays-cycle-seconds="16" data-rays-origin={scene.raysOrigin}>
     {active && <div className={styles.still} style={{ background: `radial-gradient(ellipse at 50% ${scene.raysOrigin === "top-center" ? "0%" : "100%"}, ${scene.raysColor}33 0%, ${scene.raysColor}0d 35%, transparent 72%)` }} />}
-    {animated && <LightRays
+    {!still && (animated || painted) && <LightRays
+      active={animated}
       onUnavailable={showStill}
       onFirstFrame={showLive}
       holdFirstFrame={!released}

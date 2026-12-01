@@ -27,6 +27,8 @@ export default function HeroSitePeek() {
   const input = useRef<HTMLInputElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const shader = useRef<HTMLDivElement>(null);
+  const rim = useRef<ShaderMount | null>(null);
+  const shaderFailed = useRef(false);
   const request = useRef<AbortController | null>(null);
   const reduced = useReducedMotion();
   const visible = useInView(host, { amount: .01 });
@@ -35,22 +37,39 @@ export default function HeroSitePeek() {
   const [chapterVisible, setChapterVisible] = useState(() => openingProgress.get() < .26 / 1.6);
   useMotionValueEvent(openingProgress, "change", p => setChapterVisible(p < .26 / 1.6));
   // The pinned hero remains geometrically in view after its authored fade.
-  const { running } = useDecorativeMotion(visible && chapterVisible && released && step === "closed");
+  const { available, running } = useDecorativeMotion(visible && chapterVisible && released && step === "closed");
+  const hasRim = available && step === "closed";
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => () => setPaused?.(false), [setPaused]);
   useEffect(() => {
     const surface = shader.current;
-    if (!surface || !running) return;
-    let mount: ShaderMount | undefined;
-    try {
-      mount = new ShaderMount(surface, liquidMetalFragmentShader, liquidMetalMaterial,
-        { antialias: false, powerPreference: 'low-power' }, .6, 0, 1.5, liquidMetalPixelBudget);
-    } catch { surface.replaceChildren(); return; }
-    const useFallback = () => { mount?.dispose(); mount = undefined; };
-    const canvas = mount.canvasElement;
-    canvas.addEventListener('webglcontextlost', useFallback, { once: true });
-    return () => { canvas.removeEventListener('webglcontextlost', useFallback); mount?.dispose(); };
-  }, [running]);
+    if (!surface) return;
+    const useFallback = () => {
+      shaderFailed.current = true;
+      rim.current?.dispose();
+      rim.current = null;
+    };
+    surface.addEventListener('webglcontextlost', useFallback, { capture: true });
+    return () => {
+      surface.removeEventListener('webglcontextlost', useFallback, { capture: true });
+      rim.current?.dispose();
+      rim.current = null;
+    };
+  }, [hasRim]);
+  useEffect(() => {
+    const surface = shader.current;
+    if (!surface || !hasRim || shaderFailed.current) return;
+    if (!rim.current && running) {
+      try {
+        rim.current = new ShaderMount(surface, liquidMetalFragmentShader, liquidMetalMaterial,
+          { antialias: false, powerPreference: 'low-power' }, .6, 0, 1.5, liquidMetalPixelBudget);
+      } catch {
+        shaderFailed.current = true;
+        surface.replaceChildren();
+      }
+    }
+    rim.current?.setSpeed(running ? .6 : 0);
+  }, [hasRim, running]);
   const changeStep = (next: Step) => { setError(""); setStep(next); };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -92,8 +111,8 @@ export default function HeroSitePeek() {
     onKeyDown={event => { if (event.key === "Escape" && expanded && !loading) { event.preventDefault(); close(); } }}
     onFocusCapture={() => setPaused?.(true)}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused?.(false); }}>
-    <div ref={journey?.cta} data-hex-metal-active={running} className={`hero-capsule ${expanded ? "hero-capsule-open" : ""} ${step === "done" ? "hero-capsule-done" : ""}`}>
-      {step === "closed" && running && <div ref={shader} className="hero-capsule-metal" aria-hidden="true" />}
+    <div ref={journey?.cta} data-hex-metal-available={hasRim} data-hex-metal-active={running} className={`hero-capsule ${expanded ? "hero-capsule-open" : ""} ${step === "done" ? "hero-capsule-done" : ""}`}>
+      {hasRim && <div ref={shader} className="hero-capsule-metal" aria-hidden="true" />}
       <div className="hero-capsule-interior" aria-hidden="true" />
       <AnimatePresence initial={false} mode="wait">
         {step === "closed" ? <motion.button key="invitation" type="button" className="hero-capsule-trigger"

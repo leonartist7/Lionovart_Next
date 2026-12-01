@@ -11,24 +11,26 @@ import styles from './CampaignMarquee.module.css';
 /** A readable campaign invitation; only decorative copies move. */
 export default function CampaignMarquee() {
   const { locale } = useLanguage(); const fr = locale === 'fr';
-  const root = useRef<HTMLElement>(null);
-  const inView = useInView(root, { amount: .1 });
+  const headline = useRef<HTMLDivElement>(null);
+  const outcomesRow = useRef<HTMLDivElement>(null);
+  const headlineVisible = useInView(headline, { amount: .01 });
+  const outcomesVisible = useInView(outcomesRow, { amount: .01 });
   const [paused, setPaused] = useState(false);
-  const { available, running } = useDecorativeMotion(inView);
+  const { available, running } = useDecorativeMotion(headlineVisible || outcomesVisible);
   const title = fr ? 'Votre prochain temps fort' : 'Your next big moment';
   const outcomes = fr
     ? ['Affirmez votre présence', 'Transformez l’attention en demandes', 'Donnez envie de revenir']
     : ['Build recognition', 'Turn attention into enquiries', 'Bring customers back'];
-  return <section ref={root} className={styles.section} data-campaign-marquee data-nav-surface="light"
+  return <section className={styles.section} data-campaign-marquee data-nav-surface="light"
     data-motion-available={available}
     data-motion-active={running && !paused} aria-labelledby="campaign-marquee-heading">
     <h2 id="campaign-marquee-heading" className="sr-only">{title}</h2>
-    <div className={styles.headline} aria-hidden="true">
+    <div ref={headline} className={styles.headline} data-track-visible={headlineVisible} aria-hidden="true">
       <div className={styles.headlineTrack}>
         {[0, 1].map(copy => <div key={copy} className={styles.headlineCopy}><span>{title}</span><ArrowUpRight /></div>)}
       </div>
     </div>
-    <div className={styles.outcomes} aria-hidden="true">
+    <div ref={outcomesRow} className={styles.outcomes} data-track-visible={outcomesVisible} aria-hidden="true">
       <div className={styles.outcomeTrack}>
         {[0, 1].map(copy => <div key={copy} className={styles.outcomeCopy}>
           {outcomes.map(outcome => <span key={outcome}>{outcome}<i>·</i></span>)}

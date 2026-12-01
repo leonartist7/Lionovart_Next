@@ -32,8 +32,6 @@ interface LiquidMetalButtonProps {
   textColor?: string;
   /** Remove the drop shadow (e.g. when placed on a dark nav bar). */
   noShadow?: boolean;
-  /** Keep the shader moving even when IntersectionObserver reports it off-screen. */
-  alwaysAnimate?: boolean;
 }
 
 export function LiquidMetalButton({
@@ -49,7 +47,6 @@ export function LiquidMetalButton({
   metalTone = "silver",
   textColor,
   noShadow = false,
-  alwaysAnimate = false,
 }: LiquidMetalButtonProps) {
   const { released } = useIntroLifecycle();
   const [isHovered, setIsHovered] = useState(false);
@@ -64,6 +61,7 @@ export function LiquidMetalButton({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const rippleId = useRef(0);
   const clickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rippleTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const metalFilter = metalTone === "gold"
     ? "sepia(1) saturate(2.5) hue-rotate(2deg) brightness(1.03) contrast(1.12)"
     : undefined;
@@ -93,72 +91,58 @@ export function LiquidMetalButton({
     }
   }, [viewMode, width, height]);
 
-  const isInView = useInView(frameRef, { margin: "200px" });
+  const isInView = useInView(frameRef, { amount: .01 });
   const hexagon = useAppliedHexagon();
   const usePillShader = shaderEnabled && !hexagon;
-  const { running: rimRunning } = useDecorativeMotion(hexagon && released && !paused && (alwaysAnimate || isInView));
+  const { available, running } = useDecorativeMotion(released && !paused && isInView);
+  const shaderAvailable = available && usePillShader;
 
   useEffect(() => {
-    if (!released || !usePillShader || shaderFailed.current) return;
     const shaderElement = shaderRef.current;
-    const loadShader = () => {
-      try {
-        if (shaderElement) {
-          shaderMount.current?.dispose();
-          shaderMount.current = null;
-          shaderMount.current = new ShaderMount(
-            shaderElement,
-            liquidMetalFragmentShader,
-            liquidMetalMaterial,
-            { antialias: false, powerPreference: 'low-power' },
-            .6, 0, 1.5, liquidMetalPixelBudget
-          );
-          shaderElement.dataset.shaderState = "ready";
-        }
-      } catch (error) {
-        // ShaderMount inserts its canvas before checking WebGL. A failed
-        // constructor has no instance to dispose, so remove that partial mount
-        // and keep the CSS metal fallback for this button's lifetime.
-        shaderFailed.current = true;
-        shaderElement?.querySelectorAll("canvas").forEach(canvas => canvas.remove());
-        if (shaderElement) shaderElement.dataset.shaderState = "fallback";
-        console.error("Failed to load shader:", error);
-      }
+    if (!shaderElement || !shaderAvailable) return;
+    const useFallback = () => {
+      shaderFailed.current = true;
+      shaderMount.current?.dispose();
+      shaderMount.current = null;
+      shaderElement.dataset.shaderState = "fallback";
     };
-    
-    loadShader();
-
+    shaderElement.addEventListener("webglcontextlost", useFallback, { capture: true });
     return () => {
-      if (shaderMount.current) {
-        const canvas = shaderElement?.querySelector("canvas");
-        if (canvas) {
-          const gl = (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")) as WebGLRenderingContext | null;
-          gl?.getExtension("WEBGL_lose_context")?.loseContext();
-        }
-        shaderMount.current.dispose();
-        shaderMount.current = null;
-      }
+      shaderElement.removeEventListener("webglcontextlost", useFallback, { capture: true });
+      shaderMount.current?.dispose();
+      shaderMount.current = null;
+      delete shaderElement.dataset.shaderState;
     };
-  }, [released, usePillShader]);
+  }, [shaderAvailable]);
 
-  // Most shader buttons pause off-screen. Persistent controls, such as Nova,
-  // can opt out so their surface remains alive whenever the tab is active.
   useEffect(() => {
-    if (clickTimer.current) clearTimeout(clickTimer.current);
-    if (shaderMount.current?.setSpeed) {
-      if (released && !paused && (alwaysAnimate || isInView)) {
-        shaderMount.current.setSpeed(isHovered ? 1 : 0.6);
-      } else {
-        shaderMount.current.setSpeed(0); // Pause when off-screen
+    const shaderElement = shaderRef.current;
+    if (!shaderElement || !shaderAvailable || shaderFailed.current) return;
+    if (running && !shaderMount.current) {
+      try {
+        shaderMount.current = new ShaderMount(
+          shaderElement, liquidMetalFragmentShader, liquidMetalMaterial,
+          { antialias: false, powerPreference: 'low-power' }, 0, 0, 1.5, liquidMetalPixelBudget
+        );
+        shaderElement.dataset.shaderState = "ready";
+      } catch {
+        shaderFailed.current = true;
+        shaderElement.replaceChildren();
+        shaderElement.dataset.shaderState = "fallback";
       }
     }
+    shaderMount.current?.setSpeed(running ? (isHovered ? 1 : .6) : 0);
     return () => { if (clickTimer.current) clearTimeout(clickTimer.current); };
-  }, [alwaysAnimate, isInView, isHovered, paused, released, usePillShader]);
+  }, [isHovered, running, shaderAvailable]);
+
+  useEffect(() => {
+    const timers = rippleTimers.current;
+    return () => { timers.forEach(clearTimeout); timers.clear(); };
+  }, []);
 
   const handleMouseEnter = () => {
     if (typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches) {
       setIsHovered(true);
-      if (!paused) shaderMount.current?.setSpeed?.(1);
     }
   };
 
@@ -166,7 +150,6 @@ export function LiquidMetalButton({
     if (typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches) {
       setIsHovered(false);
       setIsPressed(false);
-      if (!paused) shaderMount.current?.setSpeed?.(0.6);
     }
   };
 
@@ -174,28 +157,27 @@ export function LiquidMetalButton({
   const handleTouchEnd = () => setIsPressed(false);
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!paused && shaderMount.current?.setSpeed) {
+    if (running && shaderMount.current) {
       shaderMount.current.setSpeed(2.4);
       if (clickTimer.current) clearTimeout(clickTimer.current);
       clickTimer.current = setTimeout(() => {
-        if (isHovered) {
-          shaderMount.current?.setSpeed?.(1);
-        } else {
-          shaderMount.current?.setSpeed?.(0.6);
-        }
+        clickTimer.current = null;
+        if (!document.hidden) shaderMount.current?.setSpeed(isHovered ? 1 : .6);
       }, 300);
     }
 
-    if (!paused && buttonRef.current) {
+    if (running && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       const ripple = { x, y, id: rippleId.current++ };
 
       setRipples((prev) => [...prev, ripple]);
-      setTimeout(() => {
+      const timer = setTimeout(() => {
+        rippleTimers.current.delete(timer);
         setRipples((prev) => prev.filter((r) => r.id !== ripple.id));
       }, 600);
+      rippleTimers.current.add(timer);
     }
 
     onClick?.();
@@ -211,7 +193,8 @@ export function LiquidMetalButton({
       >
         <div
           ref={frameRef}
-          data-hex-metal-active={rimRunning}
+          data-hex-metal-available={hexagon && available}
+          data-hex-metal-active={hexagon && running}
           style={{
             position: "relative",
             width: dimensions.width,
