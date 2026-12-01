@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useLenis } from "lenis/react";
 import { isLocale } from "@/i18n/routing";
 import { useIntroLifecycle } from "./IntroLifecycle";
-import { waitForIntroContent, waitForIntroGraphics } from "./intro-readiness";
+import { waitForIntroContent } from "./intro-readiness";
 import { INTRO_DEADLINE_MS, INTRO_EXIT_FRAMES, INTRO_EXIT_MS, INTRO_MIN_MS } from "./intro-honeycomb";
 import type { HoneycombRenderer } from "@/components/sections/selected-work/honeycomb-renderer";
 import styles from "./SplashScreen.module.css";
@@ -57,11 +57,13 @@ export default function SplashScreen() {
     let firstPaintAt: number | undefined;
     let visualSettled = lightweight();
     let deadline: ReturnType<typeof setTimeout> | undefined;
+    let revealTimer: ReturnType<typeof setTimeout> | undefined;
 
     const finish = (reason: FinishReason) => {
       if (finished || disposed) return;
       finished = true;
       clearTimeout(deadline);
+      clearTimeout(revealTimer);
       cancelAnimationFrame(frame);
       abort.abort();
       field?.dispose();
@@ -90,10 +92,11 @@ export default function SplashScreen() {
       frame = 0;
       if (disposed || finished || exiting || document.hidden || !ready) return;
       const age = now - started;
-      const showedField = firstPaintAt === undefined || now - firstPaintAt >= 280;
       if (lightweight()) { finish("ready"); return; }
-      if (age < INTRO_MIN_MS || !showedField || (!visualSettled && age < 2400)) {
-        wake();
+      const hold = Math.max(INTRO_MIN_MS - age, (firstPaintAt ?? -Infinity) + 280 - now,
+        visualSettled ? 0 : 2400 - age);
+      if (hold > 0) {
+        revealTimer = setTimeout(wake, hold);
         return;
       }
       if (age >= INTRO_DEADLINE_MS * .92) return; // The outer failsafe fade is already in progress.
@@ -102,6 +105,9 @@ export default function SplashScreen() {
       deadline = setTimeout(() => finish("deadline"), INTRO_EXIT_MS + 700);
       field?.setActive(false);
       screen.dataset.phase = "revealing";
+      const rays = document.querySelector("[data-intro-rays]")?.getAttribute("data-intro-rays");
+      const roar = document.querySelector("[data-intro-roar]")?.getAttribute("data-intro-roar");
+      html.dataset.introGraphics = rays === "live" && (roar === undefined || roar === "live") ? "live" : "fallback";
       revealHero();
       performance.mark("lionovart:intro:reveal");
       // Composite the already-painted field so the camera stays smooth while
@@ -113,6 +119,7 @@ export default function SplashScreen() {
       void dissolve.finished.then(() => finish("ready"), () => {});
     };
     const wake = () => {
+      clearTimeout(revealTimer);
       if (!frame && ready && !exiting && !finished && !disposed && !document.hidden) frame = requestAnimationFrame(show);
     };
 
@@ -147,11 +154,10 @@ export default function SplashScreen() {
     skip.current = () => finish("skip");
     deadline = setTimeout(() => finish("deadline"), INTRO_DEADLINE_MS - elapsed);
 
-    void waitForIntroContent(abort.signal, home).then(async () => {
-      const graphics = lightweight() ? "fallback" : await waitForIntroGraphics(abort.signal, 5000 - (performance.now() - started));
+    void waitForIntroContent(abort.signal, home).then(() => {
       if (abort.signal.aborted) return;
       ready = true;
-      html.dataset.introGraphics = graphics;
+      if (lightweight()) html.dataset.introGraphics = "fallback";
       screen.dataset.introContent = "ready";
       html.dataset.introContent = "ready";
       performance.mark("lionovart:intro:hero-ready");
@@ -173,6 +179,7 @@ export default function SplashScreen() {
             screen.dataset.introVisual = "honeycomb";
             html.dataset.introAnimation = "honeycomb";
             performance.mark("lionovart:intro:honeycomb-painted");
+            wake();
           },
         });
         field.setPose({ arrival: 1, lift: 0, push: 0, opacity: 1 });
@@ -183,6 +190,7 @@ export default function SplashScreen() {
     return () => {
       disposed = true;
       clearTimeout(deadline);
+      clearTimeout(revealTimer);
       cancelAnimationFrame(frame);
       animations.forEach(animation => animation.cancel());
       abort.abort();

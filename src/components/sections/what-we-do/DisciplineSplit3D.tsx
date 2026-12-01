@@ -3,9 +3,11 @@
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 import { ScenePortal, usePinnedScene } from "../service-world/PinnedScene";
 import { useSaveData } from "@/hooks/useSaveData";
+import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
 import styles from "./DisciplineSplit3D.module.css";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   motion,
   cubicBezier,
@@ -302,6 +304,9 @@ export default function DisciplineSplit3D({
   const scene = usePinnedScene();
   const reduce = scene ? scene.staticLayout : systemReduce;
   const saveData = useSaveData();
+  const { revealing, released } = useIntroLifecycle();
+  const mayAutoPlay = !saveData && !systemReduce;
+  const filmMayStart = revealing || released;
   const [isDesktop, setIsDesktop] = useState(true);
   const [isTablet, setIsTablet] = useState(false);
   const [shortScreen, setShortScreen] = useState(false);
@@ -316,7 +321,9 @@ export default function DisciplineSplit3D({
   // Resolve the viewport before attaching a source: phones never fetch the landscape film.
   const [videoSrc, setVideoSrc] = useState("");
   const [activePoster, setActivePoster] = useState("");
+  const preferredSrcRef = useRef("");
   const fallbackSrcRef = useRef(videoFallback);
+  const requestedPlayback = useRef(false);
   const [playBlocked, setPlayBlocked] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -501,14 +508,24 @@ export default function DisciplineSplit3D({
       setCanvasReady(false);
       setVideoFailed(false);
       setPlayBlocked(false);
+      const preferred = landscape.matches ? video : mobileVideo;
+      preferredSrcRef.current = preferred;
       fallbackSrcRef.current = landscape.matches ? videoFallback : mobileVideoFallback;
       setActivePoster(landscape.matches ? poster : mobilePoster);
-      setVideoSrc(landscape.matches ? video : mobileVideo);
+      setVideoSrc(previous => previous ? preferred : "");
     };
     selectSource();
     landscape.addEventListener("change", selectSource);
     return () => landscape.removeEventListener("change", selectSource);
   }, [video, mobileVideo, videoFallback, mobileVideoFallback, poster, mobilePoster]);
+
+  useEffect(() => {
+    if (mayAutoPlay || requestedPlayback.current) return;
+    videoRef.current?.pause();
+    setVideoSrc("");
+    setVideoReady(false);
+    setCanvasReady(false);
+  }, [mayAutoPlay]);
 
   useEffect(() => {
     const opening = sectionRef.current?.closest<HTMLElement>(".hero-opening-pinned");
@@ -545,13 +562,18 @@ export default function DisciplineSplit3D({
   // when scrolling back. Hidden/offscreen tabs also stop playback.
   useEffect(() => {
     const sec = sectionRef.current;
-    if (!sec) return;
+    const stage = stageRef.current;
+    if (!sec || !stage) return;
     const videoElement = videoRef.current;
-    let inView = false, playPending = false, disposed = false;
+    let inView = false, filmInView = false, playPending = false, disposed = false;
     const update = () => {
       const v = videoRef.current;
       if (!v) return;
-      if (videoSrc && inView && !document.hidden && !videoFailed && flip.get() < FILM_FADE_END) {
+      const active = filmMayStart && inView && !document.hidden && !videoFailed && flip.get() < FILM_FADE_END;
+      if (active && !videoSrc && filmInView && (mayAutoPlay || requestedPlayback.current)) {
+        setVideoSrc(preferredSrcRef.current);
+      }
+      if (active && videoSrc && (mayAutoPlay || requestedPlayback.current)) {
         if (v.paused && !playPending && !playBlocked) {
           playPending = true;
           void v.play().then(() => {
@@ -565,13 +587,17 @@ export default function DisciplineSplit3D({
       }
     };
     const io = new IntersectionObserver(
-      ([entry]) => {
-        inView = entry.isIntersecting;
+      entries => {
+        for (const entry of entries) {
+          if (entry.target === sec) inView = entry.isIntersecting;
+          if (entry.target === stage) filmInView = entry.isIntersecting;
+        }
         update();
       },
       { rootMargin: "120px 0px" },
     );
     io.observe(sec);
+    io.observe(stage);
     const unsubscribe = flip.on("change", update);
     videoElement?.addEventListener("playing", update);
     videoElement?.addEventListener("loadeddata", update);
@@ -585,7 +611,7 @@ export default function DisciplineSplit3D({
       document.removeEventListener("visibilitychange", update);
       videoElement?.pause();
     };
-  }, [flip, videoFailed, videoSrc, playBlocked]);
+  }, [flip, videoFailed, videoSrc, playBlocked, filmMayStart, mayAutoPlay]);
 
   // Mirror one decoded frame into three canvases only during the handoff.
   // No pixel readback/export is needed, so cross-origin playback keeps its
@@ -889,11 +915,14 @@ export default function DisciplineSplit3D({
               aria-hidden={!joinedFilmVisible || !playBlocked}
               aria-label={tr("LIONOVART studio film")}
             />
-            {playBlocked && !videoFailed && joinedFilmVisible && (
+            {(playBlocked || (!mayAutoPlay && !videoSrc)) && !videoFailed && joinedFilmVisible && (
               <button type="button" className="absolute left-1/2 top-1/2 z-50 min-h-11 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/80 px-6 py-3 text-white focus-visible:outline-2 focus-visible:outline-white"
                 onClick={() => {
                   const v = videoRef.current;
-                  if (v) void v.play().then(() => {
+                  if (!v || !preferredSrcRef.current) return;
+                  requestedPlayback.current = true;
+                  if (!videoSrc) flushSync(() => setVideoSrc(preferredSrcRef.current));
+                  void v.play().then(() => {
                     setPlayBlocked(false);
                     if (flip.get() >= FILM_FADE_END || document.hidden) v.pause();
                   }).catch(() => setPlayBlocked(true));

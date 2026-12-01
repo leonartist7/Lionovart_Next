@@ -7,7 +7,10 @@
   /* The CSS clock starts before hydration and can release the overlay on its own. */
   animation: intro-failsafe 8.5s ease-in-out forwards;
 }
-.screen[data-phase="revealing"] { animation: intro-release-failsafe 2.2s ease-in-out forwards; }
+.screen[data-phase="revealing"] {
+  pointer-events: none;
+  animation: intro-release-failsafe 2.2s ease-in-out forwards;
+}
 .cover { position: absolute; inset: 0; background: #0d0a0d; }
 .stage, .camera, .field, .canvas, .lattice, .shade { position: absolute; inset: 0; pointer-events: none; }
 .field { animation: intro-drift 4.4s cubic-bezier(.42, 0, .38, 1) both; }
@@ -31,6 +34,7 @@
 .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip {
   position: absolute;
+  pointer-events: auto;
   right: max(18px, env(safe-area-inset-right));
   bottom: max(18px, env(safe-area-inset-bottom));
   min-width: 64px;

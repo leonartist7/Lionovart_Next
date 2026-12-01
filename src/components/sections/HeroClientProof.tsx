@@ -4,11 +4,11 @@ import styles from "./HeroClientProof.module.css";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 const FACES = [
-  "/images/Testimonials/UK/Jess-Beautysalon-W.avif",
-  "/images/Testimonials/Northlinemotors/Marc-Cardealer-M.jpg",
-  "/images/Testimonials/Italy/Lumura/Team2025.avif",
-  "/images/Testimonials/Spain/Pablo-hotel-M.avif",
-  "/images/Testimonials/Canada/Maya-Flowerstore-W.avif",
+  "Jess-Beautysalon-W",
+  "Marc-Cardealer-M",
+  "Team2025",
+  "Pablo-hotel-M",
+  "Maya-Flowerstore-W",
 ];
 const ASSETS = "https://res.cloudinary.com/dgio9uutc/image/upload/";
 
@@ -24,7 +24,7 @@ export default function HeroClientProof({ linked = true }: { linked?: boolean })
           {[0, 1, 2, 3, 4].map(i => <img key={i} src={`${ASSETS}v1787020126/Golden_Beveled_Star_Icon_wwcwek.webp`} alt="" width={27} height={27} />)}
         </span>
         <span className={styles.faces} aria-hidden="true">
-          {FACES.map(src => <img key={src} src={src} alt="" width={32} height={32} />)}
+          {FACES.map(face => <img key={face} src={`/images/Testimonials/hero-avatars/${face}.webp`} alt="" width={32} height={32} />)}
         </span>
         <span className={styles.title}>{title.map(line => <span key={line}>{line}</span>)}</span>
       </span>
