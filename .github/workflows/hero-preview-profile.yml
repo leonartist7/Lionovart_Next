@@ -1,0 +1,25 @@
+name: Hero performance review
+on:
+  push:
+    branches: [qa/matrix-hero-performance]
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: scripts/hero-preview-profile.cjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: |
+          npm install --prefix /tmp/hero-qa --no-package-lock playwright@1.56.1
+          /tmp/hero-qa/node_modules/.bin/playwright install chromium
+      - name: Measure deployed homepage
+        env:
+          PW_MODULE: /tmp/hero-qa/node_modules/playwright
+        run: node scripts/hero-preview-profile.cjs https://lionovartnext-hutlzhvwn-lionovart.vercel.app/ baseline
