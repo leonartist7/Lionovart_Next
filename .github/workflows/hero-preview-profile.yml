@@ -11,7 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          sparse-checkout: scripts/hero-preview-profile.cjs
+          sparse-checkout: |
+            scripts/hero-preview-profile.cjs
+            scripts/hero-functional-check.cjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -22,4 +24,7 @@ jobs:
       - name: Measure deployed homepage
         env:
           PW_MODULE: /tmp/hero-qa/node_modules/playwright
-        run: node scripts/hero-preview-profile.cjs https://lionovartnext-hutlzhvwn-lionovart.vercel.app/ baseline
+        run: |
+          node scripts/hero-preview-profile.cjs https://lionovartnext-hutlzhvwn-lionovart.vercel.app/ baseline
+          node scripts/hero-preview-profile.cjs https://lionovartnext-okerfv54e-lionovart.vercel.app/ optimized
+          node scripts/hero-functional-check.cjs https://lionovartnext-okerfv54e-lionovart.vercel.app/
