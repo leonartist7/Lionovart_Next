@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import HeroMatrix, { type MatrixShape, type MatrixTheme } from "./HeroMatrix";
+import HeroCountryFlags from "./HeroCountryFlags";
+import { usePublicCopy } from "@/hooks/usePublicCopy";
 import styles from "./HeroTop.module.css";
 import HeroSitePeek from "@/components/ui/HeroSitePeek";
 import TrustPlacement from "./TrustPlacement";
@@ -8,6 +11,10 @@ import { useLionJourney } from "./lion-journey/LionJourney";
 import HeroRoar3D from "./hero-background/HeroRoar3D";
 
 export default function HeroTop() {
+  const [theme, setTheme] = useState<MatrixTheme>("red");
+  const [shape, setShape] = useState<MatrixShape>("dots");
+  const [finish, setFinish] = useState("cobalt");
+  const tr = usePublicCopy();
   const journey = useLionJourney();
   const localHero = useRef<HTMLElement | null>(null);
   const mounted = journey?.hero ?? localHero;
@@ -18,7 +25,8 @@ export default function HeroTop() {
   }, [mounted]);
   const { t, locale } = useLanguage();
   return (
-    <section ref={mounted} className={`lion-hero ${styles.hero}`} aria-labelledby="hero-heading">
+    <section ref={mounted} className={`lion-hero ${styles.hero}`} aria-labelledby="hero-heading" data-theme={theme} data-finish={finish}>
+      <HeroMatrix className={styles.matrix} theme={theme} shape={shape} />
       <div className={`lion-content ${styles.layout}`}>
         <div ref={journey?.copy} className={`lion-copy ${styles.copy}`}>
           <h1 id="hero-heading" className={`lion-headline ${styles.title}`} data-scroll-title-skip>
@@ -36,18 +44,34 @@ export default function HeroTop() {
             )}
           </h1>
         </div>
-        <div className={styles.art} aria-hidden="true">
-          <div className={styles.seal}>
-            <picture>
-              <source media="(max-width: 47.99rem)" srcSet="/images/hero-crest/crest-320.webp" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/hero-crest/crest-960.webp" width={960} height={960} alt="" decoding="async" fetchPriority="high" />
-            </picture>
-          </div>
-        </div>
         <p className={`lion-description ${styles.description}`}>{t.hero.subtitle}</p>
         <div className={`lion-cta ${styles.action}`}><HeroSitePeek /></div>
         <div className={styles.proof}><TrustPlacement slot="hero" /></div>
+        <div className={styles.bridge}>
+          <p>{t.hero.trustLine}</p>
+          <HeroCountryFlags />
+        </div>
+        <details className={styles.controls}>
+          <summary>{tr("Scene settings")}</summary>
+          <div className={styles.options}>
+            <label>{tr("Pattern")}
+              <select value={shape} onChange={e => setShape(e.target.value as MatrixShape)}>
+                <option value="dots">{tr("Dots")}</option><option value="hexagon">{tr("Hexagons")}</option>
+              </select>
+            </label>
+            <label>{tr("Lighting")}
+              <select value={theme} onChange={e => setTheme(e.target.value as MatrixTheme)}>
+                <option value="red">{tr("Concave red")}</option><option value="hybrid">{tr("Beam + concave")}</option><option value="blue">{tr("Concave blue")}</option>
+              </select>
+            </label>
+            <label>{tr("Button finish")}
+              <select value={finish} onChange={e => setFinish(e.target.value)}>
+                <option value="cobalt">{tr("Royal cobalt")}</option><option value="cyan">{tr("Ice cyan")}</option>
+                <option value="emerald">{tr("Emerald")}</option><option value="gold">{tr("Gold")}</option><option value="crimson">{tr("Crimson")}</option>
+              </select>
+            </label>
+          </div>
+        </details>
       </div>
     </section>
   );
