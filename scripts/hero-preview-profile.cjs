@@ -10,13 +10,13 @@ const loc = url.startsWith('file:');
   await client.send('Emulation.setCPUThrottlingRate',{rate:throttle});
   await client.send('Performance.enable'); const diagnostics=[];
   page.on('pageerror',err=>diagnostics.push(err.message));
-  await page.addInitScript(()=>{window.heroLcp=0;new PerformanceObserver(list=>{for(const e of list.getEntries())window.heroLcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})});
+  await page.addInitScript(()=>{window.heroLcp=0;new PerformanceObserver(list=>{for(const e of list.getEntries()){window.heroLcp=e.startTime;window.heroLcpElement=e.element?.tagName+'.'+e.element?.className}}).observe({type:'largest-contentful-paint',buffered:true})});
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:85000});
   const hero=page.locator('.lion-hero').first(); await hero.waitFor({state:'attached',timeout:30000});
   await page.waitForTimeout(loc?350:4000);
   const title=page.locator('#hero-heading').first();
   const box=await title.boundingBox();
-  console.log('OPEN',label,device,JSON.stringify({box,initial:await page.evaluate(()=>({lcp:Math.round(window.heroLcp),scripts:document.scripts.length,graphics:[...document.querySelectorAll('.lion-hero canvas,[data-hero-light-rays] canvas')].map(c=>[c.width,c.height]),intro:document.querySelector('[data-intro-roar]')?.getAttribute('data-intro-roar')}))}));
+  console.log('OPEN',label,device,JSON.stringify({box,initial:await page.evaluate(()=>({lcp:Math.round(window.heroLcp),lcpElement:window.heroLcpElement,scripts:document.scripts.length,graphics:[...document.querySelectorAll('.lion-hero canvas,[data-hero-light-rays] canvas')].map(c=>[c.width,c.height]),intro:document.querySelector('[data-intro-roar]')?.getAttribute('data-intro-roar')}))}));
   for(const phase of ['idle','pointer','ripple','handoff','exit']){
    if(phase==='exit'){await page.evaluate(()=>{if(location.protocol==='file:')document.querySelector('[data-opening-hero]').setAttribute('inert','');else window.scrollTo(0,innerHeight*3)});await page.waitForTimeout(1000);}
    const cpu=async()=>Object.fromEntries((await client.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
