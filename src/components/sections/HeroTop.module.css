@@ -30,7 +30,7 @@
   margin-bottom: .95em;
 }
 .lead::before { content: ""; width: 1.8em; height: 2px; background: #d3a463; }
-.hero:global(.lion-hero) .title .subject { display: block; color: #faf6f0; }
+.hero:global(.lion-hero) .title .subject { display: block; word-spacing: .06em; color: #faf6f0; }
 .hero:global(.lion-hero) .title .roar { display: block; font-size: 1.48em; line-height: 1; margin-top: .06em; }
 .hero:global(.lion-hero) .title .translated {
   white-space: normal;
@@ -95,9 +95,10 @@
     grid-template-areas: "title art" "description description" "action action" "proof proof";
     gap: clamp(1rem, 3.2svh, 2rem) .5rem;
   }
-  .hero:global(.lion-hero) .title { font-size: clamp(1rem, 13.2cqw, 3.5rem); }
-  .hero:global(.lion-hero) .title .lead { font-size: max(.75rem, .34em); margin-bottom: 1em; }
-  .hero:global(.lion-hero) .title .roar { font-size: 1.7em; }
+  .hero:global(.lion-hero) .title { font-size: clamp(1rem, 25cqw, 4.875rem); }
+  .hero:global(.lion-hero) .title .lead { font-size: max(.75rem, .26em); margin-bottom: 1em; }
+  .subject > span { display: block; }
+  .hero:global(.lion-hero) .title .roar { font-size: 1.4em; }
   .hero:global(.lion-hero) .description { max-width: 36ch; }
   .seal { width: 92%; }
   .hero:global(.lion-hero) .proof :global(.trust-placement) { min-height: 4rem; }

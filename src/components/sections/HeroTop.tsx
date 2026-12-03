@@ -25,7 +25,7 @@ export default function HeroTop() {
             {locale === "en" ? (
               <>
                 <span className={styles.lead}>LET&apos;S MAKE{" "}</span>
-                <span className={styles.subject}>YOUR BRAND{" "}</span>
+                <span className={styles.subject}><span>YOUR</span>{" "}<span>BRAND</span>{" "}</span>
                 <span className={`lion-roar lion-roar-editorial ${styles.roar}`}><HeroRoar3D /></span>
               </>
             ) : (
