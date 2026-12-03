@@ -14,6 +14,11 @@ export default function HeroBackground() {
   const { composition, setComposition } = useHeroComposition();
   useEffect(() => {
     const task = requestAnimationFrame(() => setEditing(new URLSearchParams(location.search).get("heroEditor") === "1"));
+    return () => cancelAnimationFrame(task);
+  }, []);
+  useEffect(() => {
+    // Background artwork is mounted only in the composition editor.
+    if (!editing) return;
     let frame = 0;
 
     const update = () => {
@@ -35,10 +40,10 @@ export default function HeroBackground() {
     window.addEventListener("resize", schedule);
     update();
     return () => {
-      cancelAnimationFrame(task); cancelAnimationFrame(frame); observer.disconnect();
+      cancelAnimationFrame(frame); observer.disconnect();
       window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule);
     };
-  }, []);
+  }, [editing]);
   return <ScenePortal>
     <div ref={backdrop} className={styles.backdrop} aria-hidden="true" data-hero-background>
       {editing && composition.layers.map(layer => {
@@ -58,7 +63,7 @@ export default function HeroBackground() {
         </div>;
       })}
     </div>
-    <HeroLightRays />
+    <HeroLightRays editing={editing} />
     {editing && <BackgroundEditor composition={composition} onChange={setComposition} />}
   </ScenePortal>;
 }

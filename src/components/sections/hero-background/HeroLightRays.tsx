@@ -1,22 +1,29 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
-import { motion, useMotionValueEvent, useTransform } from "framer-motion";
+import { motion, useTransform } from "framer-motion";
 import { useLionJourney } from "../lion-journey/LionJourney";
+import { HERO_FADE_START } from "../lion-journey/opening-layout";
 import { useHeroComposition } from "./HeroComposition";
 import styles from "./HeroLightRays.module.css";
 
 // Load the ray shader only on the client.
 const LightRays = dynamic(() => import("@/components/ui/light-rays/LightRays"), { ssr: false });
 
-export default function HeroLightRays() {
+export default function HeroLightRays({ editing }: { editing: boolean }) {
   const { openingProgress } = useLionJourney()!;
-  const [active, setActive] = useState(() => openingProgress.get() <= 0.25);
+  // The full-bleed matrix completely covers this older backdrop until its fade.
+  // Keep the first-frame fallback available, and wake WebGL for the handoff.
+  const [active, setActive] = useState(false);
   const opacity = useTransform(openingProgress, [0, 0.03, 0.26], [1, 1, 0]);
-  useMotionValueEvent(openingProgress, "change", progress => setActive(progress <= 0.25));
+  useEffect(() => {
+    const sync = (progress: number) => setActive(progress <= .25 && (editing || progress > HERO_FADE_START));
+    sync(openingProgress.get());
+    return openingProgress.on("change", sync);
+  }, [openingProgress, editing]);
   const { composition: { scene } } = useHeroComposition();
   const { available, running } = useDecorativeMotion(active);
   const { released } = useIntroLifecycle();

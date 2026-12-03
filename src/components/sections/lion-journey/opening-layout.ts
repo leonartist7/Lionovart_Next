@@ -1,3 +1,6 @@
+// The matrix covers the viewport until this point in the opening chapter.
+export const HERO_FADE_START = .03 / 1.6;
+
 const clamp = (n: number, max = 1) => Math.max(0, Math.min(max, n));
 const smooth = (n: number) => { const p = clamp(n); return p * p * (3 - 2 * p); };
 

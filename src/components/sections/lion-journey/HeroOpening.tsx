@@ -5,6 +5,7 @@ import { motion, useMotionValueEvent, useTransform } from "framer-motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScenePortal, usePinnedScene } from '../service-world/PinnedScene';
 import journeyStyles from './LionJourney.module.css';
+import { HERO_FADE_START } from "./opening-layout";
 import HeroTop from "../HeroTop";
 import WhatWeDo from "../WhatWeDo";
 import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
@@ -16,7 +17,7 @@ export default function HeroOpening() {
   const reduced = useHydratedReducedMotion();
   const readingFlow = scene?.staticLayout ?? reduced;
   const [heroInert, setHeroInert] = useState(false);
-  const heroOpacity = useTransform(openingProgress, [0, 0.03 / 1.6, 0.26 / 1.6], [1, 1, 0]);
+  const heroOpacity = useTransform(openingProgress, [0, HERO_FADE_START, 0.26 / 1.6], [1, 1, 0]);
   useMotionValueEvent(openingProgress, "change", p => { setHeroInert(p > 0.25 / 1.6); });
   useMotionValueEvent(heroOpacity, "change", opacity => {
     // Notify after the authored fade reaches an endpoint as well as on scroll.
