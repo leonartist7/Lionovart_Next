@@ -1,5 +1,4 @@
 const { chromium } = require(process.env.PW_MODULE || 'playwright');
-const fs = require('node:fs');
 const [url, label] = process.argv.slice(2);
 const loc = url.startsWith('file:');
 (async () => {
@@ -18,7 +17,7 @@ const loc = url.startsWith('file:');
   const title=page.locator('#hero-heading').first();
   const box=await title.boundingBox();
   console.log('OPEN',label,device,JSON.stringify({box,initial:await page.evaluate(()=>({lcp:Math.round(window.heroLcp),scripts:document.scripts.length,graphics:[...document.querySelectorAll('.lion-hero canvas,[data-hero-light-rays] canvas')].map(c=>[c.width,c.height]),intro:document.querySelector('[data-intro-roar]')?.getAttribute('data-intro-roar')}))}));
-  for(const phase of ['idle','pointer','ripple','exit']){
+  for(const phase of ['idle','pointer','ripple','handoff','exit']){
    if(phase==='exit'){await page.evaluate(()=>{if(location.protocol==='file:')document.querySelector('[data-opening-hero]').setAttribute('inert','');else window.scrollTo(0,innerHeight*3)});await page.waitForTimeout(1000);}
    const cpu=async()=>Object.fromEntries((await client.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
    const before=await cpu();
@@ -29,11 +28,13 @@ const loc = url.startsWith('file:');
     return await new Promise(done=>{function tick(now){
       const t=now-start; if(last!==start)times.push(now-last);last=now;
       if(phase==='pointer' && device==='desktop')fire('pointermove',rect.left+rect.width*(.5+.37*Math.sin(t/420)),rect.top+rect.height*(.5+.24*Math.cos(t/320)));
+      // Cross the authored hero-to-film fade in document space.
+      if(phase==='handoff') window.scrollTo({top:innerHeight * Math.min(1,t/2100) * .85,behavior:'instant'});
       if(phase==='ripple'){const n=Math.floor(t/520);if(n!==tap){tap=n;fire('pointerdown',rect.left+rect.width*(.2+.22*(n%3)),rect.top+rect.height*.5);}}
       if(t<2400){requestAnimationFrame(tick);return}
       if(phase==='pointer')hero.dispatchEvent(new PointerEvent('pointerleave'));
       const sorted=times.slice().sort((a,b)=>a-b);
-      done({elapsed:t,frames:times.length,p95:Math.round(sorted[Math.floor(sorted.length*.95)]*10)/10,over33:times.filter(t=>t>33.5).length, inert:!!hero.closest('[inert]')});
+      done({elapsed:t,frames:times.length,p95:Math.round(sorted[Math.floor(sorted.length*.95)]*10)/10,over33:times.filter(t=>t>33.5).length, inert:!!hero.closest('[inert]'),rayPixels:(()=>{const c=document.querySelector('[data-hero-light-rays] canvas');return c?c.width*c.height:0})()});
     }requestAnimationFrame(tick)});
    },{phase,device});
    const after=await cpu();
