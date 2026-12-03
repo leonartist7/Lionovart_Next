@@ -25,17 +25,44 @@ function DesktopRoar({quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,expor
   const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
   let disposed=false,visible=false,ready=false,loading=false,failed=false,frame=0,last=0,lastPaint=0,generation=0;
   let profile=roarProfile(quality,innerWidth,fine.matches),tilt={x:0,y:0},target={x:0,y:0};
-  const allowed=()=>visible&&!document.hidden&&!host.closest("[data-opening-hero]")?.hasAttribute("inert");
+  let lastPose: {x:number;y:number} | null = null;
+  let missedFrames = 0, retryAt = 0;
+  const openingLayer = host.closest("[data-opening-hero]");
+  const allowed=()=>visible&&!document.hidden&&!openingLayer?.hasAttribute("inert");
   const stop=()=>{cancelAnimationFrame(frame);frame=0;last=0;lastPaint=0;host.dataset.animationActive="false";};
   const fail=()=>{failed=true;ready=false;stop();host.dataset.ready="false";host.dataset.mode="poster";host.dataset.introRoar="still";engineRef.current?.dispose();engineRef.current=undefined;wake();};
   const paint=(now:number)=>{
    frame=0;if(!allowed()){stop();return;}
    if(lastPaint&&now-lastPaint<1000/(profile==="mobile"?30:60)-1){frame=requestAnimationFrame(paint);return;}
+   // Only count consecutive animation frames. The first frame after idle
+   // includes the entire idle period and says nothing about rendering cost.
+   if (ready && lastPaint && !retryAt) {
+    missedFrames = now - lastPaint > 28 ? missedFrames + 1 : 0;
+    if (missedFrames >= 3) retryAt = now + 12000;
+   }
    lastPaint=now;
    const seconds=last?(now-last)/1000:1/60;last=now;
    tilt=reduced.matches||!fine.matches||profile==="mobile"?{x:0,y:0}:dampTilt(tilt,target,seconds,responseMs);
    if(settledTilt(tilt,target))tilt={...target};
-   if(ready&&engineRef.current){engineRef.current.render(tilt.x,tilt.y);host.dataset.ready=String(ready);if(ready&&host.dataset.introRoar!=="live")host.dataset.introRoar="live";}
+   const settled = settledTilt(tilt, target);
+   if (ready && engineRef.current) {
+    if (retryAt && lastPose && !settled) {
+     // Reproject the last shaded frame during a slow drag. Once movement
+     // settles, render the precise mesh pose and its gold reflections again.
+     canvas.style.transform = `perspective(800px) rotateX(${lastPose.x - tilt.x}rad) rotateY(${tilt.y - lastPose.y}rad)`;
+     host.dataset.roarRendering = "composited";
+    } else {
+     canvas.style.removeProperty("transform");
+     if (!lastPose || lastPose.x !== tilt.x || lastPose.y !== tilt.y) {
+      engineRef.current.render(tilt.x, tilt.y);
+      lastPose = { ...tilt };
+     }
+     host.dataset.roarRendering = "mesh";
+     if (settled && now >= retryAt) { retryAt = 0; missedFrames = 0; }
+    }
+    host.dataset.ready = String(ready);
+    if (ready && host.dataset.introRoar !== "live") host.dataset.introRoar = "live";
+   }
    if(!ready){host.style.setProperty("--roar-x",`${tilt.x*180/Math.PI}deg`);host.style.setProperty("--roar-y",`${tilt.y*180/Math.PI}deg`);}
    host.dataset.tiltX=String(tilt.x*180/Math.PI);host.dataset.tiltY=String(tilt.y*180/Math.PI);
    if(!reduced.matches&&fine.matches&&profile==="desktop"&&!settledTilt(tilt,target)){host.dataset.animationActive="true";frame=requestAnimationFrame(paint);}
@@ -59,12 +86,13 @@ function DesktopRoar({quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,expor
    finally{if(token===generation)loading=false;}
   }
   const resize=()=>{
+   lastPose = null;
    const nextProfile=roarProfile(quality,innerWidth,fine.matches);
    if(profile!==nextProfile){generation++;loading=false;ready=false;profile=nextProfile;tilt={x:0,y:0};target={x:0,y:0};stop();engineRef.current?.dispose();engineRef.current=undefined;host.dataset.ready="false";void load();}
    else{engineRef.current?.resize(canvas.clientWidth,canvas.clientHeight);wake();}
   };
   const move=(event:PointerEvent)=>{
-   if(event.pointerType!=="mouse"||!fine.matches||reduced.matches||profile==="mobile")return;
+   if(!allowed()||event.pointerType!=="mouse"||!fine.matches||reduced.matches||profile==="mobile")return;
    const bounds=pointerHost.getBoundingClientRect();
    target=pointerTilt((event.clientX-bounds.left)/bounds.width*2-1,(event.clientY-bounds.top)/bounds.height*2-1,maxTiltX,maxTiltY);wake();
   };
@@ -80,7 +108,7 @@ function DesktopRoar({quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,expor
   document.addEventListener("visibilitychange",visibility);window.addEventListener("scroll",scrollVisibility,{passive:true});
   window.addEventListener("resize",resize);
   host.dataset.ready="false";host.dataset.animationActive="false";host.dataset.mode="poster";host.dataset.introRoar=reduced.matches||connection?.saveData||profile==="mobile"?"still":"pending";
-  return ()=>{disposed=true;generation++;stop();observer.disconnect();sizes.disconnect();pointerHost.removeEventListener("pointermove",move);pointerHost.removeEventListener("pointerleave",neutral);fine.removeEventListener("change",media);reduced.removeEventListener("change",media);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("scroll",scrollVisibility);window.removeEventListener("resize",resize);engineRef.current?.dispose();engineRef.current=undefined;};
+  return ()=>{disposed=true;generation++;stop();canvas.style.removeProperty("transform");observer.disconnect();sizes.disconnect();pointerHost.removeEventListener("pointermove",move);pointerHost.removeEventListener("pointerleave",neutral);fine.removeEventListener("change",media);reduced.removeEventListener("change",media);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("scroll",scrollVisibility);window.removeEventListener("resize",resize);engineRef.current?.dispose();engineRef.current=undefined;};
  },[quality,maxTiltX,maxTiltY,responseMs]);
  useEffect(()=>{
   if(!exportRequest||exportRequest===exported.current||!engineRef.current)return;
