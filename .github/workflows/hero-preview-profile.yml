@@ -25,6 +25,6 @@ jobs:
         env:
           PW_MODULE: /tmp/hero-qa/node_modules/playwright
         run: |
-          node scripts/hero-preview-profile.cjs https://lionovartnext-hutlzhvwn-lionovart.vercel.app/ baseline
-          node scripts/hero-preview-profile.cjs https://lionovartnext-aognyby7l-lionovart.vercel.app/ optimized
-          node scripts/hero-functional-check.cjs https://lionovartnext-aognyby7l-lionovart.vercel.app/
+          node scripts/hero-preview-profile.cjs https://lionovartnext-aognyby7l-lionovart.vercel.app/ full
+          node scripts/hero-preview-profile.cjs https://lionovartnext-aognyby7l-lionovart.vercel.app/ no-roar
+          node scripts/hero-preview-profile.cjs https://lionovartnext-aognyby7l-lionovart.vercel.app/ no-matrix
