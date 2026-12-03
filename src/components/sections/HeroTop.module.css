@@ -103,6 +103,8 @@
   .hero:global(.lion-hero) .title { font-size: clamp(2rem, 10.1vw, 4.65rem); line-height: .98; }
   .hero .title .roar { font-size: 1.46em; }
   .hero .description { max-width: 34ch; }
+  /* Keep settings in reach before the pinned viewport hands over to the film. */
+  .hero .proof, .hero .bridge { order: 1; }
   .bridge { max-width: 100%; }
 }
 @media (max-width: 23rem) {

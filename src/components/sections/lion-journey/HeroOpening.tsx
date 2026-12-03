@@ -17,8 +17,12 @@ export default function HeroOpening() {
   const reduced = useHydratedReducedMotion();
   const readingFlow = scene?.staticLayout ?? reduced;
   const [heroInert, setHeroInert] = useState(false);
+  const [workInert, setWorkInert] = useState(() => openingProgress.get() <= HERO_FADE_START);
   const heroOpacity = useTransform(openingProgress, [0, HERO_FADE_START, 0.26 / 1.6], [1, 1, 0]);
-  useMotionValueEvent(openingProgress, "change", p => { setHeroInert(p > 0.25 / 1.6); });
+  useMotionValueEvent(openingProgress, "change", p => {
+    setHeroInert(p > 0.25 / 1.6);
+    setWorkInert(p <= HERO_FADE_START);
+  });
   useMotionValueEvent(heroOpacity, "change", opacity => {
     // Notify after the authored fade reaches an endpoint as well as on scroll.
     // Otherwise the last scroll sample can precede Motion's final DOM write.
@@ -78,7 +82,7 @@ export default function HeroOpening() {
           style={{ opacity: readingFlow ? 1 : heroOpacity }} inert={!readingFlow && heroInert}>
           <HeroTop />
         </motion.div>
-        <motion.div className="opening-work-layer" data-opening-cards-layer style={{ opacity: 1 }}>
+        <motion.div className="opening-work-layer" data-opening-cards-layer style={{ opacity: 1 }} inert={!readingFlow && workInert}>
           <WhatWeDo pinned />
         </motion.div>
       </div>
