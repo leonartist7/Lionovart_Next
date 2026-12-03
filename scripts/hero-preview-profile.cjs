@@ -4,31 +4,29 @@ const loc = url.startsWith('file:');
 (async () => {
  const browser = await chromium.launch({executablePath:process.env.CHROME || undefined, args:['--enable-unsafe-swiftshader']});
  try {
- for (const [device,w,h,dpr,throttle] of [['desktop',1440,900,1,1]]) {
+ for (const [device,w,h,dpr,throttle] of [['desktop',1440,900,1,1],['phone',390,844,2,4]]) {
   const page = await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:dpr,hasTouch:device==='phone',isMobile:device==='phone',locale:'en-CA'});
-  if(label==='no-roar') await page.route('**/models/roar/roar-desktop.glb*',route=>route.abort());
-  if(label==='no-matrix') await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(...args){if(this.hasAttribute('data-hero-matrix'))return null;return original.apply(this,args);};});
   const client=await page.context().newCDPSession(page);
   await client.send('Emulation.setCPUThrottlingRate',{rate:throttle});
   await client.send('Performance.enable'); const diagnostics=[];
   page.on('pageerror',err=>diagnostics.push(err.message));
-  await page.addInitScript(()=>{window.heroLcp=0;new PerformanceObserver(list=>{for(const e of list.getEntries())window.heroLcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})});
+  await page.addInitScript(()=>{window.heroLcp=0;new PerformanceObserver(list=>{for(const e of list.getEntries()){window.heroLcp=e.startTime;window.heroLcpElement=e.element?.tagName+'.'+e.element?.className}}).observe({type:'largest-contentful-paint',buffered:true})});
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:85000});
   const hero=page.locator('.lion-hero').first(); await hero.waitFor({state:'attached',timeout:30000});
   await page.waitForTimeout(loc?350:4000);
   const title=page.locator('#hero-heading').first();
   const box=await title.boundingBox();
-  console.log('OPEN',label,device,JSON.stringify({box,initial:await page.evaluate(()=>({lcp:Math.round(window.heroLcp),scripts:document.scripts.length,graphics:[...document.querySelectorAll('.lion-hero canvas,[data-hero-light-rays] canvas')].map(c=>[c.width,c.height]),intro:document.querySelector('[data-intro-roar]')?.getAttribute('data-intro-roar')}))}));
-  for(const phase of ['pointer','ripple']){
+  console.log('OPEN',label,device,JSON.stringify({box,initial:await page.evaluate(()=>({lcp:Math.round(window.heroLcp),lcpElement:window.heroLcpElement,scripts:document.scripts.length,graphics:[...document.querySelectorAll('.lion-hero canvas,[data-hero-light-rays] canvas')].map(c=>[c.width,c.height]),intro:document.querySelector('[data-intro-roar]')?.getAttribute('data-intro-roar')}))}));
+  for(const phase of ['idle','pointer','ripple','handoff','exit']){
    if(phase==='exit'){await page.evaluate(()=>{if(location.protocol==='file:')document.querySelector('[data-opening-hero]').setAttribute('inert','');else window.scrollTo(0,innerHeight*3)});await page.waitForTimeout(1000);}
    const cpu=async()=>Object.fromEntries((await client.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
    const before=await cpu();
    const result=await page.evaluate(async({phase,device})=>{
     const hero=document.querySelector('.lion-hero'), times=[], rect=hero.getBoundingClientRect();
-    const start=performance.now(); let last=start,tap=-1;
+    const modes=new Set(),wordmark=hero.querySelector('[data-roar-3d]'); const start=performance.now(); let last=start,tap=-1;
     const fire=(type,x,y)=>hero.dispatchEvent(new PointerEvent(type,{bubbles:true,clientX:x,clientY:y,pointerType:device==='phone'?'touch':'mouse'}));
     return await new Promise(done=>{function tick(now){
-      const t=now-start; if(last!==start)times.push(now-last);last=now;
+      if(wordmark)modes.add(wordmark.dataset.roarRendering||'initial'); const t=now-start; if(last!==start)times.push(now-last);last=now;
       if(phase==='pointer' && device==='desktop')fire('pointermove',rect.left+rect.width*(.5+.37*Math.sin(t/420)),rect.top+rect.height*(.5+.24*Math.cos(t/320)));
       // Cross the authored hero-to-film fade in document space.
       if(phase==='handoff') window.scrollTo({top:innerHeight * Math.min(1,t/2100) * .85,behavior:'instant'});
@@ -36,7 +34,7 @@ const loc = url.startsWith('file:');
       if(t<2400){requestAnimationFrame(tick);return}
       if(phase==='pointer')hero.dispatchEvent(new PointerEvent('pointerleave'));
       const sorted=times.slice().sort((a,b)=>a-b);
-      done({elapsed:t,frames:times.length,p95:Math.round(sorted[Math.floor(sorted.length*.95)]*10)/10,over33:times.filter(t=>t>33.5).length, inert:!!hero.closest('[inert]'),rayPixels:(()=>{const c=document.querySelector('[data-hero-light-rays] canvas');return c?c.width*c.height:0})()});
+      done({roarModes:[...modes],elapsed:t,frames:times.length,p95:Math.round(sorted[Math.floor(sorted.length*.95)]*10)/10,over33:times.filter(t=>t>33.5).length, inert:!!hero.closest('[inert]'),rayPixels:(()=>{const c=document.querySelector('[data-hero-light-rays] canvas');return c?c.width*c.height:0})()});
     }requestAnimationFrame(tick)});
    },{phase,device});
    const after=await cpu();

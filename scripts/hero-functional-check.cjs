@@ -13,7 +13,8 @@ const { chromium } = require(process.env.PW_MODULE || 'playwright');
   await hero.locator('#hero-introduction').waitFor({state:'visible',timeout:6000});
   await hero.locator('button[aria-label="Close"]').click();
   console.log('SETTINGS',w,await hero.locator('summary').evaluate(e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,scrollY,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.className]}));
-  await hero.locator('summary').click({timeout:10000});
+  try { await hero.locator('summary').click({timeout:10000}); } catch(err) {
+   console.log('HITTEST',w,await hero.locator('summary').evaluate(e=>{const r=e.getBoundingClientRect();return {position:[r.x,r.y,r.width,r.height,scrollY],hero:e.closest('[data-opening-hero]')?.outerHTML.slice(0,170),film:document.querySelector('[data-opening-cards-layer]')?.outerHTML.slice(0,170),stack:document.elementsFromPoint(r.x+r.width/2,r.y+r.height/2).slice(0,8).map(x=>[x.tagName,x.className])}})); throw err; }
   await hero.getByLabel('Pattern').selectOption('hexagon');
   await hero.getByLabel('Lighting').selectOption('blue');
   await hero.getByLabel('Button finish').selectOption('gold');
