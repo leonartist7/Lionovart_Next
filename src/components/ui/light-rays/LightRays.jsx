@@ -55,6 +55,7 @@ const LightRays = ({
   onFirstFrame = noop,
   holdFirstFrame = false,
   active = true,
+  maxRenderPixels = Infinity,
   className = ''
 }) => {
   const containerRef = useRef(null);
@@ -149,6 +150,7 @@ void main() {
 
 uniform float iTime;
 uniform vec2  iResolution;
+uniform vec2  bufferToScene;
 
 uniform vec2  rayPos;
 uniform vec2  rayDir;
@@ -260,13 +262,14 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
 void main() {
   vec4 color;
-  mainImage(color, gl_FragCoord.xy);
+  mainImage(color, gl_FragCoord.xy * bufferToScene);
   gl_FragColor  = color;
 }`;
 
       const uniforms = {
         iTime: { value: 0 },
         iResolution: { value: [1, 1] },
+        bufferToScene: { value: [1, 1] },
 
         rayPos: { value: [0, 0] },
         rayDir: { value: [0, 1] },
@@ -301,14 +304,16 @@ void main() {
       const updatePlacement = () => {
         if (!containerRef.current || !renderer) return;
 
-        renderer.dpr = Math.min(window.devicePixelRatio, 2);
-
         const { clientWidth: wCSS, clientHeight: hCSS } = containerRef.current;
+        if (!wCSS || !hCSS) return;
+        const sceneDpr = Math.min(window.devicePixelRatio, 2);
+        // Keep ray direction, distortion frequency and cursor coordinates in the
+        // original scene space even when only the soft light gets upsampled.
+        renderer.dpr = Math.min(sceneDpr, Math.sqrt(maxRenderPixels / (wCSS * hCSS)));
         renderer.setSize(wCSS, hCSS);
-
-        const dpr = renderer.dpr;
-        const w = wCSS * dpr;
-        const h = hCSS * dpr;
+        const w = wCSS * sceneDpr;
+        const h = hCSS * sceneDpr;
+        uniforms.bufferToScene.value = [w / gl.drawingBufferWidth, h / gl.drawingBufferHeight];
 
         uniforms.iResolution.value = [w, h];
 
@@ -414,6 +419,7 @@ void main() {
     };
   }, [
     hasEntered,
+    maxRenderPixels,
     onUnavailable,
     onFirstFrame,
     raysOrigin,
@@ -438,7 +444,6 @@ void main() {
     if (!uniformsRef.current || !containerRef.current || !rendererRef.current) return;
 
     const u = uniformsRef.current;
-    const renderer = rendererRef.current;
 
     u.raysColor.value = hexToRgb(raysColor);
     u.raysSecondaryColor.value = hexToRgb(raysSecondaryColor);
@@ -456,8 +461,8 @@ void main() {
     u.lightMode.value = lightMode ? 1.0 : 0.0;
 
     const { clientWidth: wCSS, clientHeight: hCSS } = containerRef.current;
-    const dpr = renderer.dpr;
-    const { anchor, dir } = getAnchorAndDir(raysOrigin, wCSS * dpr, hCSS * dpr);
+    const sceneDpr = Math.min(window.devicePixelRatio, 2);
+    const { anchor, dir } = getAnchorAndDir(raysOrigin, wCSS * sceneDpr, hCSS * sceneDpr);
     u.rayPos.value = anchor;
     u.rayDir.value = dir;
   }, [
