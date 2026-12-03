@@ -25,4 +25,6 @@ jobs:
         env:
           PW_MODULE: /tmp/hero-qa/node_modules/playwright
         run: |
+          node scripts/hero-preview-profile.cjs https://lionovartnext-hutlzhvwn-lionovart.vercel.app/ baseline
+          node scripts/hero-preview-profile.cjs https://lionovartnext-ebb6y4cqn-lionovart.vercel.app/ optimized
           node scripts/hero-functional-check.cjs https://lionovartnext-ebb6y4cqn-lionovart.vercel.app/

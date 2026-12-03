@@ -4,7 +4,7 @@ const loc = url.startsWith('file:');
 (async () => {
  const browser = await chromium.launch({executablePath:process.env.CHROME || undefined, args:['--enable-unsafe-swiftshader']});
  try {
- for (const [device,w,h,dpr,throttle] of [['phone',390,844,2,4]]) {
+ for (const [device,w,h,dpr,throttle] of [['desktop',1440,900,1,1],['phone',390,844,2,4]]) {
   const page = await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:dpr,hasTouch:device==='phone',isMobile:device==='phone',locale:'en-CA'});
   const client=await page.context().newCDPSession(page);
   await client.send('Emulation.setCPUThrottlingRate',{rate:throttle});
@@ -14,14 +14,10 @@ const loc = url.startsWith('file:');
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:85000});
   const hero=page.locator('.lion-hero').first(); await hero.waitFor({state:'attached',timeout:30000});
   await page.waitForTimeout(loc?350:4000);
-  await page.waitForFunction(()=>document.documentElement.dataset.splashComplete==='true',null,{timeout:85000});
-  if(label==='no-ray-draw')await page.evaluate(()=>{for(const T of [window.WebGLRenderingContext,window.WebGL2RenderingContext]) {if (!T)continue;for(const method of ['drawArrays','drawElements']){const draw=T.prototype[method];T.prototype[method]=function(...args){if(this.canvas.closest?.('[data-hero-light-rays]')) return;return draw.apply(this,args)}}}});
-  if(label==='work-hidden')await page.addStyleTag({content:'[data-opening-cards-layer]{visibility:hidden!important}'});
-  if(label==='film-paused')await page.evaluate(()=>{for(const v of document.querySelectorAll('[data-opening-cards-layer] video'))v.pause();document.addEventListener('play',e=>{if(e.target instanceof HTMLVideoElement && e.target.closest('[data-opening-cards-layer]'))e.target.pause()},true)});
   const title=page.locator('#hero-heading').first();
   const box=await title.boundingBox();
   console.log('OPEN',label,device,JSON.stringify({box,initial:await page.evaluate(()=>({lcp:Math.round(window.heroLcp),lcpElement:window.heroLcpElement,scripts:document.scripts.length,graphics:[...document.querySelectorAll('.lion-hero canvas,[data-hero-light-rays] canvas')].map(c=>[c.width,c.height]),intro:document.querySelector('[data-intro-roar]')?.getAttribute('data-intro-roar')}))}));
-  for(const phase of ['handoff']){
+  for(const phase of ['idle','pointer','ripple','handoff','exit']){
    if(phase==='exit'){await page.evaluate(()=>{if(location.protocol==='file:')document.querySelector('[data-opening-hero]').setAttribute('inert','');else window.scrollTo(0,innerHeight*3)});await page.waitForTimeout(1000);}
    const cpu=async()=>Object.fromEntries((await client.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
    const before=await cpu();
