@@ -16,12 +16,12 @@ export default function HeroOpening() {
   const scene = usePinnedScene();
   const reduced = useHydratedReducedMotion();
   const readingFlow = scene?.staticLayout ?? reduced;
-  const [heroInert, setHeroInert] = useState(false);
-  const [workInert, setWorkInert] = useState(() => openingProgress.get() <= HERO_FADE_START);
+  const handoffEnd = 0.25 / 1.6;
+  const [filmOwnsInput, setFilmOwnsInput] = useState(() => openingProgress.get() > handoffEnd);
   const heroOpacity = useTransform(openingProgress, [0, HERO_FADE_START, 0.26 / 1.6], [1, 1, 0]);
   useMotionValueEvent(openingProgress, "change", p => {
-    setHeroInert(p > 0.25 / 1.6);
-    setWorkInert(p <= HERO_FADE_START);
+    // A small scroll can start the visual fade while the controls are still visible.
+    setFilmOwnsInput(p > handoffEnd);
   });
   useMotionValueEvent(heroOpacity, "change", opacity => {
     // Notify after the authored fade reaches an endpoint as well as on scroll.
@@ -79,10 +79,10 @@ export default function HeroOpening() {
       <ScenePortal><div className={journeyStyles.journey} data-scene-opening data-opening-imagine="inline">
       <div className="hero-opening-stage" data-opening-imagine="inline">
         <motion.div data-nova-section="hero" data-opening-hero className="opening-hero-layer"
-          style={{ opacity: readingFlow ? 1 : heroOpacity }} inert={!readingFlow && heroInert}>
+          style={{ opacity: readingFlow ? 1 : heroOpacity }} inert={!readingFlow && filmOwnsInput}>
           <HeroTop />
         </motion.div>
-        <motion.div className="opening-work-layer" data-opening-cards-layer style={{ opacity: 1 }} inert={!readingFlow && workInert}>
+        <motion.div className="opening-work-layer" data-opening-cards-layer style={{ opacity: 1 }} inert={!readingFlow && !filmOwnsInput}>
           <WhatWeDo pinned />
         </motion.div>
       </div>
