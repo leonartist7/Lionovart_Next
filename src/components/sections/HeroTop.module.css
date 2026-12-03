@@ -107,3 +107,15 @@
   .hero:global(.lion-hero) .layout { row-gap: .625rem; }
   .hero:global(.lion-hero) .title { font-size: min(11cqw, 12svh); }
 }
+
+@media (max-width: 23rem) {
+  .hero .proof :global(.opening-proof) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+    gap: .5rem;
+  }
+  .hero .proof :global([data-client-experience-rating]) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
