@@ -269,7 +269,7 @@ function Pane({
       <div ref={registerSlot} className={styles.serviceSlot} data-persistent-service-slot={i} inert />
       <div className={styles.floatingCarrier} aria-hidden="true">
         <div className={styles.floatingObject} data-floating-card-object={card.code}>
-          <motion.img src={FLOATING_ART[i]} width={320} height={320} alt="" loading="lazy" decoding="async"
+          <motion.img crossOrigin="anonymous" src={FLOATING_ART[i]} width={320} height={320} alt="" loading="lazy" decoding="async"
             style={{ opacity: reducedMotion ? 1 : objectOpacity, transform: objectTransform }} />
         </div>
       </div>

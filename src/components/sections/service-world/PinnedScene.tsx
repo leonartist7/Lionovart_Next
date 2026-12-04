@@ -7,6 +7,7 @@ import { cardHandoff } from '../card-handoff';
 import { chapterOpacity } from '../chapter-dissolve';
 import { serviceGalleryHandoff } from '../service-gallery-handoff';
 import styles from './PinnedScene.module.css';
+import { createSceneReveal } from './scene-reveal';
 import { useStoryLayout } from './useStoryLayout';
 
 type Chapter = { anchor: HTMLElement; surface: HTMLElement; onActive: (active: boolean) => void };
@@ -45,6 +46,7 @@ export default function PinnedScene({ children, environment }: { children: React
     if (!enabled || !target) return;
     let frame = 0;
     const root = target.closest('[data-service-world]');
+    const reveal = createSceneReveal(target);
     let dirty = true, reads = 0;
     let exitBounds: { top: number; height: number } | null = null;
     let galleryTop: number | null = null;
@@ -118,10 +120,17 @@ export default function PinnedScene({ children, environment }: { children: React
         surface.inert = !active;
         surface.dataset.chapterActive = String(active);
         if (opacity > .5) current = surface.dataset.sceneChapter ?? current;
-        if (activeStates.get(surface) !== active) {
-          activeStates.set(surface, active); onActive(active);
+        // The carried service film keeps its original element and clock while
+        // controls yield to the incoming chapter.
+        const carrying = chapter === 'services' && !document.hidden && handoff && opening &&
+          ((opening.serviceReveal > 0 && opening.progress < 1) ||
+           (opening.progress >= 1 && handoff.progress > 0 && handoff.progress < .90));
+        const playing = active || Boolean(carrying);
+        if (activeStates.get(surface) !== playing) {
+          activeStates.set(surface, playing); onActive(playing);
         }
       }
+      reveal.update(opening?.progress ?? 0, handoff?.progress ?? 0);
       if (targetRef.current) targetRef.current.dataset.activeChapter = current;
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
@@ -156,6 +165,7 @@ export default function PinnedScene({ children, environment }: { children: React
     document.addEventListener('visibilitychange', schedule);
     void document.fonts.ready.then(refreshGeometry); sync();
     return () => {
+      reveal.dispose();
       cancelAnimationFrame(frame); resize.disconnect(); fitted.disconnect(); replacements.disconnect(); locale.disconnect(); scheduleRef.current = () => {};
       window.removeEventListener('scroll', schedule); window.removeEventListener('resize', refreshGeometry);
       window.removeEventListener('pageshow', refreshGeometry); document.removeEventListener('visibilitychange', schedule);

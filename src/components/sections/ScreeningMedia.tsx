@@ -85,9 +85,9 @@ function MediaLayer({ asset, active, paused, prepare, onRatio }: {
   return <motion.div className={styles.mediaLayer} data-media-layer data-media-name={asset.name}
     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
     transition={{ duration: reduced ? .12 : .8, ease: [.22, 1, .36, 1] }}>
-    <Image src={asset.poster} alt={asset.name} fill sizes={POSTER_SIZES} loading="lazy"
+    <Image crossOrigin="anonymous" src={asset.poster} alt={asset.name} fill sizes={POSTER_SIZES} loading="lazy"
       onLoad={event => { const image = event.currentTarget; if (image.naturalHeight && !video.current?.videoWidth) onRatio?.(image.naturalWidth / image.naturalHeight); }} />
-    {asset.video && <video ref={video} poster={asset.poster} muted playsInline loop preload="none"
+    {asset.video && <video ref={video} crossOrigin="anonymous" poster={asset.poster} muted playsInline loop preload="none"
       onLoadedMetadata={event => { const node = event.currentTarget; if (node.videoHeight) onRatio?.(node.videoWidth / node.videoHeight); }}
       onPlaying={event => { event.currentTarget.dataset.playback = 'playing'; setPlaying(true); }} onPause={() => setPlaying(false)} onError={event => { event.currentTarget.dataset.playback = `media-error-${event.currentTarget.error?.code}`; setPlaying(false); }} data-playing={playing} aria-hidden="true" />}
   </motion.div>;
