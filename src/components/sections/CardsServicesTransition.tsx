@@ -193,8 +193,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
           });
           if(pointer) pointer.style.transform=savedPointer ?? '';
           if (portrait) {
-            const statement=copy.querySelector<HTMLElement>('[data-brand-statement]');
-            const fitted=cardReadingStack(sources.map(source=>source.base),statement?.offsetTop ?? innerHeight*.78,innerWidth);
+            const fitted=cardReadingStack(sources.map(source=>source.base),innerHeight,innerWidth);
             sources.forEach((source,index)=>{source.reading=fitted[index];});
           }
           if(sources.some(({base})=>base.width<=1||base.height<=1)) return;
@@ -297,7 +296,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       node.inert = !isStatic && remaining < .001;
       node.querySelectorAll<HTMLElement>('.opening-proof-stage').forEach(proof=>{proof.inert=!isStatic&&pose.proof<.01;});
       node.style.setProperty('--handoff-sculpture', String(isStatic ? 1 : pose.sculpture));
-      node.style.setProperty('--handoff-lift', `${isStatic ? 0 : -24 * pose.focus}px`);
+      node.style.setProperty('--handoff-lift', '0px');
       const pointerPlane = node.querySelector<HTMLElement>('[data-opening-pointer]');
       if (pointerPlane) pointerPlane.style.setProperty('--handoff-pointer', String(isStatic ? 0 : pose.pointer));
       runway.dataset.handoffProgress = pose.progress.toFixed(3);

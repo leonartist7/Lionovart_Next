@@ -4,7 +4,7 @@ import type { CSSProperties, FC, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 
-type CursorShape = "circle" | "square" | "rounded-square";
+type CursorShape = "circle" | "square" | "rounded-square" | "hexagon";
 type CursorBlendMode = "difference" | "exclusion" | "normal" | "screen" | "overlay";
 
 type Point = {
@@ -39,7 +39,7 @@ const readGsapNumber = (value: unknown, fallback: number) => {
 
 const shapeRadius = (shape: CursorShape) => {
   if (shape === "circle") return "50%";
-  if (shape === "square") return "0";
+  if (shape === "square" || shape === "hexagon") return "0";
   return "8px";
 };
 
@@ -86,6 +86,7 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
     if (disableOnTouch && !finePointer) return;
 
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const direct = shape === "hexagon" && lerpAmount >= 1;
     const detachDuration = prefersReducedMotion ? 0.1 : 0.35;
     const effectiveLerp = prefersReducedMotion ? 1 : lerpAmount;
     const labelEl = labelRef.current;
@@ -104,6 +105,7 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
     let labelXTo: ((value: number) => void) | null = null;
     let labelYTo: ((value: number) => void) | null = null;
     let labelVisible = false;
+    let lastHidden = false;
 
     document.body.classList.add("cursor-active");
 
@@ -135,8 +137,8 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
       gsap.to(el, {
         x: 0,
         y: 0,
-        duration: prefersReducedMotion ? 0.01 : 0.8,
-        ease: "elastic.out(1, 0.35)",
+        duration: prefersReducedMotion ? 0.01 : direct ? 0.14 : 0.8,
+        ease: direct ? "power2.out" : "elastic.out(1, 0.35)",
         overwrite: "auto",
       });
     };
@@ -156,6 +158,10 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
       magneticBounds = null;
       magneticXTo = null;
       magneticYTo = null;
+      if (direct) {
+        gsap.set(cursorEl, { backgroundColor: cursorColor });
+        return;
+      }
       isDetaching = true;
 
       gsap.killTweensOf(cursorEl);
@@ -185,18 +191,22 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
       isDetaching = false;
 
       const rawXTo = gsap.quickTo(el, "x", {
-        duration: prefersReducedMotion ? 0.01 : 1,
-        ease: "elastic.out(1, 0.3)",
+        duration: prefersReducedMotion ? 0.01 : direct ? 0.12 : 1,
+        ease: direct ? "power2.out" : "elastic.out(1, 0.3)",
       });
       const rawYTo = gsap.quickTo(el, "y", {
-        duration: prefersReducedMotion ? 0.01 : 1,
-        ease: "elastic.out(1, 0.3)",
+        duration: prefersReducedMotion ? 0.01 : direct ? 0.12 : 1,
+        ease: direct ? "power2.out" : "elastic.out(1, 0.3)",
       });
       magneticXTo = (value) => rawXTo(value);
       magneticYTo = (value) => rawYTo(value);
 
       const computedStyle = window.getComputedStyle(el);
       const magneticColor = el.getAttribute("data-magnetic-color") || cursorColor;
+      if (direct) {
+        gsap.set(cursorEl, { backgroundColor: magneticColor });
+        return;
+      }
       const dynamicPadding = hoverPadding * (1 + magneticFactor);
       const centerX = magneticBounds.left + magneticBounds.width / 2;
       const centerY = magneticBounds.top + magneticBounds.height / 2;
@@ -227,8 +237,8 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
 
       if (nextLabel) {
         if (labelEl.textContent !== nextLabel) labelEl.textContent = nextLabel;
-        labelXTo?.(event.clientX);
-        labelYTo?.(event.clientY);
+        if (direct) gsap.set(labelEl, { x: event.clientX, y: event.clientY });
+        else { labelXTo?.(event.clientX); labelYTo?.(event.clientY); }
         if (!labelVisible) {
           labelVisible = true;
           gsap.to(labelEl, {
@@ -325,7 +335,12 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
         magneticYTo((event.clientY - centerY) * magneticFactor);
       }
 
-      if (!inViewport) inViewport = true;
+      if (direct) {
+        gsap.set(cursorEl, { x: target.x, y: target.y });
+      }
+      if (inViewport && lastHidden === hasLabel) return;
+      inViewport = true;
+      lastHidden = hasLabel;
       gsap.to(cursorEl, {
         opacity: hasLabel ? 0 : 1,
         duration: prefersReducedMotion ? 0.01 : 0.16,
@@ -348,7 +363,7 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
       }
     };
 
-    gsap.ticker.add(update);
+    if (!direct) gsap.ticker.add(update);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     document.addEventListener("mouseleave", handleMouseLeave);
     document.addEventListener("mouseenter", handleMouseEnter);
@@ -389,6 +404,7 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
     width: cursorSize,
     height: cursorSize,
     borderRadius: shapeRadius(shape),
+    clipPath: shape === "hexagon" ? "polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)" : undefined,
     backgroundColor: cursorColor,
     mixBlendMode: blendMode,
     backdropFilter: contrastBoost !== 1 ? `contrast(${contrastBoost})` : "none",

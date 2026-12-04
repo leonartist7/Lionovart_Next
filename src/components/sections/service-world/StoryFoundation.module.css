@@ -24,7 +24,7 @@
 .foundation[data-service-world][data-story-static=true] :global([data-card-exit]),
 .foundation[data-service-world][data-story-static=true] :global([data-services-runway]),
 .foundation[data-service-world][data-story-static=true] :global([data-gallery-runway]) { height: auto !important; }
-.foundation[data-service-world][data-story-static=true] :global([data-shaping-message]) { position: relative; inset: auto; visibility: visible; padding: 3rem var(--story-gutter) 4rem; background: #08080a; }
+.foundation[data-service-world][data-story-static=true] :global([data-shaping-message]) { position: relative; inset: auto; visibility: visible; padding: 3rem var(--story-gutter) 4rem; background: #f7f4ef; color: #171412; }
 .foundation[data-service-world][data-story-static=true] :global([data-brand-statement]),
 .foundation[data-service-world][data-story-static=true] :global([data-brand-beat=brand]) { position: relative; inset: auto; }
 .foundation[data-service-world][data-story-static=true] :global([data-brand-beat=brand]) { margin-top: 2rem; color: #f4efe5; }

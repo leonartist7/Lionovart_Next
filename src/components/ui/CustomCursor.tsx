@@ -18,16 +18,15 @@ export default function CustomCursor() {
   if (!released || isCareersPath(pathname)) return null;
   return (
     <MagneticCursor
-      magneticFactor={0.55}
-      lerpAmount={0.12}
+      shape="hexagon"
+      magneticFactor={0.18}
+      lerpAmount={1}
       hoverPadding={10}
       blendMode="exclusion"
       cursorSize={14}
       cursorColor="#ffffff"
       contrastBoost={1.5}
-      speedMultiplier={0.02}
-      maxScaleX={0.55}
-      maxScaleY={0.12}
+      speedMultiplier={0}
       disableOnTouch
     />
   );

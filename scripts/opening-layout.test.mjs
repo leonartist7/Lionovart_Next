@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {openingCopyPose,openingSplitGap,openingPointerTilt,usesLandscapeFilm,openingReadingPose,openingFrameCenters,openingReadingReserve,inlineBenefitReadingPose,openingDocumentTop} from '../src/components/sections/lion-journey/opening-layout.ts';
+import {openingCopyPose,openingSplitGap,openingPointerTilt,usesLandscapeFilm,openingReadingPose,openingFrameCenters,inlineBenefitReadingPose,openingDocumentTop} from '../src/components/sections/lion-journey/opening-layout.ts';
 import {chooseScrollStop} from '../src/components/experience/scroll-policy.ts';
 
 test('medium laptop/tablet and landscape phone get the horizontal film',()=>{
@@ -8,26 +8,17 @@ test('medium laptop/tablet and landscape phone get the horizontal film',()=>{
  for(const [w,h] of [[393,844],[430,932],[600,900]]) assert.equal(usesLandscapeFilm(w,h),false,`${w}×${h}`);
 });
 
-test('landscape film reserves the measured statement without double-counting trust',()=>{
- for (const [height,statementTop,rem] of [[720,529.42,16],[900,680,16],[1024,760,20]]) {
-  const safeTop=88,safeBottom=height-16,allowance=8;
-  const reserve=openingReadingReserve(safeBottom,statementTop,rem,130);
-  const center=openingFrameCenters(height*.41,480,safeTop,safeBottom,reserve,allowance).filmCenter;
-  const filmHeight=2*Math.min(center-safeTop-allowance,safeBottom-center-allowance-reserve);
-  assert.ok(filmHeight>0);
-  assert.ok(center+filmHeight/2 <= statementTop-rem,'the entire frame clears the lead');
-  assert.equal(reserve,Math.max(130,safeBottom-statementTop+rem));
+test('the film clears its caption while detached cards center in the reading area',()=>{
+ for(const [height,frame,proof] of [[568,260,90],[844,963,122],[900,519,130]]) {
+  const top=88,bottom=height-16,pad=8;
+  const {filmCenter,cardCenter}=openingFrameCenters(height*.41,frame,top,bottom,proof,pad);
+  const half=Math.min(filmCenter-top-pad,bottom-filmCenter-pad-proof);
+  assert.ok(half>0);
+  assert.ok(filmCenter+half+proof<=bottom-pad);
+  assert.equal(cardCenter,(top+bottom)/2);
  }
- assert.equal(openingReadingReserve(828,null,16,130),130,'portrait stack keeps its separate reading path');
-});
-test('a tall stack does not push the film below its visible reading area',()=>{
- const pose=openingFrameCenters(520,963,88,828,122,22);
- assert.equal(pose.filmCenter,397);
- assert.equal(pose.cardCenter-963/2,110);
- assert.equal(pose.filmCenter-574/2,110);
- assert.equal(pose.filmCenter+574/2+122,806);
- const desktop=openingFrameCenters(570,519,88,920,130,8);
- assert.equal(desktop.cardCenter,desktop.filmCenter,'a fitting row retains its fixed center');
+ assert.equal(openingCopyPose(0).proof,0);
+ assert.ok(openingCopyPose(.22).proof>0);
 });
 test('each full card stack is readable before and after its flip',()=>{
  const span=1000,extra=400;

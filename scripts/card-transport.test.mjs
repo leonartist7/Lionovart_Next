@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cardHandoff} from '../src/components/sections/card-handoff.ts';
-import {cardTransportRect} from '../src/components/sections/card-transport.ts';
+import {cardTransportRect,cardReadingStack} from '../src/components/sections/card-transport.ts';
 import {cardBridgeFrame} from '../src/components/sections/card-bridge.ts';
 const pose=p=>cardHandoff(900-p*2340,1440,900);
 const source={x:250,y:220,width:280,height:390};
@@ -54,3 +54,12 @@ test('rapid forward and reverse input produce the same finite frames without tra
 });
 
 
+test('portrait cards fit centrally before the white chapter',()=>{
+ for(const [w,h] of [[320,568],[390,844],[600,900]]) {
+  const source=[0,1,2].map(i=>({x:w/2,y:200+i*260,width:w*.72,height:250}));
+  const fitted=cardReadingStack(source,h,w);
+  const top=fitted[0].y-fitted[0].height/2,bottom=fitted[2].y+fitted[2].height/2;
+  assert.ok(top>=72-1e-8 && bottom<=h-24+1e-8);
+  assert.ok(Math.abs((top+bottom)/2-(72+h-24)/2)<1e-8);
+ }
+});

@@ -7,7 +7,7 @@ const smooth = (n: number) => { const p = clamp(n); return p * p * (3 - 2 * p); 
 /** Trust finishes before the invitation enters; the film is already dividing. */
 export function openingCopyPose(progress: number) {
   return {
-    proof: smooth((progress - .23) / .13),
+    proof: smooth((progress - .15) / .15),
     trust: 1 - smooth((progress - .39) / .08),
     heading: smooth((progress - .48) / .14),
   };
@@ -37,19 +37,13 @@ export function openingReadingPose(travel: number, span: number, frontOverflow =
   return { progress, offset: frontRead * (1 - smooth) + clamp(travel - span - frontOverflow, backOverflow) };
 }
 
-/** Film sits above its trust/heading beat. Tall cards retain the same top edge and overflow reading path. */
+/** The film leaves room for its caption. The detached cards own the full reading area. */
 export function openingFrameCenters(stageCenter: number, finalHeight: number, safeTop: number, safeBottom: number, proofReserve: number, allowance: number) {
   const available = Math.max(1, safeBottom - safeTop - proofReserve - allowance * 2);
   const visibleHeight = Math.min(finalHeight, available);
   const filmCenter = Math.max(safeTop + allowance + visibleHeight / 2,
     Math.min(stageCenter, safeBottom - proofReserve - allowance - visibleHeight / 2));
-  return { filmCenter, cardCenter: filmCenter + Math.max(0, finalHeight - available) / 2 };
-}
-
-/** Trust and the later statement share the space below a landscape film.
- * Reserve whichever is taller, rather than stacking two nonconcurrent beats. */
-export function openingReadingReserve(safeBottom: number, statementTop: number | null, gap: number, proofReserve: number) {
-  return Math.max(proofReserve, statementTop === null ? 0 : safeBottom - statementTop + gap);
+  return { filmCenter, cardCenter: (safeTop + safeBottom) / 2 };
 }
 
 /** A single card stack is read once, without rewinding it for another face. */

@@ -12,8 +12,9 @@ const interval = (p: number, [start, end]: readonly [number, number]) => smooth(
 /** One reversible story: conviction, signature, expertise. No timer owns a beat. */
 export function cardHandoff(top: number, height: number, viewport: number) {
   const progress = clamp((viewport - top) / Math.max(1, height + viewport));
+  const daylightStart = .62;
   const statement = 1 - smooth((progress - CARD_POSES.read[1]) / .08);
-  // Keep the printed card faces intact until the signature has been read.
+  const lead = interval(progress, [daylightStart, .68]) * statement;
   const gather = interval(progress, CARD_POSES.gather);
   const reshape = interval(progress, CARD_POSES.resolve);
   const settle = interval(progress, [CARD_POSES.gather[0], CARD_POSES.resolve[1]]);
@@ -29,10 +30,10 @@ export function cardHandoff(top: number, height: number, viewport: number) {
     assembly: smooth((progress - .60) / .11),
     wordmark: smooth((progress - .69) / .06) * (1 - smooth((progress - .815) / .055)),
     benefit: 1 - smooth((progress - .575) / .055),
-    lead: smooth((progress - .04) / .08) * statement,
-    main: smooth((progress - .12) / .10) * statement,
-    claim: smooth((progress - .265) / .135),
-    copy: smooth((progress - .04) / .08) * statement,
+    lead,
+    main: interval(progress, [.665, .715]) * statement,
+    claim: interval(progress, [.74, .79]),
+    copy: lead,
     brand: 0,
     expertise: smooth((progress - .905) / .045),
     serviceReveal: reveal,
@@ -42,7 +43,7 @@ export function cardHandoff(top: number, height: number, viewport: number) {
     sculpture: 1 - smooth((progress - .53) / .055),
     pointer: 1 - smooth((progress - .53) / .055),
     intro: 1,
-    light: smooth((progress - .62) / .30),
+    light: smooth((progress - daylightStart) / .30),
     proof: 1 - smooth(progress / .05),
   };
 }

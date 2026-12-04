@@ -25,12 +25,12 @@ export function cardTransportRect(source: CardRect, sourceCenter: CardRect, serv
 }
 
 
-/** Fit the portrait reading stack above its own statement, preserving every aspect ratio. */
-export function cardReadingStack(sources: readonly CardRect[], statementTop: number, viewportWidth: number, safeTop = 72, gap = 24) {
+/** Fit the portrait reading stack in the available viewport, preserving every aspect ratio. */
+export function cardReadingStack(sources: readonly CardRect[], viewportHeight: number, viewportWidth: number, safeTop = 72, safeBottom = 24) {
   const top = Math.min(...sources.map(r => r.y - r.height / 2));
   const bottom = Math.max(...sources.map(r => r.y + r.height / 2));
-  const scale = Math.min(1, Math.max(1, statementTop - gap - safeTop) / Math.max(1, bottom - top));
-  const y = Math.max(safeTop, Math.min(top, statementTop - gap - (bottom - top) * scale));
+  const scale = Math.min(1, Math.max(1, viewportHeight - safeBottom - safeTop) / Math.max(1, bottom - top));
+  const y = safeTop + (viewportHeight - safeBottom - safeTop - (bottom - top) * scale) / 2;
   return sources.map(r => ({
     x: viewportWidth / 2 + (r.x - viewportWidth / 2) * scale,
     y: y + (r.y - top) * scale, width: r.width * scale, height: r.height * scale,

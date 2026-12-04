@@ -64,10 +64,10 @@ export default function HeroMatrix({ theme, shape, className }: {
     function paint(now: number) {
       frame = 0;
       if (!allowed()) return;
-      const ease = 1 - Math.exp(-Math.min(50, now - last) / 78);
+      const ease = 1 - Math.exp(-Math.min(50, now - last) / 42);
       last = now;
-      px += (tx - px) * ease;
-      py += (ty - py) * ease;
+      px = tx;
+      py = ty;
       strength += (Number(inside) - strength) * ease;
       waves = waves.filter(w => now - w.start < 1400);
       const hoverRadius = Math.min(315, width * .5);
@@ -139,7 +139,7 @@ export default function HeroMatrix({ theme, shape, className }: {
           const index = markCount++;
           marks[index * 3] = cell.x + ox;
           marks[index * 3 + 1] = cell.y + oy;
-          marks[index * 3 + 2] = radius * (1 + glow);
+          marks[index * 3 + 2] = radius * (1 + 1.65 * glow);
           next[index] = buckets[alpha];
           buckets[alpha] = index;
         }
@@ -152,22 +152,16 @@ export default function HeroMatrix({ theme, shape, className }: {
         ctx!.beginPath();
         for (let i = buckets[alpha]; i >= 0; i = next[i]) {
           const x = marks[i * 3], y = marks[i * 3 + 1], r = marks[i * 3 + 2];
-          if (hex) {
-            const dx = r * .8660254037844386;
-            ctx!.moveTo(x + dx, y + r * .5);
-            ctx!.lineTo(x, y + r); ctx!.lineTo(x - dx, y + r * .5);
-            ctx!.lineTo(x - dx, y - r * .5); ctx!.lineTo(x, y - r);
-            ctx!.lineTo(x + dx, y - r * .5); ctx!.closePath();
-          } else {
-            ctx!.moveTo(x + r, y);
-            ctx!.arc(x, y, r, 0, Math.PI * 2);
-          }
+          const dx = r * .8660254037844386;
+          ctx!.moveTo(x + dx, y + r * .5);
+          ctx!.lineTo(x, y + r); ctx!.lineTo(x - dx, y + r * .5);
+          ctx!.lineTo(x - dx, y - r * .5); ctx!.lineTo(x, y - r);
+          ctx!.lineTo(x + dx, y - r * .5); ctx!.closePath();
         }
         ctx!.globalAlpha = alpha / 255;
         ctx!.fill();
       }
-      if (!reduced.matches && (waves.length || Math.abs(Number(inside) - strength) > .01 ||
-          (inside && Math.abs(px - tx) + Math.abs(py - ty) > .15))) wake();
+      if (!reduced.matches && (waves.length || Math.abs(Number(inside) - strength) > .01)) wake();
     }
     function wake() {
       if (!frame && allowed()) frame = requestAnimationFrame(paint);

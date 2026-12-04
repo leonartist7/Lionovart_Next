@@ -24,7 +24,7 @@ import { useLionJourney } from "../lion-journey/LionJourney";
 import TrustPlacement from "../TrustPlacement";
 import { BenefitCard } from "../PawRevealStack";
 import { IMAGINE_BENEFITS } from "../imagine-benefits";
-import { LANDSCAPE_FILM_QUERY, usesLandscapeFilm, openingFrameCenters, openingReadingReserve, openingCopyPose, openingSplitGap, openingPointerTilt } from "../lion-journey/opening-layout";
+import { LANDSCAPE_FILM_QUERY, usesLandscapeFilm, openingFrameCenters, openingCopyPose, openingSplitGap, openingPointerTilt } from "../lion-journey/opening-layout";
 const FLOATING_ART = [
   "https://res.cloudinary.com/dgio9uutc/image/upload/v1791997395/lion-branding-320.avif",
   "https://res.cloudinary.com/dgio9uutc/image/upload/v1791997928/nova-voice-agent-256.avif",
@@ -390,7 +390,9 @@ export default function DisciplineSplit3D({
     if (!filmFrame) return "none";
     if (reduce) return "none";
     const geometry = handoffGeometry(filmFrame);
-    return `translateY(${geometry.glassOffset}px) scale(${geometry.glassX}, ${geometry.glassY})`;
+    const detached = FRAME_EASE(cue(flip.get(), HANDOFF_START, HANDOFF_END));
+    const offset = geometry.glassOffset + (filmFrame.centerOffset - geometry.glassOffset) * detached;
+    return `translateY(${offset}px) scale(${geometry.glassX}, ${geometry.glassY})`;
   });
   // Opaque card bases prevent a dark dip beneath the fading film crops.
   // One reserved slot alternates trust and invitation without moving the frame.
@@ -473,10 +475,7 @@ export default function DisciplineSplit3D({
     const finalHeight = stageHeight * FINAL_FRAME_SCALE;
     const splitAllowance = landscape ? 8 : Math.min(28, viewport * 0.026);
     const proof = proofRef.current;
-    const statement = pinned && landscape ? stage.closest('[data-service-world]')?.querySelector<HTMLElement>('[data-brand-statement]') : null;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const proofReserve = openingReadingReserve(safeBottom, statement?.offsetTop ?? null, rem,
-      proof ? proof.offsetHeight + 18 : 0);
+    const proofReserve = proof ? proof.offsetHeight + 18 : 0;
     stage.style.setProperty("--opening-proof-height", `${proof?.offsetHeight ?? 148}px`);
     const { filmCenter: sharedCenter, cardCenter } = openingFrameCenters(stageCenter, finalHeight, safeTop, safeBottom, proofReserve, splitAllowance);
     // Keep the whole source image inside the space around that same center;
@@ -552,8 +551,6 @@ export default function DisciplineSplit3D({
     const observer = new ResizeObserver(measureFilm);
     if (stageRef.current) observer.observe(stageRef.current);
     if (proofRef.current) observer.observe(proofRef.current);
-    const statement = stageRef.current?.closest('[data-service-world]')?.querySelector('[data-brand-statement]');
-    if (statement) observer.observe(statement);
     window.addEventListener("resize", measureFilm);
     return () => { observer.disconnect(); window.removeEventListener("resize", measureFilm); };
   }, [measureFilm]);

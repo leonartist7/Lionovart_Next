@@ -84,14 +84,6 @@
 }
 .proof { width: min(100%, 40rem); }
 .hero .proof :global(.trust-placement) { min-height: 0; padding: .5rem 0; }
-.bridge {
-  display: grid; justify-items: center; gap: .45rem;
-  color: #e6d9d3; font-size: clamp(.8125rem, 1.05vw, 1rem);
-  padding-top: .7rem;
-  border-top: 1px solid #d5b29b44;
-}
-.bridge p { margin: 0; text-wrap: balance; }
-.proof:has([data-trust-content="brands"]) + .bridge { display: none; }
 .controls { color: #d7c6be; font: 500 .875rem/1.3 var(--font-clash), sans-serif; max-width: 100%; }
 .controls summary { width: fit-content; margin: auto; padding: .65rem .85rem; cursor: pointer; min-height: 2.75rem; align-content: center; }
 .options { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem 1rem; padding: .5rem; border-radius: .75rem; background: #100e11; }
@@ -104,8 +96,7 @@
   .hero .title .roar { font-size: 1.46em; }
   .hero .description { max-width: 34ch; }
   /* Keep settings in reach before the pinned viewport hands over to the film. */
-  .hero .proof, .hero .bridge { order: 1; }
-  .bridge { max-width: 100%; }
+  .hero .proof { order: 1; }
 }
 @media (max-width: 23rem) {
   .hero .proof :global(.opening-proof) { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: .35rem; }

@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import HeroMatrix, { type MatrixShape, type MatrixTheme } from "./HeroMatrix";
-import HeroCountryFlags from "./HeroCountryFlags";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 import styles from "./HeroTop.module.css";
 import HeroSitePeek from "@/components/ui/HeroSitePeek";
@@ -47,10 +46,6 @@ export default function HeroTop() {
         <p className={`lion-description ${styles.description}`}>{t.hero.subtitle}</p>
         <div className={`lion-cta ${styles.action}`}><HeroSitePeek /></div>
         <div className={styles.proof}><TrustPlacement slot="hero" /></div>
-        <div className={styles.bridge}>
-          <p>{t.hero.trustLine}</p>
-          <HeroCountryFlags />
-        </div>
         <details className={styles.controls}>
           <summary>{tr("Scene settings")}</summary>
           <div className={styles.options}>
