@@ -139,7 +139,7 @@ try {
       throw error;
     });
     console.log(JSON.stringify({check:'card-interaction',width:w,height:h,progress:p,enabled:await buttons.first().isEnabled()}));
-    assert.ok(await buttons.first().isEnabled(),'Card remains enabled through the statement');
+    assert.ok(await buttons.first().isEnabled(),'Card remains enabled through the reading beat');
     await buttons.first().click();
     await page.waitForFunction(()=>document.querySelector('[data-persistent-card] [data-benefit-card]')?.dataset.phase==='open');
     await buttons.first().click();
@@ -149,7 +149,7 @@ try {
       await page.mouse.move(box.x+box.width*.75,box.y+box.height*.35);
       await page.waitForTimeout(200);
       const pointer=await page.locator('[data-opening-pointer]').evaluate(el=>getComputedStyle(el).transform);
-      assert.notEqual(pointer,'none','Cursor tilt remains live through the statement');
+      assert.notEqual(pointer,'none','Cursor tilt remains live through the reading beat');
       const edgeState=await page.locator('[data-card-edge]').evaluateAll(es=>({opacity:es.map(e=>Number(getComputedStyle(e).opacity)),cards:[...document.querySelectorAll('[data-persistent-card]')].map(e=>({spot:e.style.getPropertyValue('--spot-active'),rect:(()=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};})()})),stage:document.querySelector('[data-opening-transition]')?.dataset,chapter:document.querySelector('[data-scene-opening]')?.dataset}));
       const hitState=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return {x,y,tag:el?.tagName,className:el?.className,card:el?.closest('[data-persistent-card]')?.getAttribute('data-persistent-card'),button:el?.closest('button')?.getAttribute('aria-label')};},{x:box.x+box.width*.75,y:box.y+box.height*.35});
       assert.ok(edgeState.opacity.some(n=>n>0),`Card hover outline stays live: ${JSON.stringify({edgeState,hitState})}`);
@@ -228,9 +228,9 @@ try {
    }
    const paperNodes=await page.locator('[data-benefit-paper]').evaluateAll(es=>es.map((el,i)=>{el.dataset.paperIdentity=String(i);return el.dataset.paperIdentity;}));
    assert.equal(paperNodes.length,3,'Each original card owns one paper surface');
-   await scroll(exit.top-h+.24*(exit.height+h));
+   await scroll(exit.top-h+.72*(exit.height+h));
    await page.screenshot({path:`${output}/${prefix}-innovation-first-claim.png`});
-   await scroll(exit.top-h+.4*(exit.height+h));
+   await scroll(exit.top-h+.80*(exit.height+h));
    await page.screenshot({path:`${output}/${prefix}-innovation-final-claim.png`});
    for(const p of [.40,.60,.64,.70,.78,.90,.96,1]){
     await scroll(exit.top-h+p*(exit.height+h));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'No opening handoff overflow');await page.screenshot({path:`${output}/${prefix}-cards-${Math.round(p*100)}.png`});
@@ -238,8 +238,9 @@ try {
    if(w<768){
      await scroll(exit.top-h+.4*(exit.height+h));
      const read=await page.locator('[data-persistent-card]').evaluateAll(es=>es.map(el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom};}));
-     const statement=await page.locator('[data-brand-statement]').boundingBox();
-     assert.ok(Math.max(...read.map(r=>r.bottom))<=statement.y-16,'Phone statement has its own space below all three cards');
+     const mid=(Math.min(...read.map(r=>r.top))+Math.max(...read.map(r=>r.bottom)))/2;
+     assert.ok(Math.abs(mid-h/2)<h*.14,'Phone cards have the reading area to themselves');
+     assert.equal(await page.locator('[data-brand-beat=lead]').evaluate(e=>getComputedStyle(e).opacity),'0');
      await scroll(exit.top-h+.695*(exit.height+h));
      const centered=await page.locator('[data-service-card-target][data-position=center] [data-service-frame-target]').boundingBox();
      const gathered=await page.locator('[data-persistent-card]').evaluateAll(es=>es.map(el=>{const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};}));

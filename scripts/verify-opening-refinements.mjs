@@ -26,12 +26,12 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.splashComplete === 'true');
   await page.waitForFunction(() => {
     const p = Number(document.querySelector('[data-card-exit]')?.getAttribute('data-handoff-progress'));
-    return p >= .39 && p <= .51;
+    return p >= .79 && p <= .815;
   });
   assert.equal(await statement.locator('[data-brand-needed]').textContent(), 'It’s a necessity.');
   assert.equal(await statement.locator('[data-brand-strike]').count(), 0);
 
-  for (const [p, selector, hidden] of [[.24, '[data-brand-optional]', '[data-brand-needed]'], [.43, '[data-brand-needed]', '[data-brand-optional]']]) {
+  for (const [p, selector, hidden] of [[.72, '[data-brand-optional]', '[data-brand-needed]'], [.80, '[data-brand-needed]', '[data-brand-optional]']]) {
     await scroll(p);
     const active = statement.locator(selector);
     assert.equal(await active.evaluate(el => getComputedStyle(el).opacity), '1');
