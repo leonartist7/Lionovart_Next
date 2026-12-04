@@ -89,17 +89,17 @@ export function createSceneReveal(root: HTMLElement) {
   let pass: Pass | null=null, layer: HTMLDivElement | null=null;
   let gpu: HTMLCanvasElement | null=null, still: HTMLCanvasElement | null=null;
   let card: HTMLCanvasElement | null=null, held=false, timeout=0;
-  let prepareA=frameTexture(),prepareB=frameTexture();
+  let prepareA: ReturnType<typeof frameTexture> | null=null, prepareB: ReturnType<typeof frameTexture> | null=null;
   let video: HTMLVideoElement | null=null, videoFrame=0;
   const stopVideo=()=>{
     if(video && videoFrame)video.cancelVideoFrameCallback?.(videoFrame);
     video=null;videoFrame=0;
   };
   const clear=()=>{
-    generation++;cancelAnimationFrame(frame);frame=0;clearTimeout(timeout);stopVideo();
+    generation++;cancelAnimationFrame(frame);frame=0;clearTimeout(timeout);timeout=0;stopVideo();
     layer?.remove();delete root.dataset.actyArtwork;
     if(pass && gpu)release(pass,gpu);
-    pass=null;gpu=null;still=null;layer=null;card=null;held=false;kind=null;
+    pass=null;gpu=null;still=null;layer=null;card=null;prepareA=null;prepareB=null;held=false;kind=null;
   };
   const fail=()=>{clear();failed=true;};
   const schedule=()=>{if(kind && !frame)frame=requestAnimationFrame(draw);};
@@ -113,7 +113,7 @@ export function createSceneReveal(root: HTMLElement) {
   }
   function draw(now: number) {
     frame=0;
-    if(!kind || !layer || !gpu || !still)return;
+    if(!kind || !layer || !gpu || !still || !prepareA || !prepareB)return;
     if(reduced.matches || document.hidden){clear();return;}
     try {
       const service=root.querySelector<HTMLElement>('[data-persistent-card][data-position=center] [data-screening-media]');
@@ -132,18 +132,21 @@ export function createSceneReveal(root: HTMLElement) {
       const first=prepareA(from,w,h);
       // Prewarm with native artwork still on top. During a slow decode keep a
       // complete outgoing frame until both samplers can be committed together.
-      if(p<=0 || p>=1){layer.hidden=true;delete root.dataset.actyArtwork;stopVideo();return;}
+      if(p<=0 || p>=1){layer.hidden=true;delete root.dataset.actyArtwork;clearTimeout(timeout);timeout=0;stopVideo();return;}
       if(!held || still.width!==w || still.height!==h){
         still.width=w;still.height=h;still.getContext('2d')?.drawImage(first,0,0);held=true;
       }
       layer.hidden=false;root.dataset.actyArtwork=kind;
-      if(!to || !pass){track(from);return;}
+      if(!to || !pass){
+        if(!timeout)timeout=window.setTimeout(fail,6000);
+        track(from);return;
+      }
       const second=prepareB(to,w,h);
       pass.resize(w,h);pass.setSource(0,first);pass.setSource(1,second);
       if(!pass.draw(p,now/1000,{angle:.8})){fail();return;}
       gpu.hidden=false;still.hidden=true;
       layer.dataset.progress=p.toFixed(4);layer.dataset.backend=pass.backend;
-      clearTimeout(timeout);
+      clearTimeout(timeout);timeout=0;
       track(from instanceof HTMLVideoElement ? from : to);
     } catch {fail();}
   }
@@ -157,7 +160,6 @@ export function createSceneReveal(root: HTMLElement) {
     still=document.createElement('canvas');gpu=canvas;layer=host;
     for(const child of [still,gpu])child.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     gpu.hidden=true;host.append(still,gpu);root.append(host);
-    timeout=window.setTimeout(()=>{if(generation===token && p>0 && p<1 && !host.dataset.backend)fail();},6000);
     void (async()=>{
       const mod=await import(/* webpackIgnore: true */ entry) as {createHexRenderer(c: HTMLCanvasElement,o: {fit:'stretch';onError:()=>void}):Promise<Pass>};
       if(token!==generation)return;

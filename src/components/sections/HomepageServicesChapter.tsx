@@ -179,7 +179,17 @@ export default function HomepageServicesChapter() {
   useEffect(() => {
     const gate = createSelectionGate<number>({
       prepare: index => prepareServicePosters(SERVICE_META[index].id),
-      commit: index => { activeIndexRef.current = index; setActiveIndex(index); },
+      commit: index => {
+        // A poster request can finish after the doorway has taken the current
+        // service film. Keep that exact media layer mounted through the reveal.
+        if (stageRef.current?.dataset.galleryGathering === 'true' && !navigationJump.current) {
+          requestedIndexRef.current = activeIndexRef.current;
+          setRequestedIndex(activeIndexRef.current);
+          return;
+        }
+        activeIndexRef.current = index;
+        setActiveIndex(index);
+      },
       fail: () => {
         requestedIndexRef.current = activeIndexRef.current;
         setRequestedIndex(activeIndexRef.current);
@@ -188,7 +198,7 @@ export default function HomepageServicesChapter() {
     });
     selection.current = gate;
     return () => { gate.cancel(); cancelAnimationFrame(jumpFrame.current); };
-  }, []);
+  }, [stageRef]);
   const requestService = useCallback((index: number) => {
     if (requestedIndexRef.current === index) return;
     requestedIndexRef.current = index;
@@ -229,7 +239,7 @@ export default function HomepageServicesChapter() {
   });
 
   useMotionValueEvent(scrollYProgress, "change", (value) => {
-    if (staticLayout || restoringViewport.current || navigationJump.current) return;
+    if (staticLayout || restoringViewport.current || navigationJump.current || stageRef.current?.dataset.galleryGathering === 'true') return;
     const normalized = clamp(
       (value - SERVICE_START) / (SERVICE_END - SERVICE_START),
       0,
