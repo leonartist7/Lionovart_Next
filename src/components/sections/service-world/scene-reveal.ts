@@ -19,7 +19,7 @@ const rectMix = (a: DOMRect, b: DOMRect, p: number) => new DOMRect(
 
 function release(pass: Pass, canvas: HTMLCanvasElement) {
   pass.dispose();
-  const gl = canvas.getContext(pass.backend === 'webgl2' ? 'webgl2' : 'webgl');
+  const gl = pass.backend === 'webgl2' ? canvas.getContext('webgl2') : canvas.getContext('webgl');
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
 }
 
