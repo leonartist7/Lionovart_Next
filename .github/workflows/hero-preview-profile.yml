@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            scripts/acty-scene-check.cjs
+            scripts/acty-reduced-check.cjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
@@ -23,9 +23,4 @@ jobs:
       - name: Test deployed homepage
         env:
           PW_MODULE: /tmp/acty-check/node_modules/playwright
-        run: node scripts/acty-scene-check.cjs https://lionovartnext-jih9exgn1-lionovart.vercel.app/
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: acty-homepage-frames
-          path: /tmp/acty-results/
+        run: node scripts/acty-reduced-check.cjs https://lionovartnext-jih9exgn1-lionovart.vercel.app/
