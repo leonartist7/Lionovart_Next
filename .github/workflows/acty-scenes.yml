@@ -1,0 +1,31 @@
+name: ACTY homepage touch and desktop
+on:
+  push:
+    branches: [qa/homepage-acty-scenes]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/acty-scene-check.cjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          npm install --prefix /tmp/acty-check --no-package-lock playwright@1.56.1
+          /tmp/acty-check/node_modules/.bin/playwright install chromium
+      - name: Test deployed homepage
+        env:
+          PW_MODULE: /tmp/acty-check/node_modules/playwright
+        run: node scripts/acty-scene-check.cjs https://lionovartnext-6mehqxz0b-lionovart.vercel.app/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acty-homepage-frames
+          path: /tmp/acty-results/
