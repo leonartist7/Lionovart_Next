@@ -23,4 +23,4 @@ jobs:
       - name: Verify the deployed sequence
         env:
           PW_MODULE: /tmp/hero-qa/node_modules/playwright
-        run: node scripts/hero-sequence-check.cjs https://lionovartnext-nmm08pfm7-lionovart.vercel.app/
+        run: node scripts/hero-sequence-check.cjs https://lionovartnext-bhe4qlmk6-lionovart.vercel.app/

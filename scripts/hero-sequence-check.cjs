@@ -12,10 +12,11 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('.lion-hero [data-trust-content="brands"],.lion-hero [class*=bridge] p').count(),0);
   assert.equal(await page.locator('[data-trust-slot="video"][data-trust-content="brands"]').count(),1);
   if(w===1440){
+   await page.locator('[data-hero-matrix]').evaluate(c=>{const ctx=c.getContext('2d');window.hexSample={sides:0,hex:0,arcs:0};for(const key of ['moveTo','lineTo','closePath','arc']){const raw=ctx[key].bind(ctx);ctx[key]=(...args)=>{if(key==='moveTo')hexSample.sides=0;if(key==='lineTo')hexSample.sides++;if(key==='closePath'&&hexSample.sides===5)hexSample.hex++;if(key==='arc')hexSample.arcs++;return raw(...args)}}});
    await page.mouse.move(150,160);await page.mouse.move(430,300);
    const p=await page.locator('.magnetic-cursor').evaluate(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,getComputedStyle(e).clipPath]});
    console.log('CURSOR',JSON.stringify(p));assert.ok(Math.abs(p[0]-430)<1 && Math.abs(p[1]-300)<1);assert.match(p[2],/polygon/);
-   await page.waitForTimeout(160);
+   await page.waitForTimeout(160);const shape=await page.evaluate(()=>window.hexSample);assert.ok(shape.hex>0 && shape.arcs===0);console.log('HOVER',shape);
    assert.ok(await page.locator('[data-hero-matrix]').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((x,i)=>i%4===3&&x>0)));
   }
   const jump=async y=>{await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y);await page.waitForTimeout(350)};
@@ -38,5 +39,9 @@ const assert = require('node:assert/strict');
   }
   await page.close();
  }
+ const review=await browser.newPage({viewport:{width:1440,height:900}});
+ await review.goto(new URL('/review/innovation',process.argv[2]).href);
+ await review.waitForFunction(()=>Number(document.querySelector('[data-brand-needed]')&&getComputedStyle(document.querySelector('[data-brand-needed]')).opacity)>.98&&Number(document.querySelector('[data-card-exit]')?.dataset.handoffProgress)>.79,null,{timeout:35000});console.log('White section direct link passed');await review.close();
+ const simple=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});await simple.goto(process.argv[2]);await simple.waitForFunction(()=>document.querySelector('[data-service-world]')?.dataset.storyStatic==='true');const paper=await simple.locator('[data-shaping-message]').evaluate(e=>getComputedStyle(e).backgroundColor);console.log('Reading layout paper',paper);assert.equal(paper,'rgb(247, 244, 239)');await simple.close();
  } finally {await browser.close()}
 })().catch(err=>{console.error(err);process.exit(1)});
