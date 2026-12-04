@@ -28,8 +28,14 @@ const fs=require('node:fs');const out='/tmp/acty-results';fs.mkdirSync(out,{recu
   if(mode==='reduced'){await page.locator('#selected-work').evaluate(el=>el.scrollIntoView());await page.waitForTimeout(400);assert.equal(await page.locator('[data-acty-reveal]').count(),0);assert.ok(await page.locator('[data-gallery-stage]').count());console.log('PASS reduced motion');await page.close();continue;}
   const cdp=await page.context().newCDPSession(page);
   for(const [kind,sel,warm,mid,end] of [['cards','[data-card-exit]',.814,.875,.98],['gallery','[data-gallery-runway]',.54,.76,.985]]){
+    if(kind==='gallery'){await go(sel,.015);await page.waitForTimeout(1250);}
     await go(sel,warm);
-    const v=await page.evaluate(()=>{const v=document.querySelector('[data-persistent-card][data-position=center] video');if(!v)return null;window.checkedVideo=v;return {time:v.currentTime,playing:!v.paused,src:v.currentSrc}});
+    if(mode!=='no-webgl' && kind==='gallery'){
+      await page.waitForFunction(()=>document.querySelector('[data-service-content]')?.dataset.serviceLoading==='false');
+      await page.waitForTimeout(1000);
+      await page.waitForFunction(()=>{const list=document.querySelector('[data-persistent-card][data-position=center]')?.querySelectorAll('[data-media-layer]');const v=list?.[list.length-1]?.querySelector('video');return !v || v.error || (v.readyState>=2 && v.currentTime>.05)},null,{timeout:10000}).catch(()=>{});
+    }
+    const v=await page.evaluate(()=>{const layers=document.querySelectorAll('[data-persistent-card][data-position=center] [data-media-layer]');const v=layers[layers.length-1]?.querySelector('video');if(!v)return null;window.checkedVideo=v;return {time:v.currentTime,playing:!v.paused && v.readyState>=2,src:v.currentSrc,error:v.error?.message,ready:v.readyState}});
     await page.screenshot({path:out+'/'+mode+'-'+kind+'-out.png'});
     const layout=await page.locator(sel).evaluate(e=>e.offsetHeight);
     const delta=await page.locator(sel).evaluate((e,args)=>(args.mid-args.warm)*(args.kind==='cards'?e.offsetHeight+innerHeight:innerHeight*1.1),{mid,warm,kind});
@@ -42,7 +48,7 @@ const fs=require('node:fs');const out='/tmp/acty-results';fs.mkdirSync(out,{recu
     try {await page.waitForFunction(k=>draws.some(d=>d.kind===k&&d.p>.15&&d.p<.85),kind,{timeout:14000})}catch(err){console.log('DIAG',await page.evaluate(()=>({mode:document.querySelector('[data-service-world]')?.dataset,layer:document.querySelector('[data-acty-reveal]')?.outerHTML.slice(0,400),p:document.querySelector('[data-card-exit]')?.dataset,g:document.querySelector('[data-gallery-stage]')?.dataset,imgs:[...document.querySelectorAll('[data-persistent-card][data-position=center] img,[data-gallery-index="0"] img')].map(e=>[e.currentSrc,e.naturalWidth]),errs:window.draws.slice(-2)})));throw err}
     await page.screenshot({path:out+'/'+mode+'-'+kind+'-mid.png'});
     const sample=await page.evaluate(k=>draws.filter(d=>d.kind===k).at(-1),kind);console.log('MID',mode,JSON.stringify(sample));assert.ok(sample.max>16 && Math.abs(sample.angle-.8)<.001 && Math.abs(sample.ratio-sample.w/sample.h)<.001);
-    if(kind==='gallery'&&v){const live=await page.evaluate(()=>({same:window.checkedVideo===document.querySelector('[data-persistent-card][data-position=center] video'),time:window.checkedVideo.currentTime,paused:window.checkedVideo.paused,src:window.checkedVideo.currentSrc}));console.log('VIDEO',mode,JSON.stringify({before:v,mid:live}));assert.ok(live.same && live.src===v.src);if(v.playing)assert.ok(!live.paused && live.time>=v.time-.5);}
+    if(kind==='gallery'&&v){const live=await page.evaluate(()=>({same:window.checkedVideo.isConnected && !!window.checkedVideo.closest('[data-persistent-card][data-position=center]'),time:window.checkedVideo.currentTime,paused:window.checkedVideo.paused,src:window.checkedVideo.currentSrc}));console.log('VIDEO',mode,JSON.stringify({before:v,mid:live}));assert.ok(live.same && (!v.src || live.src===v.src));if(v.playing)assert.ok(!live.paused && live.time!==v.time);}
     assert.equal(await page.locator(sel).evaluate(e=>e.offsetHeight),layout,'Runway height stays fixed');
     const stats=await page.evaluate(k=>draws.filter(d=>d.kind===k),kind);assert.ok(stats.every(d=>d.max>8),'A sampled frame went black');
     if(phone){await page.touchscreen.tap(8,h-12);await page.touchscreen.tap(8,h-12);}

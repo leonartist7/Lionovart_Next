@@ -23,7 +23,7 @@ jobs:
       - name: Test deployed homepage
         env:
           PW_MODULE: /tmp/acty-check/node_modules/playwright
-        run: node scripts/acty-scene-check.cjs https://lionovartnext-6mehqxz0b-lionovart.vercel.app/
+        run: node scripts/acty-scene-check.cjs https://lionovartnext-jih9exgn1-lionovart.vercel.app/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
