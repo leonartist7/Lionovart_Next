@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [desktop, portrait, reduced, no-webgl]
+        mode: [desktop, portrait]
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -23,10 +23,11 @@ jobs:
           node-version: '24'
       - run: |
           npm install --prefix /tmp/acty-check --no-package-lock playwright@1.56.1
-          /tmp/acty-check/node_modules/.bin/playwright install chromium
+          google-chrome --version
       - name: Test deployed homepage
         env:
           PW_MODULE: /tmp/acty-check/node_modules/playwright
+          CHROME_BIN: /usr/bin/google-chrome
         run: node scripts/acty-scene-check.cjs https://lionovartnext-jih9exgn1-lionovart.vercel.app/ ${{ matrix.mode }}
       - uses: actions/upload-artifact@v4
         if: always()

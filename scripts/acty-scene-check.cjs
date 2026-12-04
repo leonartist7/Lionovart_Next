@@ -2,7 +2,7 @@ const {chromium}=require(process.env.PW_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');const out='/tmp/acty-results';fs.mkdirSync(out,{recursive:true});
 (async()=>{
- const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,args:['--enable-unsafe-swiftshader']});
  try{
  for(const mode of (process.argv[3]?[process.argv[3]]:['desktop','portrait','reduced','no-webgl'])){
   const phone=mode==='portrait'||mode==='reduced', w=phone?390:1440,h=phone?844:900;
@@ -48,6 +48,7 @@ const fs=require('node:fs');const out='/tmp/acty-results';fs.mkdirSync(out,{recu
     try {await page.waitForFunction(k=>draws.some(d=>d.kind===k&&d.p>.15&&d.p<.85),kind,{timeout:14000})}catch(err){console.log('DIAG',await page.evaluate(()=>({mode:document.querySelector('[data-service-world]')?.dataset,layer:document.querySelector('[data-acty-reveal]')?.outerHTML.slice(0,400),p:document.querySelector('[data-card-exit]')?.dataset,g:document.querySelector('[data-gallery-stage]')?.dataset,imgs:[...document.querySelectorAll('[data-persistent-card][data-position=center] img,[data-gallery-index="0"] img')].map(e=>[e.currentSrc,e.naturalWidth]),errs:window.draws.slice(-2)})));throw err}
     await page.screenshot({path:out+'/'+mode+'-'+kind+'-mid.png'});
     const sample=await page.evaluate(k=>draws.filter(d=>d.kind===k).at(-1),kind);console.log('MID',mode,JSON.stringify(sample));assert.ok(sample.max>16 && Math.abs(sample.angle-.8)<.001 && Math.abs(sample.ratio-sample.w/sample.h)<.001);
+    if(kind==='gallery')assert.ok(v?.playing,'A site video must be playing before checking its clock: '+JSON.stringify(v));
     if(kind==='gallery'&&v){const live=await page.evaluate(()=>({same:window.checkedVideo.isConnected && !!window.checkedVideo.closest('[data-persistent-card][data-position=center]'),time:window.checkedVideo.currentTime,paused:window.checkedVideo.paused,src:window.checkedVideo.currentSrc}));console.log('VIDEO',mode,JSON.stringify({before:v,mid:live}));assert.ok(live.same && (!v.src || live.src===v.src));if(v.playing)assert.ok(!live.paused && live.time!==v.time);}
     assert.equal(await page.locator(sel).evaluate(e=>e.offsetHeight),layout,'Runway height stays fixed');
     const stats=await page.evaluate(k=>draws.filter(d=>d.kind===k),kind);assert.ok(stats.every(d=>d.max>8),'A sampled frame went black');
