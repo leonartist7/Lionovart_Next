@@ -1,26 +1,31 @@
-name: Hero cursor and scroll sequence
+name: ACTY homepage touch and desktop
 on:
   push:
     branches: [qa/matrix-hero-performance]
 permissions:
   contents: read
 jobs:
-  profile:
+  browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            scripts/hero-sequence-check.cjs
+            scripts/acty-scene-check.cjs
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: |
-          npm install --prefix /tmp/hero-qa --no-package-lock playwright@1.56.1
-          /tmp/hero-qa/node_modules/.bin/playwright install chromium
-      - name: Verify the deployed sequence
+          npm install --prefix /tmp/acty-check --no-package-lock playwright@1.56.1
+          /tmp/acty-check/node_modules/.bin/playwright install chromium
+      - name: Test deployed homepage
         env:
-          PW_MODULE: /tmp/hero-qa/node_modules/playwright
-        run: node scripts/hero-sequence-check.cjs https://lionovartnext-bhe4qlmk6-lionovart.vercel.app/
+          PW_MODULE: /tmp/acty-check/node_modules/playwright
+        run: node scripts/acty-scene-check.cjs https://lionovartnext-6mehqxz0b-lionovart.vercel.app/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acty-homepage-frames
+          path: /tmp/acty-results/
