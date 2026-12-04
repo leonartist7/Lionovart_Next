@@ -1,0 +1,23 @@
+/* The translucent sheet reflects the chapter's own background color.
+   Its top and bottom meet, so long chapters can share one small image. */
+:root { --thermal-field: url("/images/thermal-field.webp"); }
+
+body main, body footer,
+main :is(section, article):is(.bg-bg-dark, .bg-bg-brand-black, .bg-bg-off-white, .bg-bg-surface-light),
+main :is(#about, [data-about-content], [data-campaign-marquee], #client-results, #closing-cta),
+[data-story-static=true] :is([data-shaping-message], section[data-art-directed]) {
+  background-image: var(--thermal-field);
+  background-repeat: repeat-y;
+  background-size: 100% 100svh;
+}
+
+/* The scene's existing background color interpolates through daylight.
+   Paint above its architectural lights, underneath its separate content plane. */
+[data-service-world] [data-world-environment]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--thermal-field) center / 100% 100% no-repeat;
+  opacity: .9;
+}

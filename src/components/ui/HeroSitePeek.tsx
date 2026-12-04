@@ -1,18 +1,21 @@
 "use client";
 
 import { usePublicCopy } from "@/hooks/usePublicCopy";
+import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
+import { liquidMetalMaterial, liquidMetalPixelBudget } from "./liquid-metal-material";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { CONTACT_EMAIL } from "@/lib/contact";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useInView, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
+import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
+import { liquidMetalFragmentShader, ShaderMount } from "@paper-design/shaders";
 import { useLionJourney } from "@/components/sections/lion-journey/LionJourney";
 import { FUNNEL_EVENT, trackFunnelEvent } from "@/lib/funnel-events";
-
-import "./thermal-metal.css";
 
 type Step = "closed" | "website" | "contact" | "done";
 export default function HeroSitePeek() {
   const tr = usePublicCopy();
+  const { released } = useIntroLifecycle();
   const journey = useLionJourney();
   const setPaused = journey?.setDialogOpen;
   const [step, setStep] = useState<Step>("closed");
@@ -23,10 +26,50 @@ export default function HeroSitePeek() {
   const restoreFocus = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const host = useRef<HTMLDivElement>(null);
+  const shader = useRef<HTMLDivElement>(null);
+  const rim = useRef<ShaderMount | null>(null);
+  const shaderFailed = useRef(false);
   const request = useRef<AbortController | null>(null);
   const reduced = useReducedMotion();
+  const visible = useInView(host, { amount: .01 });
+  const fallbackProgress = useMotionValue(0);
+  const openingProgress = journey?.openingProgress ?? fallbackProgress;
+  const [chapterVisible, setChapterVisible] = useState(() => openingProgress.get() < .26 / 1.6);
+  useMotionValueEvent(openingProgress, "change", p => setChapterVisible(p < .26 / 1.6));
+  // The pinned hero remains geometrically in view after its authored fade.
+  const { available, running } = useDecorativeMotion(visible && chapterVisible && released && step === "closed");
+  const hasRim = available && step === "closed";
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => () => setPaused?.(false), [setPaused]);
+  useEffect(() => {
+    const surface = shader.current;
+    if (!surface) return;
+    const useFallback = () => {
+      shaderFailed.current = true;
+      rim.current?.dispose();
+      rim.current = null;
+    };
+    surface.addEventListener('webglcontextlost', useFallback, { capture: true });
+    return () => {
+      surface.removeEventListener('webglcontextlost', useFallback, { capture: true });
+      rim.current?.dispose();
+      rim.current = null;
+    };
+  }, [hasRim]);
+  useEffect(() => {
+    const surface = shader.current;
+    if (!surface || !hasRim || shaderFailed.current) return;
+    if (!rim.current && running) {
+      try {
+        rim.current = new ShaderMount(surface, liquidMetalFragmentShader, liquidMetalMaterial,
+          { antialias: false, powerPreference: 'low-power' }, .6, 0, 1.5, liquidMetalPixelBudget);
+      } catch {
+        shaderFailed.current = true;
+        surface.replaceChildren();
+      }
+    }
+    rim.current?.setSpeed(running ? .6 : 0);
+  }, [hasRim, running]);
   const changeStep = (next: Step) => { setError(""); setStep(next); };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -68,8 +111,8 @@ export default function HeroSitePeek() {
     onKeyDown={event => { if (event.key === "Escape" && expanded && !loading) { event.preventDefault(); close(); } }}
     onFocusCapture={() => setPaused?.(true)}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused?.(false); }}>
-    <div ref={journey?.cta} data-thermal-capsule className={`hero-capsule ${expanded ? "hero-capsule-open" : ""} ${step === "done" ? "hero-capsule-done" : ""}`}>
-      <span className="thermal-reflection" aria-hidden="true" />
+    <div ref={journey?.cta} data-hex-metal-available={hasRim} data-hex-metal-active={running} className={`hero-capsule ${expanded ? "hero-capsule-open" : ""} ${step === "done" ? "hero-capsule-done" : ""}`}>
+      {hasRim && <div ref={shader} className="hero-capsule-metal" aria-hidden="true" />}
       <div className="hero-capsule-interior" aria-hidden="true" />
       <AnimatePresence initial={false} mode="wait">
         {step === "closed" ? <motion.button key="invitation" type="button" className="hero-capsule-trigger"
