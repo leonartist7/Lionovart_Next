@@ -1,6 +1,8 @@
 /* The translucent sheet reflects the chapter's own background color.
    Its top and bottom meet, so long chapters can share one small image. */
-:root { --thermal-field: url("/images/thermal-field.webp"); }
+:root {
+  --thermal-field: radial-gradient(ellipse 66% 80% at 50% -8%, transparent 76%, #756c7126 82%, #c6bbaa38 85%, #f6e8d659 86%, #635b6126 87%, transparent 94%);
+}
 
 body main, body footer,
 main :is(section, article):is(.bg-bg-dark, .bg-bg-brand-black, .bg-bg-off-white, .bg-bg-surface-light),
@@ -12,8 +14,6 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #client-results,
 }
 
 
-/* Keep the metallic folds in the margins. The stationary elliptical mask
-   holds contrast behind the content throughout both animation cycles. */
 :is(section, footer):has(> [data-thermal-backdrop="section"]) {
   position: relative;
   isolation: isolate;
@@ -25,31 +25,33 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #client-results,
   overflow: hidden;
   pointer-events: none;
   border-radius: inherit;
-  mask-image: radial-gradient(ellipse 52% 66% at 50% 53%, transparent 38%, #0009 77%, black 100%);
 }
 [data-thermal-backdrop="section"] { z-index: -1; }
-[data-thermal-backdrop="hero"] {
-  mask-image: radial-gradient(ellipse 50% 64% at 50% 55%, transparent 42%, #0004 69%, black 103%);
+/* A single bowed reflection crosses the centerline beneath the copy.
+   The falloff is bilateral, including at the extremes of the motion. */
+[data-thermal-backdrop] {
+  mask-image: radial-gradient(ellipse 70% 66% at 50% 56%, #0005 18%, black 70%);
 }
 [data-thermal-backdrop]::before, [data-thermal-backdrop]::after {
   content: "";
   position: absolute;
-  inset: -10%;
-  background: var(--thermal-field) center / 100% 100% no-repeat;
-  opacity: .63;
+  inset: -5%;
+  transform-origin: 50% 60%;
+  background: radial-gradient(ellipse 65% 80% at 50% -5%,
+    transparent 64%, #615d6721 75%, #a9a2a640 81%,
+    #d3c7b766 84%, #f5e5ca9c 85.2%, #8a7b743d 86.8%, #302e3826 90%, transparent 96%);
 }
 [data-thermal-backdrop]::after {
-  background: radial-gradient(ellipse 59% 110% at 114% 7%, transparent 68%, #75575226 72%, #d7ad8282 75%, #f5debb99 75.6%, #55444c5c 76.6%, transparent 80%);
-  opacity: .65;
+  background: radial-gradient(ellipse 28% 7% at 50% 64%, #d2b79852, #9d969e26 32%, transparent 94%);
 }
-[data-thermal-backdrop="world"]::before, [data-thermal-backdrop="section"]::before { opacity: .44; }
+[data-thermal-backdrop="world"], [data-thermal-backdrop="section"] { opacity: .63; }
 @keyframes thermal-tide {
-  from { transform: translate(-3%, -4%) rotate(-3deg) scale(1.015); }
-  to { transform: translate(3%, 4%) rotate(2deg) scale(1.065); }
+  from { transform: translateY(-2.2%) scaleX(.9); }
+  to { transform: translateY(3%) scaleX(1.1); }
 }
 @keyframes thermal-glint {
-  from { transform: translate(2%, 3%) rotate(3deg); }
-  to { transform: translate(-4%, -3%) rotate(-3deg); }
+  from { transform: translateY(-1.5%) scaleX(.76); opacity: .52; }
+  to { transform: translateY(2.4%) scaleX(1.1); opacity: .9; }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-thermal-backdrop]::before { animation: thermal-tide 8s ease-in-out infinite alternate both paused; }
