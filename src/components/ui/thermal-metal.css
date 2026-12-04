@@ -1,0 +1,69 @@
+/* One reflection map. Broad bands describe the curve; close stops cut the lip. */
+:root {
+  --thermal-alloy: conic-gradient(from 217deg at 49% 53%, #372e30, #958883 8%, #fff3da 13%, #443c3e 15%, #bd805c 25%, #f6dab1 33%, #755044 35%, #313036 45%, #bab9b7 56%, #fff7ea 60%, #514b4c 62%, #b2694d 76%, #f4d5a5 82%, #493e40 85%, #372e30);
+  --thermal-platinum: conic-gradient(from 217deg at 49% 53%, #545153, #eeeae2 12%, #686366 15%, #c5c1bc 33%, #faf6ef 41%, #716f72 48%, #e8e7e5 60%, #827b78 68%, #e6cfae 83%, #545153);
+}
+.hero-invitation .hero-capsule[data-thermal-capsule] { background: var(--thermal-alloy); }
+[data-thermal-capsule] > .thermal-reflection {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--thermal-alloy);
+  pointer-events: none;
+  z-index: 1;
+}
+.thermal-reflection::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(114deg, transparent 31%, #f8d7a47a 42%, #fff7e5 48%, #9a5c4470 50%, transparent 58%);
+  transform: translateX(-105%);
+}
+.hero-invitation [data-thermal-capsule] > .hero-capsule-interior {
+  background: linear-gradient(171deg, #575052 0%, #332f32 24%, #211e21 44%, #171619 64%, #382a2a 100%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-thermal-capsule]:has(.hero-capsule-trigger:hover) .thermal-reflection::after {
+    animation: thermal-reflect 680ms cubic-bezier(.22,.65,.25,1) both;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-thermal-capsule]:has(.hero-capsule-trigger:focus-visible) .thermal-reflection::after {
+    animation: thermal-reflect 680ms cubic-bezier(.22,.65,.25,1) both;
+  }
+}
+@keyframes thermal-reflect { to { transform: translateX(105%); } }
+.hero-invitation [data-thermal-capsule]:has(.hero-capsule-trigger:is(:hover,:focus-visible,:active)) > .hero-capsule-interior {
+  background: linear-gradient(160deg,#fff3dc,#e4c6a4 40%,#f0dfc8 67%,#d1ac83);
+}
+.hero-invitation [data-thermal-capsule] .hero-capsule-trigger:is(:hover,:focus-visible,:active) { color: #281d1c; }
+
+/* These layers travel inside the existing center pane, including in reverse. */
+@supports (mask-composite: exclude) {
+  [data-persistent-card="1"] > [data-handoff-surface]::before,
+  [data-persistent-card="1"] > [data-handoff-surface]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 21;
+    pointer-events: none;
+    border-radius: inherit;
+    padding: clamp(1.5px,.18vw,2.5px);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  [data-persistent-card="1"] > [data-handoff-surface]::before {
+    background: var(--thermal-alloy);
+    opacity: var(--handoff-white,0);
+  }
+  [data-persistent-card="1"] > [data-handoff-surface]::after {
+    background: var(--thermal-platinum);
+    opacity: var(--handoff-assembly,0);
+  }
+}
+[data-services-work-navigation] button[data-service-option][aria-pressed="true"] {
+  border: 1px solid transparent;
+  background: linear-gradient(168deg,#fffdfa,#e4e1dc 53%,#f7f5f1) padding-box, var(--thermal-platinum) border-box;
+  color: #272326;
+}
