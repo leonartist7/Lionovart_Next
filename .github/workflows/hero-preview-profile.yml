@@ -1,4 +1,4 @@
-name: Hero performance review
+name: Hero cursor and scroll sequence
 on:
   push:
     branches: [qa/matrix-hero-performance]
@@ -12,8 +12,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           sparse-checkout: |
-            scripts/hero-preview-profile.cjs
-            scripts/hero-functional-check.cjs
+            scripts/hero-sequence-check.cjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -21,10 +20,7 @@ jobs:
       - run: |
           npm install --prefix /tmp/hero-qa --no-package-lock playwright@1.56.1
           /tmp/hero-qa/node_modules/.bin/playwright install chromium
-      - name: Measure deployed homepage
+      - name: Verify the deployed sequence
         env:
           PW_MODULE: /tmp/hero-qa/node_modules/playwright
-        run: |
-          node scripts/hero-preview-profile.cjs https://lionovartnext-hutlzhvwn-lionovart.vercel.app/ baseline
-          node scripts/hero-preview-profile.cjs https://lionovartnext-ebb6y4cqn-lionovart.vercel.app/ optimized
-          node scripts/hero-functional-check.cjs https://lionovartnext-ebb6y4cqn-lionovart.vercel.app/
+        run: node scripts/hero-sequence-check.cjs https://lionovartnext-nmm08pfm7-lionovart.vercel.app/
