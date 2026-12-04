@@ -18,8 +18,7 @@
   background-color: #050406;
   background-size: 100% 100%;
   background-image:
-    var(--thermal-field),
-    radial-gradient(ellipse 42% 48% at 50% 49%, #050406 4%, #050406dc 43%, transparent 98%),
+    radial-gradient(ellipse 64% 76% at 50% 55%, #07070a 14%, #08070aeb 53%, #08070a33 100%),
     var(--beam, linear-gradient(transparent, transparent)),
     radial-gradient(ellipse 113% 92% at 50% -12%, #040305 38%, var(--shade) 56%, var(--light) 69%, var(--rim) 75%, var(--shade) 86%, #050406 100%);
 }

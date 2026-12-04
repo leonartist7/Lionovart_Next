@@ -1,5 +1,6 @@
 "use client";
 
+import ThermalBackdrop from "@/components/ui/ThermalBackdrop";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import GoldThreads from "@/components/ui/GoldThreads";
@@ -15,6 +16,7 @@ export default function CompactIntroduction({ embedded = false }: { embedded?: b
   const copy = t.compactComparison;
   return (
     <section id={embedded ? undefined : "about"} data-about-content={embedded} aria-labelledby="innovation-heading" className={styles.section} data-scroll-title-skip data-nav-surface="light">
+      <ThermalBackdrop />
       {!embedded && <GoldThreads />}
       <div className={styles.grid}>
         <div className={styles.copy}>

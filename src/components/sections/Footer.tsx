@@ -1,5 +1,6 @@
 "use client";
 
+import ThermalBackdrop from "@/components/ui/ThermalBackdrop";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 
 import { Link } from "@/i18n/navigation";
@@ -15,6 +16,7 @@ function CompactFooter({ year }: { year: number }) {
   const { t } = useLanguage();
   return <footer id="footer-compact" className={styles.compact} data-art-directed="dark">
     <section id="footer-finale" className={styles.finale} aria-label="LIONOVART">
+      <ThermalBackdrop />
       <div className={styles.finaleInner}>
         <div className={styles.brandRow}>
           <div className={styles.brandCopy}>

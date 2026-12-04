@@ -1,4 +1,5 @@
 "use client";
+import ThermalBackdrop from "@/components/ui/ThermalBackdrop";
 import { useEffect, useRef, useState } from "react";
 import HeroMatrix, { type MatrixShape, type MatrixTheme } from "./HeroMatrix";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
@@ -25,6 +26,7 @@ export default function HeroTop() {
   const { t, locale } = useLanguage();
   return (
     <section ref={mounted} className={`lion-hero ${styles.hero}`} aria-labelledby="hero-heading" data-theme={theme} data-finish={finish}>
+      <ThermalBackdrop scene="hero" />
       <HeroMatrix className={styles.matrix} theme={theme} shape={shape} />
       <div className={`lion-content ${styles.layout}`}>
         <div ref={journey?.copy} className={`lion-copy ${styles.copy}`}>
