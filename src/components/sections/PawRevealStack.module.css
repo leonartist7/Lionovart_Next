@@ -184,6 +184,14 @@
   overflow: hidden;
   color: #fffaf1;
 }
+.integratedIdentity {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+  min-block-size: var(--opening-art-clearance, 0px);
+  padding-inline-end: var(--opening-art-side-lane, 0px);
+  gap: inherit;
+}
 .pillarCode {
   font: 700 clamp(1.75rem, 4vw, 4.5rem)/.9 var(--font-clash-display), sans-serif;
   letter-spacing: -.055em;
@@ -198,7 +206,7 @@
   text-wrap: pretty;
 }
 .serviceTitle {
-  margin: .2em 0 0;
+  margin: .48em 0 0;
   color: #fffaf1;
   font: 600 clamp(1.1875rem, 2.35vw, 2.5rem)/1.02 var(--font-heading), sans-serif;
   letter-spacing: -.035em;

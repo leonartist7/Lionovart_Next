@@ -3,13 +3,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useMotionValue, type MotionValue } from "framer-motion";
 import { useLenis } from "lenis/react";
 import { clamp } from "./motion";
-import { openingReadingPose, inlineBenefitReadingPose, openingDocumentTop } from "./opening-layout";
+import { openingReadingPose, inlineBenefitReadingPose, openingDocumentTop, openingStatementSpan } from "./opening-layout";
 import styles from "./LionJourney.module.css";
 
 type ElementRef = RefObject<HTMLDivElement | null>;
 interface JourneyContext {
   opening: ElementRef;
   openingProgress: MotionValue<number>;
+  statementProgress: MotionValue<number>;
   benefitScroll: MotionValue<number>;
   arrivalProgress: MotionValue<number>;
   backdropOpacity: MotionValue<number>;
@@ -35,6 +36,7 @@ export default function LionJourney({ children }: { children: ReactNode }) {
   const coverage = useRef(0), update = useRef<() => void>(() => {});
   const opening = useRef<HTMLDivElement>(null);
   const openingProgress = useMotionValue(0);
+  const statementProgress = useMotionValue(0);
   const benefitScroll = useMotionValue(0);
   const arrivalProgress = useMotionValue(0);
   const backdropOpacity = useMotionValue(1);
@@ -46,9 +48,9 @@ export default function LionJourney({ children }: { children: ReactNode }) {
   const setRevealSection = useCallback((node: HTMLElement | null) => { reveal.current = node; }, []);
   const setReveal = useCallback((value: number) => { coverage.current = value; update.current(); }, []);
   const setDialogOpen = useCallback((value: boolean) => { paused.set(value); }, [paused]);
-  const context = useMemo(() => ({ opening, openingProgress, benefitScroll, arrivalProgress, backdropOpacity, hero, cta, copy, video, videoSection, proof, bridge, progress, paused,
+  const context = useMemo(() => ({ opening, openingProgress, statementProgress, benefitScroll, arrivalProgress, backdropOpacity, hero, cta, copy, video, videoSection, proof, bridge, progress, paused,
     setVideo, setVideoSection, setRevealSection, setReveal, setDialogOpen,
-  }), [progress, paused, openingProgress, benefitScroll, arrivalProgress, backdropOpacity, setVideo, setVideoSection, setRevealSection, setReveal, setDialogOpen]);
+  }), [progress, paused, openingProgress, statementProgress, benefitScroll, arrivalProgress, backdropOpacity, setVideo, setVideoSection, setRevealSection, setReveal, setDialogOpen]);
   // The opening timeline drives the hero, rays and film independently of 3D.
   // Removing the lion must never freeze those transitions or mask the title.
   useEffect(() => {
@@ -65,8 +67,11 @@ export default function LionJourney({ children }: { children: ReactNode }) {
       arrivalProgress.set(reveal.current ? clamp(1 - reveal.current.getBoundingClientRect().top / innerHeight) : 0);
       const extra = Number.parseFloat(opening.current.style.getPropertyValue("--opening-benefit-overflow")) || 0;
       const frontExtra = Number.parseFloat(opening.current.style.getPropertyValue("--opening-front-overflow")) || 0;
-      const span = Math.max(1, bounds.height - stageHeight - overlap - extra - frontExtra);
-      const travel = (lenis?.scroll ?? scrollY) - pinStart;
+      const statementSpan = openingStatementSpan(opening.current);
+      const span = Math.max(1, bounds.height - stageHeight - overlap - extra - frontExtra - statementSpan);
+      const fromHero = (lenis?.scroll ?? scrollY) - pinStart;
+      statementProgress.set(statementSpan ? clamp(fromHero / statementSpan) : 0);
+      const travel = fromHero - statementSpan;
       const inline = opening.current.dataset.openingImagine === "inline";
       const reading = inline ? inlineBenefitReadingPose(travel, span, frontExtra) : openingReadingPose(travel, span, frontExtra, extra);
       const openingP = pinned ? reading.progress / (inline ? 1.6 : 1) : 0;
@@ -107,7 +112,7 @@ export default function LionJourney({ children }: { children: ReactNode }) {
       window.removeEventListener("pageshow", schedule);
       update.current = () => {};
     };
-  }, [progress, openingProgress, benefitScroll, arrivalProgress, backdropOpacity, lenis]);
+  }, [progress, openingProgress, statementProgress, benefitScroll, arrivalProgress, backdropOpacity, lenis]);
   return <Context.Provider value={context}><div ref={host} className={styles.journey}
     data-lion-journey data-lion-enabled="false" data-lion-active={active}>{children}</div></Context.Provider>;
 }

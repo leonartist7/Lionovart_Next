@@ -138,9 +138,30 @@
   scale: var(--handoff-art-scale-x, 1) var(--handoff-art-scale-y, 1);
 }
 
-/* The corner artwork stays independent of the black reveal cover. */
-.floatingObject { width:clamp(6rem,10.5vw,9rem); }
-@media(width < 920px) { .floatingObject { width:clamp(3.75rem,13.5vw,4.875rem); } }
+/* Reserve room for the sculpture's movement in the same card coordinates
+   that the identity and the service title use. */
+.pane {
+  --opening-corner-size: clamp(4.125rem, 7.5vw, 6.75rem);
+  --opening-art-clearance: calc(var(--opening-corner-size) + .25rem);
+  --opening-art-side-lane: calc(var(--opening-corner-size) + .45rem);
+}
+.floatingObject { width: var(--opening-corner-size); }
+.integratedFace :global([data-benefit-code]) {
+  font-size: clamp(1.25rem, min(4vw,16cqi), 4.5rem);
+}
+@media (width < 768px) and ((width < 600px) or (aspect-ratio < 6/5)) {
+  .pane {
+    --opening-corner-size: clamp(2.1rem, 10.1vw, 3.125rem);
+    --opening-art-clearance: 0px;
+    --opening-art-side-lane: 0px;
+  }
+  .integratedFace :global([data-benefit-code]) { font-size: clamp(1.25rem, 4vw, 2rem); }
+  .integratedFace :global([data-benefit-service-title]) { font-size: clamp(1rem, 4.65vw, 1.3rem); }
+  .integratedFace :global([data-benefit-cover] p[data-benefit-title]) {
+    max-inline-size: calc(100% - var(--opening-corner-size) + .15rem);
+  }
+  .pane:has(:global([data-benefit-card][data-revealed=true])) .floatingCarrier { visibility: hidden; }
+}
 .pane :global([data-card-edge]) { filter:opacity(var(--handoff-pointer,1)); }
 
 

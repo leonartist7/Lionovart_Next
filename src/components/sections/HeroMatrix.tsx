@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useSaveData } from "@/hooks/useSaveData";
 
 export type MatrixTheme = "red" | "hybrid" | "blue";
 export type MatrixShape = "dots" | "hexagon" | "hexagon-flat";
@@ -17,6 +18,7 @@ export default function HeroMatrix({ theme, shape, className }: {
   theme: MatrixTheme; shape: MatrixShape; className: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const saveData = useSaveData();
   useEffect(() => {
     const canvas = ref.current;
     const hero = canvas?.parentElement;
@@ -34,11 +36,13 @@ export default function HeroMatrix({ theme, shape, className }: {
     let marks = new Float64Array(0);
     let waves: Wave[] = [];
     let width = 0, height = 0, ratio = 1, frame = 0, radius = 1.55, last = 0;
-    let visible = true, inside = false, strength = 0, px = 0, py = 0, tx = 0, ty = 0;
+    let idleTimer = 0;
+    let visible = false, inside = false, strength = 0, px = 0, py = 0, tx = 0, ty = 0;
     const layer = hero.closest("[data-opening-hero]");
+    const chapter = hero.closest("[data-scene-opening]");
 
     function allowed() {
-      return visible && !document.hidden && !layer?.hasAttribute("inert");
+      return visible && !document.hidden && !layer?.hasAttribute("inert") && !chapter?.hasAttribute("inert");
     }
     function paint(now: number) {
       frame = 0;
@@ -51,6 +55,8 @@ export default function HeroMatrix({ theme, shape, className }: {
       waves = waves.filter(w => now - w.start < 1400);
       const hoverRadius = Math.min(205, width * .45);
       const hover = !reduced.matches && strength > .01;
+      const ambient = !reduced.matches && !saveData;
+      const phase = now % 12000 * (Math.PI * 2 / 12000);
       const rings = waves.map(wave => {
         const age = (now - wave.start) / 1000;
         const center = age * Math.max(420, width * .63);
@@ -58,7 +64,7 @@ export default function HeroMatrix({ theme, shape, className }: {
         return { ...wave, center, fade: 1 - age / 1.4, outer, innerSq: Math.max(0, center - 115) ** 2, outerSq: outer * outer };
       });
 
-      // Paint only the hover or ripple area, clearing it when the input ends.
+      // Idle light stays in the lower field. Interaction can expand its dirty rectangle.
       const bounds: Bounds = { left: width, top: height, right: 0, bottom: 0 };
       function include(x: number, y: number, distance: number) {
         const pad = distance + 2 * radius + 24;
@@ -67,6 +73,7 @@ export default function HeroMatrix({ theme, shape, className }: {
         bounds.right = Math.max(bounds.right, Math.min(width, x + pad));
         bounds.bottom = Math.max(bounds.bottom, Math.min(height, y + pad));
       }
+      if (ambient) Object.assign(bounds, { left: 0, right: width, top: height * .32 - 12, bottom: height });
       if (hover) include(px, py, hoverRadius);
       for (const ring of rings) include(ring.x, ring.y, ring.outer);
       ctx!.setTransform(1, 0, 0, 1, 0, 0);
@@ -78,7 +85,7 @@ export default function HeroMatrix({ theme, shape, className }: {
           ctx!.clearRect(x, y, w, h);
         }
       }
-      previous = hover || rings.length ? bounds : null;
+      previous = ambient || hover || rings.length ? bounds : null;
       ctx!.fillStyle = coreInk;
       buckets.fill(-1);
       let markCount = 0;
@@ -112,13 +119,19 @@ export default function HeroMatrix({ theme, shape, className }: {
             ox += dx / (dist || 1) * pulse * 5;
             oy += dy / (dist || 1) * pulse * 5;
           }
-          glow *= cell.weight;
-          if (glow <= .012) continue;
-          const alpha = Math.round(glow * .82 * 255);
+          const drift = ambient ? Math.sin(phase + cell.y * .024 + Math.abs(cell.x - width / 2) * .017) : 0;
+          const shimmer = ambient ? .049 + .255 * ((drift + 1) / 2) ** 3 : 0;
+          const light = Math.max(glow, shimmer) * cell.weight;
+          if (light <= .012) continue;
+          const alpha = Math.round(light * .82 * 255);
+          if (ambient) {
+            ox += drift * 1.8;
+            oy += Math.cos(phase + cell.x * .018 + cell.y * .02) * 2.2;
+          }
           const index = markCount++;
           marks[index * 3] = cell.x + ox;
           marks[index * 3 + 1] = cell.y + oy;
-          marks[index * 3 + 2] = radius * (0.55 + cell.weight * 0.45 + glow);
+          marks[index * 3 + 2] = radius * (0.55 + cell.weight * 0.45 + light);
           next[index] = buckets[alpha];
           buckets[alpha] = index;
         }
@@ -155,9 +168,12 @@ export default function HeroMatrix({ theme, shape, className }: {
         ctx!.fill();
       }
       if (!reduced.matches && (waves.length || Math.abs(Number(inside) - strength) > .01)) wake();
+      else if (ambient) idleTimer = window.setTimeout(wake, 42);
     }
     function wake() {
-      if (!frame && allowed()) frame = requestAnimationFrame(paint);
+      window.clearTimeout(idleTimer);
+      idleTimer = 0;
+      if (!frame && allowed() && !reduced.matches) frame = requestAnimationFrame(paint);
     }
     function rebuild() {
       const rect = hero!.getBoundingClientRect();
@@ -214,7 +230,8 @@ export default function HeroMatrix({ theme, shape, className }: {
     }
     function reset() {
       cancelAnimationFrame(frame);
-      frame = 0;
+      window.clearTimeout(idleTimer);
+      frame = idleTimer = 0;
       inside = false;
       strength = 0;
       waves = [];
@@ -223,6 +240,7 @@ export default function HeroMatrix({ theme, shape, className }: {
         ctx!.clearRect(0, 0, canvas!.width, canvas!.height);
         previous = null;
       }
+      if (!saveData && allowed()) wake();
     }
     const size = new ResizeObserver(rebuild);
     size.observe(hero);
@@ -230,17 +248,18 @@ export default function HeroMatrix({ theme, shape, className }: {
     visibility.observe(hero);
     const opening = new MutationObserver(reset);
     if (layer) opening.observe(layer, { attributes: true, attributeFilter: ["inert"] });
+    if (chapter) opening.observe(chapter, { attributes: true, attributeFilter: ["inert"] });
     hero.addEventListener("pointermove", move, { passive: true });
     hero.addEventListener("pointerleave", leave);
     hero.addEventListener("pointerdown", down, { passive: true });
     reduced.addEventListener("change", reset);
     document.addEventListener("visibilitychange", reset);
     return () => {
-      cancelAnimationFrame(frame); size.disconnect(); visibility.disconnect(); opening.disconnect();
+      cancelAnimationFrame(frame); window.clearTimeout(idleTimer); size.disconnect(); visibility.disconnect(); opening.disconnect();
       hero.removeEventListener("pointermove", move); hero.removeEventListener("pointerleave", leave);
       hero.removeEventListener("pointerdown", down); reduced.removeEventListener("change", reset);
       document.removeEventListener("visibilitychange", reset);
     };
-  }, [shape, theme]);
+  }, [shape, theme, saveData]);
   return <canvas ref={ref} className={className} aria-hidden="true" data-hero-matrix data-hero-pattern={shape} />;
 }

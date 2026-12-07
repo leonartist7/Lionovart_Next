@@ -7,7 +7,7 @@ import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
 import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { chooseScrollStop, parseScrollMode, readyToSettle, SCROLL_MODES, scrollEase, settleDuration, type ScrollMode, type ScrollScene, type ScrollStop } from "./scroll-policy";
-import { openingDocumentTop } from "../sections/lion-journey/opening-layout";
+import { openingDocumentTop, openingStatementSpan } from "../sections/lion-journey/opening-layout";
 import { SonicCues } from "./sonic";
 import { PARTNERSHIP_REST } from "../sections/partnership-motion";
 import styles from "./ScrollExperience.module.css";
@@ -107,30 +107,36 @@ export default function ScrollExperience({ children }: { children: ReactNode }) 
       scenes = []; stops = [];
       const opening = document.querySelector<HTMLElement>(".hero-opening-pinned");
       if (opening) {
-        const stage = opening.querySelector<HTMLElement>(".hero-opening-stage");
+        const stage = (opening.closest("[data-service-world]") ?? opening).querySelector<HTMLElement>(".hero-opening-stage");
         const imagine = document.querySelector<HTMLElement>("[data-imagine-chapter]");
         const overlap = imagine ? Math.max(0, -parseFloat(getComputedStyle(imagine).marginTop)) : 0;
         const overflow = parseFloat(opening.style.getPropertyValue("--hero-overflow")) || 0;
         const start = openingDocumentTop(opening, scrollY) + overflow;
         const extra = parseFloat(opening.style.getPropertyValue("--opening-benefit-overflow")) || 0;
         const frontExtra = parseFloat(opening.style.getPropertyValue("--opening-front-overflow")) || 0;
-        const span = Math.max(1, opening.offsetHeight - (stage?.offsetHeight ?? innerHeight) - overlap - extra - frontExtra);
+        const stageHeight = stage?.offsetHeight ?? innerHeight;
+        const statementSpan = openingStatementSpan(opening);
+        const filmStart = start + statementSpan;
+        const span = Math.max(1, opening.offsetHeight - stageHeight - overlap - extra - frontExtra - statementSpan);
         const integratedImagine = opening.dataset.openingImagine === "true";
         const inlineBenefits = opening.dataset.openingImagine === "inline";
         const timelineScale = integratedImagine ? 1.6 : 1;
-        const openingStops: ScrollStop[] = [
-          { id: "hero", label: "Opening", y: start, kind: "opening" },
-          { id: "film", label: "Studio film", y: start + span * .36 / timelineScale, kind: "opening" },
-          { id: "cards", label: "LION · NOVA · ART", y: inlineBenefits && reduced ? top(opening.querySelector(".opening-video-anchor") ?? opening) - 80 : start + span * .84 / timelineScale, kind: "opening" },
-        ];
-        if (integratedImagine) openingStops.push({ id: "imagine", label: "Imagine", y: start + span * .9 + frontExtra, kind: "opening" });
-        scenes.push({ start, end: start + span + frontExtra, extent: start + span + frontExtra + extra, timelineSpan: span, inlineBenefits,
-          frontReading: frontExtra ? { start: start + span * (inlineBenefits ? .84 : .525), end: start + span * (inlineBenefits ? .84 : .525) + frontExtra } : undefined,
+        const cardStop: ScrollStop = { id: "cards", label: "LION · NOVA · ART",
+          y: inlineBenefits && reduced ? top(opening.querySelector(".opening-video-anchor") ?? opening) - 80 : filmStart + span * .84 / timelineScale,
+          kind: "opening" };
+        const openingStops: ScrollStop[] = [{ id: "hero", label: "Opening", y: start, kind: "opening" }];
+        if (statementSpan) openingStops.push({ id: "statement", label: "To lead today", y: start + statementSpan * .6, kind: "opening" });
+        openingStops.push({ id: "film", label: "Studio film", y: filmStart + span * .36 / timelineScale, kind: "opening" }, cardStop);
+        if (integratedImagine) openingStops.push({ id: "imagine", label: "Imagine", y: filmStart + span * .9 + frontExtra, kind: "opening" });
+        const end = filmStart + span + frontExtra;
+        const frontStart = filmStart + span * (inlineBenefits ? .84 : .525);
+        scenes.push({ start, end, extent: end + extra, timelineSpan: span, timelineStart: filmStart, inlineBenefits,
+          frontReading: frontExtra ? { start: frontStart, end: frontStart + frontExtra } : undefined,
           kind: "opening", stops: openingStops });
         stops.push(...openingStops);
-        if (inlineBenefits) stops.push({ ...openingStops[2], id: "imagine", label: "Card benefits" });
+        if (inlineBenefits) stops.push({ ...cardStop, id: "imagine", label: "Card benefits" });
         document.documentElement.dataset.scrollOpeningStart = String(start);
-        document.documentElement.dataset.scrollOpeningEnd = String(start + span + frontExtra);
+        document.documentElement.dataset.scrollOpeningEnd = String(end);
       }
       const imagineHeading = document.querySelector("#imagine-heading");
       if (imagineHeading && !stops.some(s => s.id === "imagine")) {

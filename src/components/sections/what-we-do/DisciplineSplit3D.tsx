@@ -171,9 +171,9 @@ function Pane({
   const objectOpacity = useTransform(cardP, [.55, .9], [0, 1]);
   const objectScale = useTransform(cardP, [.55, 1], reducedMotion ? [1, 1] : [.82, 1], { ease: FRAME_EASE });
   const objectTransform = useTransform(() => {
-    const x = !reducedMotion && armed ? pointerX.get() * 14 : 0;
-    const y = reducedMotion ? 0 : (1 - cardP.get()) * 18 + (armed ? pointerY.get() * 10 : 0);
-    const z = reducedMotion ? 0 : 72;
+    const x = !reducedMotion && armed ? pointerX.get() * 8 : 0;
+    const y = reducedMotion ? 0 : (1 - cardP.get()) * 18 + (armed ? pointerY.get() * 5 : 0);
+    const z = reducedMotion ? 0 : 32;
     return `translate3d(calc(${x}px * var(--handoff-pointer, 1)), calc(${y}px * var(--handoff-pointer, 1)), calc(${z}px * var(--handoff-pointer, 1))) scale(${objectScale.get()})`;
   });
 
@@ -370,6 +370,7 @@ export default function DisciplineSplit3D({
   const rawOpeningProgress = journey?.openingProgress ?? scrollYProgress;
   // Keep the original film choreography; reserve the final third for Imagine.
   const openingProgress = useTransform(rawOpeningProgress, p => Math.min(1, p * 1.6));
+  const filmEntered = useTransform(openingProgress, p => !pinned || p >= .045);
   const trustOpacity = useTransform(openingProgress, p => openingCopyPose(p).trust);
   const [trustVisible, setTrustVisible] = useState(false);
   useMotionValueEvent(openingProgress, "change", p => {
@@ -566,7 +567,7 @@ export default function DisciplineSplit3D({
     const update = () => {
       const v = videoRef.current;
       if (!v) return;
-      const active = filmMayStart && inView && !document.hidden && !videoFailed && flip.get() < FILM_FADE_END;
+      const active = filmMayStart && filmEntered.get() && inView && !document.hidden && !videoFailed && flip.get() < FILM_FADE_END;
       if (active && !videoSrc && filmInView && (mayAutoPlay || requestedPlayback.current)) {
         setVideoSrc(preferredSrcRef.current);
       }
@@ -574,7 +575,7 @@ export default function DisciplineSplit3D({
         if (v.paused && !playPending && !playBlocked) {
           playPending = true;
           void v.play().then(() => {
-            if (disposed || !inView || document.hidden || flip.get() >= FILM_FADE_END) v.pause();
+            if (disposed || !filmEntered.get() || !inView || document.hidden || flip.get() >= FILM_FADE_END) v.pause();
           }).catch((error: DOMException) => {
             if (!disposed && error.name === "NotAllowedError") setPlayBlocked(true);
           }).finally(() => { playPending = false; });
@@ -596,6 +597,7 @@ export default function DisciplineSplit3D({
     io.observe(sec);
     io.observe(stage);
     const unsubscribe = flip.on("change", update);
+    const unsubscribeEntry = filmEntered.on("change", update);
     videoElement?.addEventListener("playing", update);
     videoElement?.addEventListener("loadeddata", update);
     document.addEventListener("visibilitychange", update);
@@ -603,12 +605,13 @@ export default function DisciplineSplit3D({
       disposed = true;
       io.disconnect();
       unsubscribe();
+      unsubscribeEntry();
       videoElement?.removeEventListener("playing", update);
       videoElement?.removeEventListener("loadeddata", update);
       document.removeEventListener("visibilitychange", update);
       videoElement?.pause();
     };
-  }, [flip, videoFailed, videoSrc, playBlocked, filmMayStart, mayAutoPlay]);
+  }, [flip, filmEntered, videoFailed, videoSrc, playBlocked, filmMayStart, mayAutoPlay]);
 
   // Mirror one decoded frame into three canvases only during the handoff.
   // No pixel readback/export is needed, so cross-origin playback keeps its
@@ -1002,6 +1005,3 @@ export default function DisciplineSplit3D({
     </section>
   );
 }
-
-
-

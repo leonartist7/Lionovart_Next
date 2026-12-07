@@ -5,24 +5,27 @@ import { motion, useMotionValueEvent, useTransform } from "framer-motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScenePortal, usePinnedScene } from '../service-world/PinnedScene';
 import journeyStyles from './LionJourney.module.css';
-import { HERO_FADE_START } from "./opening-layout";
+import { useLanguage } from "@/contexts/LanguageContext";
 import HeroTop from "../HeroTop";
 import WhatWeDo from "../WhatWeDo";
 import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
 import { useLionJourney } from "./LionJourney";
 
 export default function HeroOpening() {
-  const { opening: openingRef, openingProgress } = useLionJourney()!;
+  const { opening: openingRef, statementProgress } = useLionJourney()!;
+  const { locale } = useLanguage();
+  const fr = locale === "fr";
   const scene = usePinnedScene();
   const reduced = useHydratedReducedMotion();
   const readingFlow = scene?.staticLayout ?? reduced;
-  const handoffEnd = 0.25 / 1.6;
-  const [filmOwnsInput, setFilmOwnsInput] = useState(() => openingProgress.get() > handoffEnd);
-  const heroOpacity = useTransform(openingProgress, [0, HERO_FADE_START, 0.26 / 1.6], [1, 1, 0]);
-  useMotionValueEvent(openingProgress, "change", p => {
-    // A small scroll can start the visual fade while the controls are still visible.
-    setFilmOwnsInput(p > handoffEnd);
-  });
+  const chapter = (p: number) => p < .30 ? "hero" : p < .94 ? "statement" : "film";
+  const [chapterOwner, setChapterOwner] = useState(() => chapter(statementProgress.get()));
+  const heroOpacity = useTransform(statementProgress, [0, .04, .31], [1, 1, 0]);
+  const heroY = useTransform(statementProgress, [0, .31], ["0svh", "-12svh"]);
+  const statementOpacity = useTransform(statementProgress, [.12, .43, .76, .98], [0, 1, 1, 0]);
+  const statementY = useTransform(statementProgress, [.12, .43, .76, 1], ["20svh", "0svh", "0svh", "-13svh"]);
+  const filmOpacity = useTransform(statementProgress, [.94, 1], [0, 1]);
+  useMotionValueEvent(statementProgress, "change", p => setChapterOwner(chapter(p)));
   useMotionValueEvent(heroOpacity, "change", opacity => {
     // Notify after the authored fade reaches an endpoint as well as on scroll.
     // Otherwise the last scroll sample can precede Motion's final DOM write.
@@ -73,16 +76,28 @@ export default function HeroOpening() {
 
   return (
     <div ref={openingRef} className="hero-opening hero-opening-pinned" data-opening-mode={readingFlow ? "static" : "pinned"} data-opening-imagine="inline" data-nav-surface="dark">
+      <span className={journeyStyles.statementRunway} data-opening-statement-runway aria-hidden="true" />
       <span id="what-we-build" className="opening-work-anchor" aria-hidden="true" />
       <span id="imagine" className="opening-imagine-anchor" aria-hidden="true" />
       <span id="problems" className="opening-imagine-anchor" aria-hidden="true" />
       <ScenePortal><div className={journeyStyles.journey} data-scene-opening data-opening-imagine="inline">
       <div className="hero-opening-stage" data-opening-imagine="inline">
         <motion.div data-nova-section="hero" data-opening-hero className="opening-hero-layer"
-          style={{ opacity: readingFlow ? 1 : heroOpacity }} inert={!readingFlow && filmOwnsInput}>
+          style={{ opacity: readingFlow ? 1 : heroOpacity, y: readingFlow ? 0 : heroY }} inert={!readingFlow && chapterOwner !== "hero"}>
           <HeroTop />
         </motion.div>
-        <motion.div className="opening-work-layer" data-opening-cards-layer style={{ opacity: 1 }} inert={!readingFlow && !filmOwnsInput}>
+        <motion.section className={journeyStyles.openingStatement} data-opening-statement data-scroll-title-skip
+          aria-labelledby="opening-statement-title"
+          style={{ opacity: readingFlow ? 1 : statementOpacity, y: readingFlow ? 0 : statementY }}>
+          <div>
+            <p>{fr ? "Pour mener le changement," : "To lead today,"}</p>
+            <h2 id="opening-statement-title">{fr ? "L’innovation n’est pas une option." : "Innovation isn’t optional."}{" "}
+              <span>{fr ? "C’est une nécessité." : "It’s a necessity."}</span>
+            </h2>
+          </div>
+        </motion.section>
+        <motion.div className="opening-work-layer" data-opening-cards-layer
+          style={{ opacity: readingFlow ? 1 : filmOpacity }} inert={!readingFlow && chapterOwner !== "film"}>
           <WhatWeDo pinned />
         </motion.div>
       </div>

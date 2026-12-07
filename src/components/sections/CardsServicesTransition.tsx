@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { useLanguage } from '@/contexts/LanguageContext';
-import { ScenePortal, usePinnedScene } from './service-world/PinnedScene';
+import { usePinnedScene } from './service-world/PinnedScene';
 import { STORY_STATIC_QUERY } from './gallery-layout';
 import { cardBridgeFrame, type BridgeFrame } from './card-bridge';
 import { cardReadingStack, cardTransportRect, type CardRect } from './card-transport';
@@ -15,8 +14,6 @@ type ReadingLabel = { x: number; y: number; size: number };
 export default function CardsServicesTransition({ children }: { children: ReactNode }) {
   const scene = usePinnedScene();
   const intro = useRef<HTMLDivElement>(null), exit = useRef<HTMLDivElement>(null);
-  const message = useRef<HTMLDivElement>(null);
-  const { locale } = useLanguage();
   const readingPose = useRef<number | null>(null), restorePose = useRef<number | null>(null), pendingPose = useRef<number | null>(null);
   const restoringFlow = useRef(false);
   // A short landscape viewport switches to the existing reading-flow layout.
@@ -37,11 +34,11 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     if (!scene?.staticLayout) pendingPose.current = remembered;
     restoringFlow.current = !!scene?.staticLayout;
     let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => {
-      const runway = exit.current, copy = message.current;
-      if (!runway || !copy) return;
+      const runway = exit.current;
+      if (!runway) return;
       const bounds = runway.getBoundingClientRect();
       const top = scene?.staticLayout
-        ? scrollY + copy.getBoundingClientRect().top - 64
+        ? scrollY + bounds.top - 64
         : scrollY + bounds.top - innerHeight + remembered * (bounds.height + innerHeight);
       window.scrollTo({ top, behavior:'instant' });
       restoringFlow.current = false;
@@ -49,13 +46,10 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     return () => { cancelAnimationFrame(frame); restoringFlow.current = false; };
   }, [scene?.staticLayout]);
   useEffect(() => {
-    const node = (scene?.target?.querySelector('[data-scene-opening]') ?? intro.current) as HTMLElement | null, runway = exit.current, copy = message.current;
-    if (!node || !runway || !copy) return;
+    const node = (scene?.target?.querySelector('[data-scene-opening]') ?? intro.current) as HTMLElement | null, runway = exit.current;
+    if (!node || !runway) return;
     const world = node.closest('[data-service-world]');
     const ambient = node.querySelector<HTMLElement>('[data-opening-ambient]');
-    const optionalClaim = copy.querySelector('[data-brand-optional]');
-    const neededClaim = copy.querySelector('[data-brand-needed]');
-    let showingFinalClaim: boolean | undefined;
     const media = matchMedia(STORY_STATIC_QUERY);
     let frame = 0, dirty = true;
     let sources: { node:HTMLElement; base:BridgeFrame; reading:CardRect; label:ReadingLabel; unit:number; objectWidth:number; objectInset:number }[] = [];
@@ -96,24 +90,6 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       const gallery = world?.querySelector('[data-gallery-runway]')?.getBoundingClientRect();
       const remaining = gallery ? serviceGalleryHandoff(gallery.top,innerHeight).services : 1;
       node.style.opacity = isStatic ? '1' : String(remaining);
-      // This copy lives in its own scene portal: settle it even when a fast
-      // scroll skips directly past the card owner into the doorway.
-      copy.style.visibility = isStatic || Math.max(pose.copy, pose.brand) > .001 ? 'visible' : 'hidden';
-      for (const beat of ['lead', 'main'] as const) {
-        const element = copy.querySelector<HTMLElement>(`[data-brand-beat=${beat}]`);
-        if (!element) continue;
-        const presence = isStatic ? 1 : pose[beat];
-        element.style.opacity = String(presence);
-        element.setAttribute('aria-hidden', String(presence === 0));
-      }
-      const claim = isStatic ? 1 : pose.claim;
-      copy.style.setProperty('--claim-fade', String(claim));
-      const finalClaim = claim >= .5;
-      if (finalClaim !== showingFinalClaim) {
-        showingFinalClaim = finalClaim;
-        optionalClaim?.setAttribute('aria-hidden', String(finalClaim));
-        neededClaim?.setAttribute('aria-hidden', String(!finalClaim));
-      }
       const letteringLayer=scene?.target?.querySelector<HTMLElement>('[data-card-lettering-layer]');
       const identities=[...(letteringLayer?.querySelectorAll<HTMLElement>('[data-card-identity]') ?? [])];
       const showLettering = !isStatic && remaining > .001 && !node.querySelector('[data-film-active=true]');
@@ -304,8 +280,8 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
     const scrolling = () => {
       if (scene?.staticLayout && media.matches && !restoringFlow.current) {
-        const bounds = copy.getBoundingClientRect();
-        if (bounds.bottom <= 0 || bounds.top >= innerHeight) readingPose.current = null;
+        const bounds = runway.getBoundingClientRect();
+        if (bounds.top <= 0 || bounds.top >= innerHeight) readingPose.current = null;
       }
       schedule();
     };
@@ -341,21 +317,6 @@ export default function CardsServicesTransition({ children }: { children: ReactN
   }, [scene?.target, scene?.staticLayout, scene?.cardSlots]);
   return <div className={styles.cardTransition} data-card-transition data-scroll-manual>
     <div ref={intro} className={styles.cardIntro}>{children}</div>
-    <ScenePortal><div ref={message} className={styles.shapingMessage} data-shaping-message data-scroll-title-skip>
-      <div className={styles.brandStatement} data-brand-statement>
-        <p data-brand-beat="lead">{locale === 'fr' ? 'Pour mener le changement,' : 'To lead today,'}</p>
-        <h2><span data-brand-beat="main">
-          <span className={styles.innovation}>{locale === 'fr' ? 'L’innovation' : 'Innovation'}</span>{' '}
-          <span className={styles.claimSwap}>
-            <span className={styles.optional} data-brand-optional>{locale === 'fr' ? 'n’est pas une option.' : 'isn’t optional.'}</span>
-            <span className={styles.needed} data-brand-needed aria-hidden="true">{locale === 'fr' ? 'est une nécessité.' : 'It’s a necessity.'}</span>
-          </span>
-        </span></h2>
-      </div>
-    </div></ScenePortal>
     <div ref={exit} className={styles.cardExit} data-card-exit aria-hidden="true" />
   </div>;
 }
-
-
-

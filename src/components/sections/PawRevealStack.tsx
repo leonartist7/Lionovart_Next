@@ -103,8 +103,10 @@ export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, 
   return <article className={styles.card} data-benefit-card data-benefit-index={index} data-scroll-title-skip data-integrated={integrated} data-flow={flow} data-revealed={open} data-phase={phase} data-show-benefit={showBenefit}>
     {integrated && <div className={styles.benefitPaper} data-benefit-paper aria-hidden="true" />}
     {integrated && <header className={styles.integratedHeading} data-benefit-heading>
-      <span className={styles.pillarCode} data-benefit-code data-foreground={foregroundCode}>{code}</span>
-      {accent && <p className={styles.serviceTagline}>{accent}</p>}
+      <div className={styles.integratedIdentity} data-benefit-identity>
+        <span className={styles.pillarCode} data-benefit-code data-foreground={foregroundCode}>{code}</span>
+        {accent && <p className={styles.serviceTagline} data-benefit-tagline>{accent}</p>}
+      </div>
       {serviceTitle && <h3 className={styles.serviceTitle} data-benefit-service-title>{serviceTitle}</h3>}
     </header>}
     {!integrated && <div className={styles.cardTop}>

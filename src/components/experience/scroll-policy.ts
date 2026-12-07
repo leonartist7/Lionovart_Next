@@ -1,6 +1,6 @@
 export type ScrollMode = "flow" | "settle" | "cinema";
 export type ScrollStop = { id: string; label: string; y: number; kind: "opening" | "partnership" | "section" | "service" };
-export type ScrollScene = { start: number; end: number; extent?: number; timelineSpan?: number; frontReading?: { start: number; end: number }; inlineBenefits?: boolean; kind: "opening" | "partnership"; stops: ScrollStop[] };
+export type ScrollScene = { start: number; end: number; extent?: number; timelineSpan?: number; timelineStart?: number; frontReading?: { start: number; end: number }; inlineBenefits?: boolean; kind: "opening" | "partnership"; stops: ScrollStop[] };
 
 export const SCROLL_MODES = {
   flow: { label: "Free flow", description: "Natural scrolling with longer film and card holds.", span: 270, mobileSpan: 310 },
@@ -59,7 +59,7 @@ function chooseGuidedStop({ mode, y, gestureStart, direction, viewport, scenes, 
       return;
     }
     const consumed = scene.frontReading ? Math.max(0, Math.min(scene.frontReading.end - scene.frontReading.start, y - scene.frontReading.start)) : 0;
-    const p = (y - scene.start - consumed) / span;
+    const p = (y - (scene.timelineStart ?? scene.start) - consumed) / span;
     if (scene.kind === "opening") {
       if (scene.inlineBenefits) {
         if (Math.abs(y - gestureStart) < 12) return;

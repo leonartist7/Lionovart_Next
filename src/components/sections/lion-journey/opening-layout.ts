@@ -1,6 +1,3 @@
-// The matrix covers the viewport until this point in the opening chapter.
-export const HERO_FADE_START = .03 / 1.6;
-
 const clamp = (n: number, max = 1) => Math.max(0, Math.min(max, n));
 const smooth = (n: number) => { const p = clamp(n); return p * p * (3 - 2 * p); };
 
@@ -58,4 +55,10 @@ export function openingDocumentTop(opening: HTMLElement, pageScroll: number) {
   const transition = opening.closest<HTMLElement>("[data-work-services-transition]");
   const y = opening.getBoundingClientRect().top;
   return intro && transition ? transition.getBoundingClientRect().top + pageScroll + y - intro.getBoundingClientRect().top : y + pageScroll;
+}
+
+/** Keep the film timeline the same length after inserting its reading beat. */
+export function openingStatementSpan(opening: HTMLElement) {
+  if (opening.dataset.openingMode !== "pinned") return 0;
+  return opening.querySelector<HTMLElement>("[data-opening-statement-runway]")?.offsetHeight ?? 0;
 }

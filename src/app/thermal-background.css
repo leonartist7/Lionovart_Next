@@ -2,15 +2,7 @@
   --hero-thermal-tide: radial-gradient(ellipse 66% 94% at 50% 5%, transparent 73%, #574e6226 80%,
     #ae8c714d 83.5%, #e1bc8959 85%, #f5dfbd92 86%, #634c5a50 87.6%, transparent 95%);
   --hero-thermal-glint: radial-gradient(ellipse 40% 10% at 50% 83%, #c77b5945, #9d969e21 35%, transparent 92%);
-  --thermal-field: radial-gradient(ellipse 66% 80% at 50% -8%, transparent 76%, #756c7126 82%, #c6bbaa38 85%, #f6e8d659 86%, #635b6126 87%, transparent 94%);
 }
-
-[data-story-static=true] [data-shaping-message] {
-  background-image: var(--thermal-field);
-  background-repeat: repeat-y;
-  background-size: 100% 100svh;
-}
-
 
 :is(section, footer):has(> [data-thermal-backdrop="section"]) {
   position: relative;
