@@ -4,3 +4,7 @@ args = [
     "-y",
     "caveman-shrink",
 ]
+
+[mcp_servers.shadcn]
+command = "npx"
+args = ["--yes", "shadcn@4.1.0", "mcp"]

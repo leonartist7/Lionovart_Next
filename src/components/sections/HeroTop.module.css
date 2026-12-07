@@ -103,3 +103,14 @@
   .hero .proof :global(.opening-proof) { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: .35rem; }
   .hero .proof :global([data-client-experience-rating]) { grid-column: 1 / -1; grid-row: 1; }
 }
+
+.canvasRipple {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 55%;
+  pointer-events: none;
+  opacity: 0;
+  mask-image: linear-gradient(180deg, transparent, #000 28%, #000 88%, transparent);
+}
+.hero[data-canvasui-ripple="active"] .canvasRipple { opacity: .8; }

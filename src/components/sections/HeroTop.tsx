@@ -1,6 +1,7 @@
 "use client";
 import ThermalBackdrop from "@/components/ui/ThermalBackdrop";
 import { useEffect, useRef, useState } from "react";
+import HeroCanvasRipple from "./HeroCanvasRipple";
 import HeroMatrix, { type MatrixShape, type MatrixTheme } from "./HeroMatrix";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 import styles from "./HeroTop.module.css";
@@ -28,6 +29,7 @@ export default function HeroTop() {
     <section ref={mounted} className={`lion-hero ${styles.hero}`} aria-labelledby="hero-heading" data-theme={theme} data-finish={finish}>
       <ThermalBackdrop scene="hero" />
       <HeroMatrix className={styles.matrix} theme={theme} shape={shape} />
+      <HeroCanvasRipple />
       <div className={`lion-content ${styles.layout}`}>
         <div ref={journey?.copy} className={`lion-copy ${styles.copy}`}>
           <h1 id="hero-heading" className={`lion-headline ${styles.title}`} data-scroll-title-skip>

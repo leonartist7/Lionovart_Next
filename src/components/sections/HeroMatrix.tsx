@@ -221,6 +221,7 @@ export default function HeroMatrix({ theme, shape, className }: {
     }
     function leave() { inside = false; wake(); }
     function down(e: PointerEvent) {
+      if (hero!.dataset.canvasuiRipple === "active") return;
       if (reduced.matches || !allowed() || (e.target as Element).closest("a,button,input,select,summary,details")) return;
       const rect = hero!.getBoundingClientRect();
       waves = [...waves.slice(-2), { x: e.clientX - rect.left, y: Math.max(height * .55, e.clientY - rect.top), start: performance.now() }];
