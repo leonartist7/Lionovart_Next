@@ -13,24 +13,14 @@
   margin: 0;
   min-height: 100svh;
   align-content: center;
-  padding: calc(var(--hero-nav-clearance, 6.25rem) + clamp(.65rem, 2svh, 2rem)) clamp(.875rem, 4vw, 4rem) max(1.25rem, env(safe-area-inset-bottom));
+  padding: calc(var(--hero-nav-clearance, 6.25rem) + clamp(.65rem, 2svh, 2rem)) clamp(.875rem, 4vw, 4rem) max(clamp(4rem, 15svh, 9.5rem), env(safe-area-inset-bottom));
   background-color: #050406;
   background-size: 100% 100%;
   background-image:
     linear-gradient(180deg, #050507 1%, #050507f0 28%, #050507d9 48%, #05050722 81%, transparent 100%),
     radial-gradient(ellipse 62% 65% at 50% 48%, #07070a 18%, #08070aef 53%, transparent 100%),
-    var(--beam, linear-gradient(transparent, transparent)),
     radial-gradient(ellipse 74% 48% at 50% 107%, var(--shade), color-mix(in srgb, var(--light) 29%, #100b10) 55%, #050406 100%);
 }
-.hero[data-theme="blue"] { --light: #215bb0; --shade: #091c42; }
-.hero[data-theme="hybrid"] {
-  --light: #b51c34;
-  --beam: radial-gradient(ellipse 36% 45% at 50% 0%, #d64d3480, transparent 90%);
-}
-.hero[data-finish="cyan"] { --accent-top: #b9e8fc; --accent-mid: #60c6ef; --accent-base: #359ac2; --accent-ink: #061324; }
-.hero[data-finish="emerald"] { --accent-top: #137f62; --accent-mid: #08684d; --accent-base: #043d31; }
-.hero[data-finish="gold"] { --accent-top: #f6db92; --accent-mid: #d7ad58; --accent-base: #bc9344; --accent-ink: #1c1306; }
-.hero[data-finish="crimson"] { --accent-top: #c91c38; --accent-mid: #a50f29; --accent-base: #600b19; }
 .matrix { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hero:global(.lion-hero) .layout {
   position: relative;
@@ -43,7 +33,10 @@
   gap: clamp(.55rem, 1.65svh, 1.35rem);
   margin: 0 auto;
 }
-.hero .copy { width: 100%; }
+.hero:global(.lion-hero) .copy {
+  width: 100%;
+  padding-block-end: clamp(.85rem, 2.3svh, 1.4rem);
+}
 .hero:global(.lion-hero) .title {
   margin: 0;
   color: #fff9f2;
@@ -58,12 +51,6 @@
   color: #e7c783;
   font-size: 1.31em;
   line-height: 1;
-}
-.roar :global([data-roar-flat]) {
-  background: linear-gradient(160deg, #fff2c4, #d6ad61 40%, #a67c3c 72%, #f4d899);
-  background-clip: text; color: transparent;
-  font-family: var(--font-playfair-display, Georgia), Georgia, serif;
-  font-weight: 600; font-style: italic;
 }
 .hero .title .translated { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; font-size: .77em; }
 .hero:global(.lion-hero) .description {
@@ -85,19 +72,21 @@
 }
 .proof { width: min(100%, 40rem); }
 .hero .proof :global(.trust-placement) { min-height: 0; padding: .5rem 0; }
-.controls { color: #d7c6be; font: 500 .875rem/1.3 var(--font-clash), sans-serif; max-width: 100%; }
-.controls summary { width: fit-content; margin: auto; padding: .65rem .85rem; cursor: pointer; min-height: 2.75rem; align-content: center; }
-.options { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem 1rem; padding: .5rem; border-radius: .75rem; background: #100e11; }
-.options label { display: grid; gap: .3rem; text-align: start; color: #e0d5d0; }
-.options select { max-width: 100%; min-height: 2.75rem; color-scheme: dark; font: inherit; color: #fff6eb; background: #201b1e; padding: .45rem; border: 1px solid #726566; border-radius: .35rem; }
-.controls :focus-visible { outline: 2px solid #ffdc98; outline-offset: 3px; }
 @media (max-width: 47.99rem) {
-  .hero:global(.lion-hero) { padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .hero:global(.lion-hero) {
+    align-content: start;
+    padding-block: calc(var(--hero-nav-clearance, 6.25rem) + max(clamp(1.75rem, 8svh, 4.5rem), env(safe-area-inset-top))) max(1.5rem, env(safe-area-inset-bottom));
+    padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
   .hero:global(.lion-hero) .title { font-size: clamp(2rem, 10.1vw, 4.65rem); line-height: .98; }
   .hero .title .roar { font-size: 1.46em; }
   .hero .description { max-width: 34ch; }
-  /* Keep settings in reach before the pinned viewport hands over to the film. */
-  .hero .proof { order: 1; }
+
+}
+@media (max-width: 47.99rem) and (max-height: 700px) {
+  .hero:global(.lion-hero) {
+    padding-block-start: calc(var(--hero-nav-clearance, 6.25rem) + max(clamp(.65rem, 3.2svh, 1.375rem), env(safe-area-inset-top)));
+  }
 }
 @media (max-width: 23rem) {
   .hero .proof :global(.opening-proof) { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: .35rem; }

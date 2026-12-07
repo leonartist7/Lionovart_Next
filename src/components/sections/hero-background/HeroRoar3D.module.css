@@ -13,3 +13,43 @@
 @media (prefers-reduced-motion: no-preference) {
   .poster, .surface, .textFallback { transition: opacity .48s ease-in-out; }
 }
+
+.flat {
+  color: #e5bf74;
+  font-family: var(--font-playfair-display), Georgia, serif;
+  font-weight: 600;
+  font-style: italic;
+}
+.flatGold {
+  --gold-surface:
+    radial-gradient(ellipse at 32% 42%, #fff4cd 0%, #fff4cd00 25%) 22% 50% / 230% 160%,
+    repeating-linear-gradient(124deg, #f8d68d00 36%, #ce924758 43%, #fff2c2 48%, #f8d68d00 62%) 0% 50% / 250% 130%,
+    linear-gradient(163deg, #fff4cd, #e6bb68 30%, #9a5d21 61%, #f5d894 78%, #c99546);
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .flatGold {
+    background: var(--gold-surface);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+}
+.word[data-liquid-gold][data-ready="false"]:not(:has([data-poster-failed]))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask: url("/models/roar/roar-placeholder.svg") center / contain no-repeat;
+  background: repeating-linear-gradient(124deg, transparent 38%, #fff4cbac 49%, #e8ad5470 53%, transparent 64%) 0% 50% / 250% 130%;
+  transform: perspective(800px) rotateX(calc(var(--roar-x, 0deg) - 3deg)) rotateY(calc(var(--roar-y, 0deg) - 8deg));
+}
+@keyframes liquidGold { to { background-position: 105% 50%, 122% 50%, 0 0; } }
+@keyframes liquidGoldPoster { to { background-position: 122% 50%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .flatGold { animation: liquidGold 6.8s ease-in-out infinite alternate both paused; }
+  .flatGold[data-gold-active="true"], .word[data-gold-active="true"][data-ready="false"] .flatGold { animation-play-state: running; }
+  .word[data-liquid-gold][data-ready="false"]::after { animation: liquidGoldPoster 6.8s ease-in-out infinite alternate both paused; }
+  .word[data-gold-active="true"][data-ready="false"]::after { animation-play-state: running; }
+  :global([inert]) .flatGold,
+  :global([inert]) .word[data-gold-active="true"]::after { animation-play-state: paused; }
+}

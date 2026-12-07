@@ -1,11 +1,14 @@
 "use client";
 import {useEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from "react";
+import { useInView } from "framer-motion";
+import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
+import { useSaveData } from "@/hooks/useSaveData";
 import model from "@/lib/hero-roar/model.json";
 import {roarProfile,pointerTilt,dampTilt,settledTilt} from "@/lib/hero-roar/motion.mjs";
 import type {RoarEngine} from "@/lib/hero-roar/engine";
 import styles from "./HeroRoar3D.module.css";
 
-type Props={quality?:"auto"|"desktop"|"mobile";maxTiltX?:number;maxTiltY?:number;responseMs?:number;/** Inspection only: export the neutral transparent frame. */exportRequest?:number;onPoster?:(blob:Blob)=>void};
+type Props={liquidGold?:boolean;quality?:"auto"|"desktop"|"mobile";maxTiltX?:number;maxTiltY?:number;responseMs?:number;/** Inspection only: export the neutral transparent frame. */exportRequest?:number;onPoster?:(blob:Blob)=>void};
 const desktopQuery = "(min-width: 768px) and (hover: hover) and (pointer: fine)";
 const subscribeDesktop = (notify: () => void) => {
  const media = matchMedia(desktopQuery); media.addEventListener("change", notify);
@@ -13,35 +16,55 @@ const subscribeDesktop = (notify: () => void) => {
 };
 export default function HeroRoar3D(props: Props) {
  const desktop = useSyncExternalStore(subscribeDesktop, () => matchMedia(desktopQuery).matches, () => false);
- return desktop && props.quality !== "mobile" ? <DesktopRoar {...props} /> : <span className="lion-roar-text" data-roar-flat>ROAR</span>;
+ return desktop && props.quality !== "mobile" ? <DesktopRoar {...props} /> : <FlatRoar liquidGold={props.liquidGold} />;
 }
-function DesktopRoar({quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,exportRequest=0,onPoster}:Props){
+
+function FlatRoar({liquidGold}: Pick<Props, "liquidGold">) {
+ const word = useRef<HTMLSpanElement>(null);
+ const visible = useInView(word, { amount: .01 });
+ const { running } = useDecorativeMotion(visible && !!liquidGold);
+ return <span ref={word} className={`lion-roar-text ${styles.flat} ${liquidGold ? styles.flatGold : ""}`}
+  data-roar-flat data-gold-active={running}>ROAR</span>;
+}
+
+function DesktopRoar({liquidGold=false,quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,exportRequest=0,onPoster}:Props){
  const root=useRef<HTMLSpanElement>(null),surface=useRef<HTMLSpanElement>(null),engineRef=useRef<RoarEngine|undefined>(undefined);
  const exported=useRef(0);
+ const saveData=useSaveData();
  const [posterFailed,setPosterFailed]=useState(false);
  useEffect(()=>{
   const host=root.current,canvas=surface.current;if(!host||!canvas)return;
   const fine=matchMedia("(hover: hover) and (pointer: fine)"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
   let disposed=false,visible=false,ready=false,loading=false,failed=false,frame=0,last=0,lastPaint=0,generation=0;
+  let timer=0, goldTime=0;
   let profile=roarProfile(quality,innerWidth,fine.matches),tilt={x:0,y:0},target={x:0,y:0};
   let lastPose: {x:number;y:number} | null = null;
   let missedFrames = 0, retryAt = 0;
   const openingLayer = host.closest("[data-opening-hero]");
-  const allowed=()=>visible&&!document.hidden&&!openingLayer?.hasAttribute("inert");
-  const stop=()=>{cancelAnimationFrame(frame);frame=0;last=0;lastPaint=0;host.dataset.animationActive="false";};
+  const chapter = host.closest("[data-scene-opening]");
+  const allowed=()=>visible&&!document.hidden&&!openingLayer?.hasAttribute("inert")&&!chapter?.hasAttribute("inert");
+  const goldAllowed=()=>liquidGold && !reduced.matches && !saveData && allowed();
+  const stop=()=>{
+   cancelAnimationFrame(frame);window.clearTimeout(timer);
+   frame=timer=last=lastPaint=0;
+   host.dataset.animationActive="false";
+   host.dataset.goldMotion="paused";
+  };
   const fail=()=>{failed=true;ready=false;stop();host.dataset.ready="false";host.dataset.mode="poster";host.dataset.introRoar="still";engineRef.current?.dispose();engineRef.current=undefined;wake();};
   const paint=(now:number)=>{
    frame=0;if(!allowed()){stop();return;}
-   if(lastPaint&&now-lastPaint<1000/(profile==="mobile"?30:60)-1){frame=requestAnimationFrame(paint);return;}
-   // Only count consecutive animation frames. The first frame after idle
-   // includes the entire idle period and says nothing about rendering cost.
-   if (ready && lastPaint && !retryAt) {
+   const tracking = !settledTilt(tilt,target);
+   if(tracking&&lastPaint&&now-lastPaint<1000/60-1){frame=requestAnimationFrame(paint);return;}
+   // The deliberately slower idle reflections are outside the pointer-frame budget.
+   if (ready && tracking && lastPaint && !retryAt) {
     missedFrames = now - lastPaint > 28 ? missedFrames + 1 : 0;
     if (missedFrames >= 3) retryAt = now + 12000;
    }
    lastPaint=now;
    const seconds=last?(now-last)/1000:1/60;last=now;
+   const animateGold = ready && goldAllowed();
+   if (animateGold) goldTime += Math.min(.09, seconds);
+   host.dataset.goldMotion = animateGold ? "running" : "paused";
    tilt=reduced.matches||!fine.matches||profile==="mobile"?{x:0,y:0}:dampTilt(tilt,target,seconds,responseMs);
    if(settledTilt(tilt,target))tilt={...target};
    const settled = settledTilt(tilt, target);
@@ -53,8 +76,8 @@ function DesktopRoar({quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,expor
      host.dataset.roarRendering = "composited";
     } else {
      canvas.style.removeProperty("transform");
-     if (!lastPose || lastPose.x !== tilt.x || lastPose.y !== tilt.y) {
-      engineRef.current.render(tilt.x, tilt.y);
+     if (animateGold || !lastPose || lastPose.x !== tilt.x || lastPose.y !== tilt.y) {
+      engineRef.current.render(tilt.x, tilt.y, goldTime);
       lastPose = { ...tilt };
      }
      host.dataset.roarRendering = "mesh";
@@ -65,12 +88,16 @@ function DesktopRoar({quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,expor
    }
    if(!ready){host.style.setProperty("--roar-x",`${tilt.x*180/Math.PI}deg`);host.style.setProperty("--roar-y",`${tilt.y*180/Math.PI}deg`);}
    host.dataset.tiltX=String(tilt.x*180/Math.PI);host.dataset.tiltY=String(tilt.y*180/Math.PI);
-   if(!reduced.matches&&fine.matches&&profile==="desktop"&&!settledTilt(tilt,target)){host.dataset.animationActive="true";frame=requestAnimationFrame(paint);}
+   if(!reduced.matches&&fine.matches&&profile==="desktop"&&!settled)frame=requestAnimationFrame(paint);
+   else if (animateGold) timer=window.setTimeout(wake, 42);
    else stop();
   };
-  const wake=()=>{if(allowed()&&!frame){host.dataset.animationActive="true";frame=requestAnimationFrame(paint);}};
+  const wake=()=>{
+   window.clearTimeout(timer); timer=0;
+   if(allowed()&&!frame){host.dataset.animationActive="true";frame=requestAnimationFrame(paint);}
+  };
   async function load(){
-   if(disposed||failed||ready||loading||!allowed()||profile==="mobile"||reduced.matches||connection?.saveData)return;
+   if(disposed||failed||ready||loading||!allowed()||profile==="mobile"||reduced.matches||saveData)return;
    loading=true;const token=++generation;
    host!.dataset.initCount=String(Number(host!.dataset.initCount||0)+1);
    try{
@@ -79,7 +106,7 @@ function DesktopRoar({quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,expor
     const next=new RoarEngine(canvas!,()=>{if(token===generation&&!disposed)fail();});engineRef.current=next;
     const debug=process.env.NODE_ENV!=="production"?new URLSearchParams(location.search):null;
     if(debug?.has("roarFail"))throw Error("Inspection fallback");
-    await next.init(profile,debug?.has("roarWebGL")??false);
+    await next.init(profile,debug?.has("roarWebGL")??false,liquidGold);
     if(disposed||failed||token!==generation){next.dispose();return;}
     ready=true;host!.dataset.mode="3d";host!.dataset.quality=profile;wake();
    }catch{if(token===generation&&!disposed)fail();}
@@ -97,28 +124,34 @@ function DesktopRoar({quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,expor
    target=pointerTilt((event.clientX-bounds.left)/bounds.width*2-1,(event.clientY-bounds.top)/bounds.height*2-1,maxTiltX,maxTiltY);wake();
   };
   const neutral=()=>{target={x:0,y:0};if(profile==="desktop"&&!settledTilt(tilt,target))wake();};
-  const media=()=>{tilt={x:0,y:0};target={x:0,y:0};if(reduced.matches&&!ready)host.dataset.introRoar="still";resize();void load();};
-  const visibility=()=>{if(!allowed())stop();else{void load();wake();}};
+  const visibility=()=>{
+   host.dataset.goldActive=String(goldAllowed());
+   if(!allowed())stop();else{void load();wake();}
+  };
+  const media=()=>{tilt={x:0,y:0};target={x:0,y:0};if(reduced.matches&&!ready)host.dataset.introRoar="still";resize();visibility();};
   const scrollVisibility=()=>{if(!allowed())stop();else{void load();if(!settledTilt(tilt,target))wake();}};
   const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;visibility();},{threshold:.01});observer.observe(host);
   const sizes=new ResizeObserver(resize);sizes.observe(host);
+  const ownership=new MutationObserver(visibility);
+  if(openingLayer)ownership.observe(openingLayer,{attributeFilter:["inert"]});
+  if(chapter)ownership.observe(chapter,{attributeFilter:["inert"]});
   const pointerHost=host.closest<HTMLElement>(".lion-hero")??host;
   pointerHost.addEventListener("pointermove",move,{passive:true});pointerHost.addEventListener("pointerleave",neutral);
   fine.addEventListener("change",media);reduced.addEventListener("change",media);
   document.addEventListener("visibilitychange",visibility);window.addEventListener("scroll",scrollVisibility,{passive:true});
   window.addEventListener("resize",resize);
-  host.dataset.ready="false";host.dataset.animationActive="false";host.dataset.mode="poster";host.dataset.introRoar=reduced.matches||connection?.saveData||profile==="mobile"?"still":"pending";
-  return ()=>{disposed=true;generation++;stop();canvas.style.removeProperty("transform");observer.disconnect();sizes.disconnect();pointerHost.removeEventListener("pointermove",move);pointerHost.removeEventListener("pointerleave",neutral);fine.removeEventListener("change",media);reduced.removeEventListener("change",media);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("scroll",scrollVisibility);window.removeEventListener("resize",resize);engineRef.current?.dispose();engineRef.current=undefined;};
- },[quality,maxTiltX,maxTiltY,responseMs]);
+  host.dataset.ready="false";host.dataset.animationActive="false";host.dataset.goldActive="false";host.dataset.mode="poster";host.dataset.introRoar=reduced.matches||saveData||profile==="mobile"?"still":"pending";
+  return ()=>{disposed=true;generation++;stop();canvas.style.removeProperty("transform");observer.disconnect();sizes.disconnect();ownership.disconnect();pointerHost.removeEventListener("pointermove",move);pointerHost.removeEventListener("pointerleave",neutral);fine.removeEventListener("change",media);reduced.removeEventListener("change",media);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("scroll",scrollVisibility);window.removeEventListener("resize",resize);engineRef.current?.dispose();engineRef.current=undefined;};
+ },[quality,maxTiltX,maxTiltY,responseMs,liquidGold,saveData]);
  useEffect(()=>{
   if(!exportRequest||exportRequest===exported.current||!engineRef.current)return;
   exported.current=exportRequest;let cancelled=false;
   void engineRef.current.poster().then(blob=>{if(!cancelled)onPoster?.(blob);}).catch(()=>{});
   return ()=>{cancelled=true;};
  },[exportRequest,onPoster]);
- return <span ref={root} className={`lion-roar-text ${styles.word}`} style={{"--roar-width":model.frameWidthEm,"--roar-line-center":model.lineCenterY} as CSSProperties} data-roar-3d data-ready="false" data-intro-roar="pending">
+ return <span ref={root} className={`lion-roar-text ${styles.word}`} style={{"--roar-width":model.frameWidthEm,"--roar-line-center":model.lineCenterY} as CSSProperties} data-roar-3d data-liquid-gold={liquidGold || undefined} data-ready="false" data-intro-roar="pending">
   <span className={styles.semantic}>ROAR</span>
-  {posterFailed ? <span className={styles.textFallback} aria-hidden="true">ROAR</span> :
+  {posterFailed ? <span className={`${styles.textFallback} ${liquidGold ? styles.flatGold : ""}`} data-poster-failed aria-hidden="true">ROAR</span> :
     // eslint-disable-next-line @next/next/no-img-element
     <img className={styles.poster} src="/models/roar/roar-placeholder.svg" alt="" aria-hidden="true" width={1536} height={575} data-intro-roar-poster onError={()=>setPosterFailed(true)} />}
   <span ref={surface} className={styles.surface} aria-hidden="true" />

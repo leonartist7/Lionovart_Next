@@ -2,7 +2,7 @@ import * as THREE from "three/webgpu";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {RoomEnvironment} from "three/examples/jsm/environments/RoomEnvironment.js";
 import model from "./model.json";
-import { color, mix, positionLocal, smoothstep } from "three/tsl";
+import { color, float, mix, positionLocal, smoothstep, uniform } from "three/tsl";
 
 export type RoarQuality="desktop"|"mobile";
 export class RoarEngine {
@@ -12,10 +12,11 @@ export class RoarEngine {
  private renderer?:THREE.WebGPURenderer;
  private environment?:THREE.RenderTarget;
  private disposed=false;
+ private goldTime=uniform(0);
  private width=1;private height=1;private dpr=1;
  private lost=()=>{if(!this.disposed)this.onError();};
  constructor(private host:HTMLElement,private onError:()=>void){}
- async init(quality:RoarQuality,forceWebGL=false){
+ async init(quality:RoarQuality,forceWebGL=false,liquidGold=false){
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown | null> } }).gpu;
   const adapter = !forceWebGL && gpu ? await gpu.requestAdapter().catch(() => null) : null;
   if (this.disposed) return;
@@ -60,7 +61,19 @@ export class RoarEngine {
    });
    const height=positionLocal.y.sub(model.bounds.min[1]).div(model.bounds.max[1]-model.bounds.min[1]).clamp(0,1);
    const base=mix(color(gold?"#7d5b28":"#aa8147"),color("#cda85c"),smoothstep(0,.55,height));
-   material.colorNode=mix(base,color(gold?"#dec493":"#f1deb0"),smoothstep(.55,1,height));
+   const alloy=mix(base,color(gold?"#dec493":"#f1deb0"),smoothstep(.55,1,height));
+   material.colorNode=alloy;
+   if(liquidGold){
+    // Flow along the face of the letters while retaining the geometry and its real reflections.
+    const across=positionLocal.x.div(model.advanceEm);
+    const bend=height.mul(7).sub(this.goldTime.mul(.8)).sin().mul(1.55);
+    const wave=across.mul(15).sub(height.mul(5)).add(bend).sub(this.goldTime.mul(1.16)).sin().mul(.5).add(.5);
+    const band=smoothstep(.57,.98,wave);
+    const bright=smoothstep(.87,.999,wave);
+    material.colorNode=mix(alloy,color("#ffe0a0"),band.mul(.46));
+    material.roughnessNode=mix(float(.33),float(.14),band);
+    material.emissiveNode=color("#ecbd68").mul(bright.mul(.30));
+   }
    object.material=material;
    source.dispose();
   });
@@ -80,8 +93,9 @@ export class RoarEngine {
   this.camera.top=vertical/2;this.camera.bottom=-vertical/2;this.camera.updateProjectionMatrix();
   this.renderer.setSize(this.width,this.height,false);
  }
- render(x:number,y:number){
+ render(x:number,y:number,goldTime=this.goldTime.value){
   if(!this.renderer||this.disposed)return;
+  this.goldTime.value=goldTime;
   this.word.rotation.set(x - 3 * Math.PI / 180,y - 8 * Math.PI / 180,0);
   try{this.renderer.render(this.scene,this.camera);}
   catch{this.onError();}
