@@ -11,12 +11,13 @@ import { createSceneReveal } from './scene-reveal';
 import { useStoryLayout } from './useStoryLayout';
 
 type Chapter = { anchor: HTMLElement; surface: HTMLElement; onActive: (active: boolean) => void };
-type Scene = { cardSlots: readonly (HTMLElement | null)[]; registerCardSlot: (index: number, slot: HTMLElement | null) => void; target: HTMLDivElement | null; staticLayout: boolean; register: (chapter: Chapter) => () => void };
+type Scene = { galleryDock: HTMLDivElement | null; setGalleryDock: (node: HTMLDivElement | null) => void; cardSlots: readonly (HTMLElement | null)[]; registerCardSlot: (index: number, slot: HTMLElement | null) => void; target: HTMLDivElement | null; staticLayout: boolean; register: (chapter: Chapter) => () => void };
 const Context = createContext<Scene | null>(null);
 export const usePinnedScene = () => useContext(Context);
 
 /** One physical viewport owns every visual chapter. Document anchors only measure travel. */
 export default function PinnedScene({ children, environment }: { children: ReactNode; environment: ReactNode }) {
+  const [galleryDock, setGalleryDock] = useState<HTMLDivElement | null>(null);
   const [target, setTarget] = useState<HTMLDivElement | null>(null);
   const [cardSlots, setCardSlots] = useState<readonly (HTMLElement | null)[]>([null, null, null]);
   const registerCardSlot = useCallback((index: number, slot: HTMLElement | null) => {
@@ -173,7 +174,7 @@ export default function PinnedScene({ children, environment }: { children: React
       document.removeEventListener('load', refreshGeometry, true);
     };
   }, [enabled, target]);
-  const context = useMemo(() => ({ target: enabled ? target : null, staticLayout: !enabled, register, cardSlots, registerCardSlot }), [enabled, target, register, cardSlots, registerCardSlot]);
+  const context = useMemo(() => ({ target: enabled ? target : null, staticLayout: !enabled, register, cardSlots, registerCardSlot, galleryDock, setGalleryDock }), [enabled, target, register, cardSlots, registerCardSlot, galleryDock]);
   return <Context.Provider value={context}>
     <div className={styles.viewport} data-pinned-scene data-pinned={enabled}>
       {environment}

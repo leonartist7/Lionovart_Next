@@ -14,8 +14,3 @@
 .ring:focus-visible { outline:2px solid #a31525; outline-offset:4px; }
 
 
-/* Match the shape of the entrance and its opening aperture. */
-.ring[data-portal-shape=hexagon] { border-radius: 0; border: 0; box-shadow: none; }
-.ring[data-portal-shape=hexagon] .fill {
-  clip-path: polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
-}

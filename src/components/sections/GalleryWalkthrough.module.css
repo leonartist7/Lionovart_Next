@@ -115,3 +115,27 @@
 
 
 .exhibits { position: absolute; inset: 0; transform-style: preserve-3d; }
+
+.navigation[data-island-contained="true"] {
+  inset: 0;
+  transform: none;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-inline: .5rem;
+  color: #fff4e3;
+}
+.navigation[data-island-contained="true"] button {
+  color: #f3d9ac;
+  border-color: #e6bf782e;
+  background: #ffffff0f;
+  flex: 0 0 44px;
+}
+.navigation[data-island-contained="true"] button:focus-visible { outline: 2px solid #f3d9ac; outline-offset: 1px; }
+.navigation[data-island-contained="true"] i { color: #ddc4a4; }
+@media (hover: hover) and (pointer: fine) {
+  .navigation[data-island-contained="true"] button:not(:disabled):hover { background: #d3a56a2e; border-color: #e6bf7860; }
+}
+@media (width <= 1024px) {
+  .navigation[data-island-contained="true"] .horizontalArrow { display: none; }
+  .navigation[data-island-contained="true"] .verticalArrow { display: block; }
+}

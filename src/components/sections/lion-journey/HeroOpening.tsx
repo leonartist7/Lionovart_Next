@@ -5,8 +5,6 @@ import { motion, useMotionValueEvent, useTransform } from "framer-motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScenePortal, usePinnedScene } from '../service-world/PinnedScene';
 import journeyStyles from './LionJourney.module.css';
-import hexagon from "../HexagonTransition.module.css";
-import { SPLIT_START, SPLIT_END } from "./motion";
 import { HERO_FADE_START } from "./opening-layout";
 import HeroTop from "../HeroTop";
 import WhatWeDo from "../WhatWeDo";
@@ -21,10 +19,6 @@ export default function HeroOpening() {
   const handoffEnd = 0.25 / 1.6;
   const [filmOwnsInput, setFilmOwnsInput] = useState(() => openingProgress.get() > handoffEnd);
   const heroOpacity = useTransform(openingProgress, [0, HERO_FADE_START, 0.26 / 1.6], [1, 1, 0]);
-  const revealScale = useTransform(openingProgress,
-    [HERO_FADE_START, handoffEnd, SPLIT_START, SPLIT_END], [.19, 1.12, .23, 1.08]);
-  const revealOpacity = useTransform(openingProgress,
-    [HERO_FADE_START, .085, handoffEnd, SPLIT_START, .63, SPLIT_END], [0, .45, 0, 0, .52, 0]);
   useMotionValueEvent(openingProgress, "change", p => {
     // A small scroll can start the visual fade while the controls are still visible.
     setFilmOwnsInput(p > handoffEnd);
@@ -91,9 +85,6 @@ export default function HeroOpening() {
         <motion.div className="opening-work-layer" data-opening-cards-layer style={{ opacity: 1 }} inert={!readingFlow && !filmOwnsInput}>
           <WhatWeDo pinned />
         </motion.div>
-        {!readingFlow && <div className={hexagon.stage} aria-hidden="true" data-opening-hexagon>
-          <motion.div className={hexagon.shape} style={{ opacity: revealOpacity, scale: revealScale }} />
-        </div>}
       </div>
       </div></ScenePortal>
     </div>

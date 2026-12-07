@@ -1,4 +1,3 @@
-import ChapterHexagonTransitions from "./ChapterHexagonTransitions";
 import Navbar from "@/components/sections/Navbar";
 import Footer from "@/components/sections/Footer";
 import { PageBuilder } from "@/components/sections/PageBuilder";
@@ -19,7 +18,6 @@ export default function Homepage({ reviewChapter }: { reviewChapter?: ReviewChap
         </ScrollExperience>
       </main>
       <Footer variant="compact" />
-      <ChapterHexagonTransitions />
       <ShapePreview />
       {reviewChapter && <ReviewChapterLanding chapter={reviewChapter} />}
     </>
