@@ -99,9 +99,13 @@
   outline-offset: -4px;
 }
 
-:root[data-shape-preview] :is([data-gallery-red-core], [data-partnership-static-mark], [data-shape-portal-fill]) {
+:root[data-shape-preview] :is([data-gallery-red-core], [data-partnership-static-mark]) {
   border-radius: 0;
   clip-path: var(--preview-polygon);
+}
+:root[data-shape-preview] [data-shape-portal-fill] {
+  border-radius: 0;
+  clip-path: var(--preview-portal-polygon);
 }
 :root[data-shape-preview] [data-shape-portal-face] {
   border: 0;
@@ -117,6 +121,7 @@
   background: #ac9478;
   z-index: 1;
 }
+:root[data-shape-preview] [data-shape-portal-face]::before { clip-path: var(--preview-portal-edge); }
 :root[data-shape-preview] [data-gallery-ring] { border: 0; border-radius: 0; box-shadow: none; }
 
 :root[data-shape-preview] [data-about-runway][data-about-transitioning="true"]::after {

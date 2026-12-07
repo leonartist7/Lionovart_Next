@@ -32,24 +32,30 @@ export function useAppliedHexagon() {
 
 export default function ShapePreview() {
   const shape = usePreviewShape();
-  const hexagon = shape !== "original";
 
   useEffect(() => {
-    if (!hexagon) return;
+    if (shape === "original") return;
     const root = document.documentElement;
     root.dataset.shapePreview = "hexagon";
+    root.dataset.portalShape = shape;
     root.style.setProperty("--preview-polygon", polygonClip(6));
     root.style.setProperty("--preview-edge", polygonRim(6, 48.5));
     root.style.setProperty("--preview-bevel", polygonRim(6, 44));
+    const rotation = shape === "hexagon-flat" ? Math.PI / 6 : 0;
+    root.style.setProperty("--preview-portal-polygon", polygonClip(6, 50, 50, 50, "%", rotation));
+    root.style.setProperty("--preview-portal-edge", polygonRim(6, 48.5, rotation));
     window.dispatchEvent(new Event(SHAPE_PREVIEW_EVENT));
     return () => {
       delete root.dataset.shapePreview;
+      delete root.dataset.portalShape;
       root.style.removeProperty("--preview-polygon");
       root.style.removeProperty("--preview-edge");
       root.style.removeProperty("--preview-bevel");
+      root.style.removeProperty("--preview-portal-polygon");
+      root.style.removeProperty("--preview-portal-edge");
       window.dispatchEvent(new Event(SHAPE_PREVIEW_EVENT));
     };
-  }, [hexagon]);
+  }, [shape]);
 
   return null;
 }

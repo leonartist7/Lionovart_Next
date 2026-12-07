@@ -53,14 +53,15 @@ export function prepareServicePosters(service: string) {
 }
 
 /** A departing layer pauses immediately; a real poster survives blocked/failed video. */
-function MediaLayer({ asset, active, paused, prepare, onRatio }: {
-  asset: ScreeningAsset; active: boolean; paused: boolean; prepare: boolean; onRatio?: (ratio: number) => void;
+function MediaLayer({ asset, active, paused, prepare, retainFrame, onRatio }: {
+  asset: ScreeningAsset; active: boolean; paused: boolean; prepare: boolean; retainFrame: boolean; onRatio?: (ratio: number) => void;
 }) {
   const present = useIsPresent();
   const reduced = useReducedMotion();
   const saveData = useSaveData();
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [hasFrame, setHasFrame] = useState(false);
   useEffect(() => {
     const node = video.current;
     const media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -72,7 +73,7 @@ function MediaLayer({ asset, active, paused, prepare, onRatio }: {
       if ((allowed || (present && prepare && !document.hidden && !media.matches && !saveData)) && asset.video && node) {
         const source = previewVideo(asset.video, innerWidth < 768 ? 640 : 1280);
         node.preload = allowed ? 'auto' : 'metadata';
-        if (node.getAttribute('src') !== source) { node.src = source; node.load(); }
+        if (node.getAttribute('src') !== source) { setHasFrame(false); node.src = source; node.load(); }
       }
       if (allowed && asset.video && node) {
         node.dataset.playback = 'loading';
@@ -89,20 +90,30 @@ function MediaLayer({ asset, active, paused, prepare, onRatio }: {
       onLoad={event => { const image = event.currentTarget; if (image.naturalHeight && !video.current?.videoWidth) onRatio?.(image.naturalWidth / image.naturalHeight); }} />
     {asset.video && <video ref={video} crossOrigin="anonymous" poster={asset.poster} muted playsInline loop preload="none"
       onLoadedMetadata={event => { const node = event.currentTarget; if (node.videoHeight) onRatio?.(node.videoWidth / node.videoHeight); }}
-      onPlaying={event => { event.currentTarget.dataset.playback = 'playing'; setPlaying(true); }} onPause={() => setPlaying(false)} onError={event => { event.currentTarget.dataset.playback = `media-error-${event.currentTarget.error?.code}`; setPlaying(false); }} data-playing={playing} aria-hidden="true" />}
+      onPlaying={event => {
+        event.currentTarget.dataset.playback = 'playing';
+        setPlaying(true);
+        if (retainFrame) setHasFrame(true);
+      }}
+      onPause={() => setPlaying(false)} onError={event => {
+        event.currentTarget.dataset.playback = `media-error-${event.currentTarget.error?.code}`;
+        setPlaying(false);
+        setHasFrame(false);
+      }}
+      data-playing={playing || (retainFrame && hasFrame)} data-retain-frame={retainFrame || undefined} aria-hidden="true" />}
   </motion.div>;
 }
 
 /** The fitted frame remains mounted while prepared artwork dissolves inside it. */
-export function ScreeningMedia({ asset, active, paused = false, label = true, prepare = false, frameRatio }: {
-  asset: ScreeningAsset; active: boolean; paused?: boolean; label?: boolean; prepare?: boolean; frameRatio?: number;
+export function ScreeningMedia({ asset, active, paused = false, label = true, prepare = false, retainFrame = false, frameRatio }: {
+  asset: ScreeningAsset; active: boolean; paused?: boolean; label?: boolean; prepare?: boolean; retainFrame?: boolean; frameRatio?: number;
 }) {
   const [ratio, setRatio] = useState<number | null>(null);
   const displayRatio = frameRatio ?? ratio;
   return <div className={styles.media} data-screening-media data-aspect-ready={displayRatio !== null} data-frame-ratio={frameRatio}
     style={{ '--screen-ratio': displayRatio ?? 1.6 } as CSSProperties}>
     <AnimatePresence initial={false}>
-      <MediaLayer key={`${asset.poster}:${asset.video ?? ''}`} asset={asset} active={active} paused={paused} prepare={prepare}
+      <MediaLayer key={`${asset.poster}:${asset.video ?? ''}`} asset={asset} active={active} paused={paused} prepare={prepare} retainFrame={retainFrame}
         onRatio={frameRatio ? undefined : setRatio} />
     </AnimatePresence>
     {label && <span className={styles.mediaLabel}>{asset.name}</span>}

@@ -22,11 +22,11 @@ function release(pass: Pass, canvas: HTMLCanvasElement) {
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
 }
 
-function mediaAt(frame: Element | null, posterOnly = false): HTMLImageElement | HTMLVideoElement | null {
+function mediaAt(frame: Element | null): HTMLImageElement | HTMLVideoElement | null {
   const layers = frame?.querySelectorAll('[data-media-layer]');
   const layer = layers?.[layers.length-1];
   const video = layer?.querySelector('video');
-  if (!posterOnly && video?.dataset.playing === 'true' && video.readyState >= 2 && video.videoWidth) return video;
+  if (video?.dataset.playing === 'true' && video.readyState >= 2 && video.videoWidth) return video;
   const image = layer?.querySelector('img');
   return image?.complete && image.naturalWidth ? image : null;
 }
@@ -90,10 +90,10 @@ export function createSceneReveal(root: HTMLElement) {
   let pair: ReturnType<typeof galleryProjectReveal> = null;
   const darkRoom = roomTexture(false), lightRoom = roomTexture(true);
   let prepareA: ReturnType<typeof frameTexture> | null=null, prepareB: ReturnType<typeof frameTexture> | null=null;
-  let video: HTMLVideoElement | null=null, videoFrame=0;
-  const stopVideo=()=>{
-    if(video && videoFrame)video.cancelVideoFrameCallback?.(videoFrame);
-    video=null;videoFrame=0;
+  const videoFrames = new Map<HTMLVideoElement, number>();
+  const stopVideo = () => {
+    for (const [video, ticket] of videoFrames) video.cancelVideoFrameCallback?.(ticket);
+    videoFrames.clear();
   };
   const clear=()=>{
     generation++;cancelAnimationFrame(frame);frame=0;clearTimeout(timeout);timeout=0;stopVideo();
@@ -105,13 +105,22 @@ export function createSceneReveal(root: HTMLElement) {
   };
   const fail=()=>{clear();failed=true;};
   const schedule=()=>{if(kind && !frame)frame=requestAnimationFrame(draw);};
-  function track(source: Media | null) {
-    const next=source instanceof HTMLVideoElement && !source.paused ? source : null;
-    if(next!==video){stopVideo();video=next;}
-    if(!video || videoFrame)return;
-    if(typeof video.requestVideoFrameCallback==='function'){
-      videoFrame=video.requestVideoFrameCallback(()=>{videoFrame=0;schedule();});
-    } else schedule();
+  function track(...sources: (Media | null)[]) {
+    const playing = sources.filter((source): source is HTMLVideoElement => source instanceof HTMLVideoElement && !source.paused);
+    for (const [video, ticket] of videoFrames) {
+      if (playing.includes(video)) continue;
+      video.cancelVideoFrameCallback?.(ticket);
+      videoFrames.delete(video);
+    }
+    for (const video of playing) {
+      if (videoFrames.has(video)) continue;
+      if (typeof video.requestVideoFrameCallback !== 'function') { schedule(); continue; }
+      const ticket = video.requestVideoFrameCallback(() => {
+        videoFrames.delete(video);
+        schedule();
+      });
+      videoFrames.set(video, ticket);
+    }
   }
   function draw(now: number) {
     frame=0;
@@ -146,8 +155,8 @@ export function createSceneReveal(root: HTMLElement) {
         const incoming = findProject(kind === 'project' && pair ? pair.to : 0);
         if (!outgoing || !incoming) { hide(); return; }
         box = incoming.getBoundingClientRect();
-        from = mediaAt(outgoing, kind === 'project');
-        to = mediaAt(incoming, kind === 'project');
+        from = mediaAt(outgoing);
+        to = mediaAt(incoming);
       }
       if (!from || box.width < 2 || box.height < 2 || box.bottom < 0 ||
           box.top > innerHeight || origin.bottom <= 0 || origin.top >= innerHeight) { hide(); return; }
@@ -187,10 +196,12 @@ export function createSceneReveal(root: HTMLElement) {
         root.style.setProperty('--acty-project-coverage', String(opacity));
         layer.dataset.fromProject = String(pair.from);
         layer.dataset.toProject = String(pair.to);
+        layer.dataset.fromMedia = from instanceof HTMLVideoElement ? 'video' : 'image';
+        layer.dataset.toMedia = to instanceof HTMLVideoElement ? 'video' : 'image';
       }
       layer.dataset.progress=p.toFixed(4);layer.dataset.backend=pass.backend;
       clearTimeout(timeout);timeout=0;
-      track(from instanceof HTMLVideoElement ? from : to);
+      track(from, to);
     } catch {fail();}
   }
   function start(next: Kind) {
@@ -215,11 +226,13 @@ export function createSceneReveal(root: HTMLElement) {
   }
   const visibility=()=>{if(document.hidden || reduced.matches)clear();};
   document.addEventListener('visibilitychange',visibility);reduced.addEventListener('change',visibility);
+  root.addEventListener('playing', schedule, true);
+  root.addEventListener('load', schedule, true);
   return {
     update(opening: number, doorway: number, travel: number, count: number) {
       const next: Kind | null = opening > .51 && opening < .92 ? 'cards'
         : doorway > .49 && doorway < .96 ? 'gallery'
-        : travel > .56 && travel < count - .75 && count > 1 ? 'project' : null;
+        : travel > .54 && travel < count - .70 && count > 1 ? 'project' : null;
       if(!next || reduced.matches || document.hidden){if(kind)clear();failed=false;return;}
       if(failed)return;
       if(next!==kind)start(next);
@@ -228,6 +241,10 @@ export function createSceneReveal(root: HTMLElement) {
         : next === 'gallery' ? ease(clamp((doorway - .62) / .28)) : pair?.progress ?? 0;
       schedule();
     },
-    dispose(){clear();document.removeEventListener('visibilitychange',visibility);reduced.removeEventListener('change',visibility);}
+    dispose() {
+      clear();document.removeEventListener('visibilitychange',visibility);reduced.removeEventListener('change',visibility);
+      root.removeEventListener('playing', schedule, true);
+      root.removeEventListener('load', schedule, true);
+    }
   };
 }

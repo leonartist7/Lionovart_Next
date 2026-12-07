@@ -26,7 +26,7 @@ export default function ServicePortal() {
     const gallery = world?.querySelector<HTMLElement>('[data-gallery-runway]');
     if (!gallery) return;
     let frame = 0, disposed = false, dirty = true, reads = 0;
-    let geometry = { h: innerHeight, w: innerWidth, diameter: 1, top: 0, rem: 16 };
+    let geometry = { h: innerHeight, w: innerWidth, diameter: 1, cover: 1, top: 0, rem: 16 };
     const sync = () => {
       frame = 0;
       if (document.hidden) return;
@@ -34,13 +34,17 @@ export default function ServicePortal() {
         const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
         const h = innerHeight, w = document.documentElement.clientWidth;
         const g = gallery.getBoundingClientRect();
-        const diameter = galleryRingDiameter(galleryLayout(innerWidth,h,w,rem));
-        geometry = { h, w, diameter, rem, top: scrollY + g.top };
+        const layout = galleryLayout(innerWidth, h, w, rem);
+        const diameter = galleryRingDiameter(layout);
+        const artworkReach = layout.panelWidth * (layout.vertical ? .75 : 11 / 16) / 2
+          + Math.abs(h * (layout.panelTop / 100 - .48));
+        const cover = 2 * Math.hypot(layout.panelWidth / 2, artworkReach);
+        geometry = { h, w, diameter, cover, rem, top: scrollY + g.top };
         node.style.width = `${diameter}px`;
         node.dataset.geometryReads = String(++reads);
         dirty = false;
       }
-      const { h, w, diameter, top, rem } = geometry;
+      const { h, w, diameter, cover, top, rem } = geometry;
       const handoff = serviceGalleryHandoff(top-scrollY,h);
       const centered = origin === 'center', fromBelow = origin === 'below';
       const visible = handoff.progress > .23 && handoff.progress < .999;
@@ -59,23 +63,25 @@ export default function ServicePortal() {
         return;
       }
       const lift = handoff.podiumLift, pass = handoff.portalPass;
-      const door = Math.min(w*.84,h*.70);
+      const shape = previewShape(document.documentElement.dataset.portalShape ?? null);
+      const sides = shape ? PREVIEW_SHAPES[shape] : 0;
+      const rotation = shape === "hexagon-flat" ? Math.PI / 6 : 0;
+      const aperture = sides ? cover / Math.cos(Math.PI / 6) : cover;
+      const door = Math.max(Math.min(w * 1.16, h * .99), aperture * 1.08);
       const y = mix(fromBelow ? h * 1.08 : Math.max(3.75 * rem, h * .08), h * .48, lift);
       const size = mix(door, diameter, pass);
       const zoom = doorwayZoom(handoff.progress);
       // Both entrance paths advance in positive depth as the aperture opens.
       node.style.transform = centered
-        ? `translate3d(${w/2}px,${h*.48}px,${zoom.z}px) translate(-50%,-50%) scale(${zoom.size})`
+        ? `translate3d(${w/2}px,${h*.48}px,${zoom.z}px) translate(-50%,-50%) scale(${size / diameter * zoom.size})`
         : `translate3d(${w/2}px,${y}px,${850*pass}px) translate(-50%,-50%) scale(${size/diameter})`;
       const entry = Math.min(1, (handoff.progress - .23) / .12);
       node.style.opacity = String(entry * entry * (3 - 2 * entry));
       if (face.current) face.current.style.transform = `rotateX(${centered ? 0 : (fromBelow ? 1 : -1)*78*(1-handoff.podiumFace)}deg)`;
       if (fill.current) {
         const hole = handoff.portalOpen*72;
-        const shape = previewShape(document.documentElement.dataset.shapePreview ?? null);
-        const sides = shape ? PREVIEW_SHAPES[shape] : 0;
         fill.current.style.maskImage = sides || hole <= 0 ? 'none' : `radial-gradient(circle at 50% 50%,transparent ${hole}%,#000 ${hole+.45}%)`;
-        fill.current.style.clipPath = sides && hole > 0 ? polygonIris(sides, hole) : '';
+        fill.current.style.clipPath = sides && hole > 0 ? polygonIris(sides, hole, rotation) : '';
         fill.current.dataset.iris = handoff.portalOpen.toFixed(3);
       }
       if (invitation.current) {

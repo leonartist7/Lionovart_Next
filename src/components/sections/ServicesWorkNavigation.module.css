@@ -19,10 +19,21 @@
   border-radius: 2rem;
   overflow: clip;
   pointer-events: auto;
-  background: linear-gradient(168deg, #fffdf649 0%, #fff9ec13 46%, #fffdf343 100%);
-  border: 1px solid #fffdf0bf;
-  backdrop-filter: blur(8px) saturate(1.24);
-  box-shadow: 0 .35rem 1.4rem #7157381c, inset 0 1px 1px #fffef7bf, inset 0 -1px 2px #c39b632a;
+  background: linear-gradient(178deg, #fffdf424, #fffdf606 35%, #fff9ed04 69%, #fffdf326);
+  border: 1px solid #fffdf687;
+  backdrop-filter: blur(2px) saturate(1.22);
+  box-shadow: 0 .28rem 1rem #71573822, inset 0 1px 1px #fffef7aa, inset 0 -1px 2px #94714937;
+}
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse 62% 7% at 28% 0%, #fffef5d6, transparent),
+    radial-gradient(ellipse 54% 9% at 77% 100%, #fff7dca6, transparent);
+  mask-image: linear-gradient(#000 0%, transparent 24%, transparent 76%, #000 100%);
+  backdrop-filter: var(--dock-lens, saturate(1.18));
 }
 .serviceControls, .workLayer { position: absolute; inset: .28rem; }
 .serviceControls { display: flex; align-items: stretch; gap: .125rem; }
@@ -42,13 +53,13 @@
   transition: color 160ms ease, background-color 160ms ease;
 }
 .serviceButton[aria-pressed="true"] {
-  background: #fffaf074;
+  background: #fffaf03d;
   color: #291a12;
-  box-shadow: inset 0 0 0 1px #af8c5c58, 0 1px .2rem #3b27141c;
+  box-shadow: inset 0 0 0 1px #fffdf8ad, 0 1px .22rem #69492324;
 }
 .serviceButton:focus-visible { outline: 2px solid #8e2d27; outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
-  .serviceButton:hover { background: #fff9ee80; color: #291a12; }
+  .serviceButton:hover { background: #fff9ee56; color: #291a12; }
 }
 .mark {
   pointer-events: none;

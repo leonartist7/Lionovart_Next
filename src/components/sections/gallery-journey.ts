@@ -3,6 +3,8 @@ const smooth = (n: number) => { const p = clamp(n); return p * p * (3 - 2 * p); 
 export const GALLERY_DEPTH_STEP = 1600;
 export const GALLERY_WALK_END = .76;
 export const GALLERY_MAX_PROJECTS = 10;
+const PROJECT_REVEAL_START = .68;
+const PROJECT_REVEAL_END = 1.28;
 
 /** The last viewed service is the first exhibit, with no duplicate across the gallery. */
 export function galleryWithCarry<T extends { slug: string }>(projects: readonly T[], carry: T) {
@@ -31,17 +33,23 @@ export function galleryDepthPose(advance: number) {
 export function galleryCardPose(progress: number, index: number, count: number) {
   const advance = galleryTravel(progress,count)/GALLERY_DEPTH_STEP-index;
   const {approach,z,forward} = galleryDepthPose(advance);
-  const dissolve = smooth((advance-.74)/.38);
-  const opacity = approach*(1-smooth((advance-.99)/.20));
-  return {advance,z:z - 450 * forward,forward,dissolve,opacity,visible:opacity>.001,
-    caption:approach*(1-smooth((advance-.34)/.18))};
+  const finalProject = index === count - 1;
+  const arrive = index === 0 ? approach : smooth((advance + .30) / .42);
+  const leave = finalProject ? smooth((advance - .99) / .20) : smooth((advance - .85) / .43);
+  const opacity = arrive * (1 - leave);
+  return {
+    advance, z: z - 450 * forward, forward, opacity, visible: opacity > .001,
+    dissolve: finalProject ? smooth((advance - .74) / .38) : 0,
+    caption: (index === 0 ? approach : smooth((advance - .12) / .15)) * (1 - smooth((advance - .59) / .24)),
+    playing: advance >= (index === 0 ? 0 : -.47) && advance <= (finalProject ? 1.06 : PROJECT_REVEAL_END),
+  };
 }
 
 /** The next two rings remain ahead of the exhibit, on the same vanishing point. */
 export function galleryRingPose(progress: number, index: number, count: number) {
   const pose = galleryCardPose(progress, index, count);
   const z = pose.advance < -.16 ? -830 + (pose.advance + .16) * GALLERY_DEPTH_STEP : pose.z;
-  const opacity = .45 * smooth((pose.advance + 2.25) / .65) * (1 - smooth((pose.advance - .94) / .10));
+  const opacity = .45 * smooth((pose.advance + 2.25) / .65) * (1 - smooth((pose.advance - 1.02) / .19));
   return { z, opacity, visible: opacity > .001 };
 }
 
@@ -94,8 +102,8 @@ export function galleryNavigationEase(velocity: number, distance: number, durati
 
 /** Visible between two resting exhibits, in either scroll direction. */
 export function galleryProjectReveal(travel: number, projectCount: number) {
-  const from = Math.floor(travel - .71);
+  const from = Math.floor(travel - PROJECT_REVEAL_START);
   if (from < 0 || from >= projectCount - 1) return null;
-  const progress = smooth((travel - from - .71) / .50);
+  const progress = clamp((travel - from - PROJECT_REVEAL_START) / (PROJECT_REVEAL_END - PROJECT_REVEAL_START));
   return progress > 0 && progress < 1 ? { from, to: from + 1, progress } : null;
 }

@@ -1,6 +1,7 @@
 :root {
-  --dock-glow: radial-gradient(ellipse 54% 92% at 50% 93%,
-    #efd8a7b3, #ddb78165 37%, #c7ad9b32 66%, transparent 100%);
+  --hero-thermal-tide: radial-gradient(ellipse 66% 94% at 50% 5%, transparent 73%, #574e6226 80%,
+    #ae8c714d 83.5%, #e1bc8959 85%, #f5dfbd92 86%, #634c5a50 87.6%, transparent 95%);
+  --hero-thermal-glint: radial-gradient(ellipse 40% 10% at 50% 83%, #c77b5945, #9d969e21 35%, transparent 92%);
   --thermal-field: radial-gradient(ellipse 66% 80% at 50% -8%, transparent 76%, #756c7126 82%, #c6bbaa38 85%, #f6e8d659 86%, #635b6126 87%, transparent 94%);
 }
 
@@ -44,49 +45,33 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
 }
 [data-thermal-backdrop="section"] { opacity: .63; }
 
-/* Bring up diffuse light from beneath the dock. The fade keeps that motion
-   below the service name on both portrait and landscape layouts. */
+/* The hero's same two reflections, cropped to the area behind the dock. */
 [data-thermal-backdrop="world"] {
   inset: auto 0 0;
   height: min(25svh, 14rem);
-  opacity: .9;
-  mask-image: linear-gradient(180deg, transparent, #0005 32%, black 70%);
+  mask-image: linear-gradient(180deg, transparent, #0006 30%, black 57%);
 }
 [data-thermal-backdrop="world"]::before,
 [data-thermal-backdrop="world"]::after {
-  inset: -10% -12% -18%;
-  transform-origin: 50% 100%;
-}
-[data-thermal-backdrop="world"]::before {
-  background: var(--dock-glow);
-}
-[data-thermal-backdrop="world"]::after {
-  background: radial-gradient(ellipse 38% 38% at 53% 74%,
-    #fff9e3aa, #fff4d253 42%, transparent 100%);
+  inset: -14% -4% 1%;
+  transform-origin: 50% 85%;
 }
 [data-story-static="true"] #services {
-  background-image: var(--dock-glow);
+  background-image: var(--hero-thermal-glint), var(--hero-thermal-tide);
   background-repeat: no-repeat;
   background-position: center bottom;
   background-size: 100% min(25svh, 14rem);
 }
-/* Hero lighting starts below the reading area. Other chapters can use their
-   own composition without picking up the hero's lower placement. */
 [data-thermal-backdrop="hero"] {
   mask-image: linear-gradient(180deg, transparent 42%, #0005 61%, #000 81%, #000 95%, transparent);
 }
-[data-thermal-backdrop="hero"]::before {
-  background: radial-gradient(ellipse 66% 94% at 50% 5%, transparent 73%, #574e6226 80%,
-    #ae8c714d 83.5%, #e1bc8959 85%, #f5dfbd92 86%, #634c5a50 87.6%, transparent 95%);
+[data-thermal-backdrop]:is([data-thermal-backdrop="hero"], [data-thermal-backdrop="world"])::before {
+  background: var(--hero-thermal-tide);
 }
-[data-thermal-backdrop="hero"]::after {
-  background: radial-gradient(ellipse 40% 10% at 50% 83%, #c77b5945, #9d969e21 35%, transparent 92%);
+[data-thermal-backdrop]:is([data-thermal-backdrop="hero"], [data-thermal-backdrop="world"])::after {
+  background: var(--hero-thermal-glint);
 }
 
-@keyframes dock-glow-drift {
-  from { transform: translateX(-6%) scaleX(.94); }
-  to { transform: translateX(6%) scaleX(1.06); }
-}
 @keyframes thermal-tide {
   from { transform: translateY(-2.2%) scaleX(.9); }
   to { transform: translateY(3%) scaleX(1.1); }
@@ -98,8 +83,6 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
 @media (prefers-reduced-motion: no-preference) {
   [data-thermal-backdrop]::before { animation: thermal-tide 8s ease-in-out infinite alternate both paused; }
   [data-thermal-backdrop]::after { animation: thermal-glint 6s ease-in-out -2.5s infinite alternate both paused; }
-  [data-thermal-backdrop="world"]::before { animation: dock-glow-drift 10s ease-in-out infinite alternate both paused; }
-  [data-thermal-backdrop="world"]::after { animation: dock-glow-drift 13s ease-in-out -5s infinite alternate-reverse both paused; }
   [data-thermal-backdrop][data-running="true"]::before,
   [data-thermal-backdrop][data-running="true"]::after { animation-play-state: running; }
   [inert] [data-thermal-backdrop]::before, [inert] [data-thermal-backdrop]::after,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { motion, useMotionValue, useMotionValueEvent, useSpring, useTransform, type MotionStyle } from "framer-motion";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
@@ -22,6 +22,7 @@ export default function ServicesWorkNavigation({ services, activeIndex, onSelect
   onSelect: (index: number) => void;
 }) {
   const tr = usePublicCopy();
+  const lensId = `dock-lens-${useId().replace(/:/g, "")}`;
   const scene = usePinnedScene();
   const staticLayout = scene?.staticLayout;
   const sceneTarget = scene?.target;
@@ -98,8 +99,16 @@ export default function ServicesWorkNavigation({ services, activeIndex, onSelect
     aria-hidden={!staticLayout && !visible} inert={!staticLayout && !visible}
     style={{ opacity: staticLayout ? 1 : visibility, visibility: staticLayout || visible ? "visible" : "hidden" }}
   >
+    {!staticLayout && <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: "absolute" }}>
+      <defs>
+        <filter id={lensId} colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".009 .042" numOctaves="1" seed="12" result="glass" />
+          <feDisplacementMap in="SourceGraphic" in2="glass" scale="4" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>}
     <motion.div className={styles.pill} data-dynamic-island
-      style={{ "--service-width": serviceWidth, "--work-width": workWidth } as MotionStyle}>
+      style={{ "--service-width": serviceWidth, "--work-width": workWidth, "--dock-lens": staticLayout ? undefined : `url(#${lensId}) saturate(1.18)` } as MotionStyle}>
       <motion.nav ref={serviceControls} className={styles.serviceControls} aria-label={tr("Our services")}
         style={{ opacity: staticLayout ? 1 : serviceOpacity }}
         aria-hidden={!staticLayout && mode !== "services"} inert={!staticLayout && mode !== "services"}>

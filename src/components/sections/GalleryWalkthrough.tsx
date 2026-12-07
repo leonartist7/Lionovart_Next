@@ -33,9 +33,9 @@ const constrainedCapacity = () => {
 };
 const serverCapacity = () => false;
 
-function GalleryPanel({ work, index, count, progress, entry, active, selected, onSelect }: {
+function GalleryPanel({ work, index, count, progress, entry, active, current, selected, onSelect }: {
   work: GalleryWork; index: number; count: number; progress: MotionValue<number>; entry: MotionValue<number>;
-  active: boolean; selected: boolean; onSelect: (slug: string) => void;
+  active: boolean; current: boolean; selected: boolean; onSelect: (slug: string) => void;
 }) {
   const reduce = useReducedMotion();
   const saveData = useSaveData();
@@ -57,24 +57,27 @@ function GalleryPanel({ work, index, count, progress, entry, active, selected, o
   });
   const [readable, setReadable] = useState(() => pose.get().caption > .5);
   const wasReadable=useRef(readable);
+  const [playing, setPlaying] = useState(() => pose.get().playing);
+  const wasPlaying = useRef(playing);
   // Subscribe to the numeric input. An object-valued pose can emit during React render.
   useMotionValueEvent(progress, 'change', p => {
     const next = galleryCardPose(p, index, count);
     const nowReadable=next.caption>.5;
     if(nowReadable!==wasReadable.current){wasReadable.current=nowReadable;setReadable(nowReadable);}
+    if (next.playing !== wasPlaying.current) { wasPlaying.current = next.playing; setPlaying(next.playing); }
     if (!simpleExit && next.visible && next.dissolve > 0 && next.dissolve < 1) {
       cutoffs.current.forEach(node => {
         node.setAttribute('intercept', String((node.dataset.galleryCutoff === 'edge' ? 1.24 : 1) - next.dissolve * 7));
       });
     }
   });
-  const interactive = active && readable;
+  const interactive = active && current && readable;
   return <motion.div ref={panelRef} className={styles.panel} data-gallery-panel data-gallery-index={index} data-gallery-project={work.slug} data-focused={selected}
     style={{ opacity, visibility }} inert={!interactive} aria-hidden={!interactive}>
     <button type="button" className={styles.project} onClick={event => { event.stopPropagation(); event.currentTarget.focus({ preventScroll: true }); onSelect(work.slug); }}
       aria-label={`Focus work: ${work.name}`} aria-pressed={selected}>
       {!simpleExit && <HandoffDissolveFilter id={filterId} seed={index + 43} gallery />}
-      <motion.div className={styles.screen} data-gallery-artwork style={{ filter, maskImage }}><ScreeningMedia asset={work} active={interactive} label={false} /></motion.div>
+      <motion.div className={styles.screen} data-gallery-artwork style={{ filter, maskImage }}><ScreeningMedia asset={work} active={active && playing && (!simpleExit || current)} retainFrame label={false} /></motion.div>
       <motion.span className={styles.projectCaption} style={{ opacity: caption }}><WorkTags work={work} /></motion.span>
     </button>
   </motion.div>;
@@ -124,7 +127,7 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
   const navOpacity = useTransform(()=>galleryEnding(progress.get(),projectCount).navigation*entry.get());
   const readingState=useRef({ending:false,finale:false,walking:true});
   useMotionValueEvent(progress,'change',p=>{
-    const nextProject=Math.min(projectCount-1,Math.max(0,Math.floor(galleryTravel(p,projectCount)/GALLERY_DEPTH_STEP+.18)));
+    const nextProject=Math.min(projectCount-1,Math.max(0,Math.floor(galleryTravel(p,projectCount)/GALLERY_DEPTH_STEP)));
     const finale=galleryEnding(p,projectCount);
     const next={ending:finale.title>.01,finale:finale.title>.5,walking:finale.navigation>.1};
     if(currentProject.current!==nextProject){currentProject.current=nextProject;setProjectIndex(nextProject);setSelectedSlug(null);}
@@ -337,7 +340,7 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
             {projects.map((work, index) =>
               <GalleryPanel key={work.slug} work={work} index={index} count={projectCount}
                 progress={progress} entry={entry} selected={selectedSlug === work.slug}
-                active={active && index === projectIndex && !ending} onSelect={onSelect} />)}
+                active={active && !ending} current={index === projectIndex} onSelect={onSelect} />)}
           </div>
           <motion.div className={styles.redCore} data-gallery-red-core aria-hidden="true" style={{opacity:coreOpacity,transform:coreTransform}}>
             <motion.img src="/images/lionovart-icon.svg" className={styles.discLogo} data-gallery-logo alt="" width={160} height={160} style={{opacity:logoOpacity}}/>
@@ -360,5 +363,3 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
     </div>
   </section>;
 }
-
-

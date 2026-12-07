@@ -28,6 +28,7 @@
 .media img, .media video { width: 100%; height: 100%; object-fit: contain; }
 .media video { position: absolute; inset: 0; opacity: 0; transition: opacity .65s ease; }
 .media video[data-playing=true] { opacity: 1; }
+.media video[data-retain-frame=true] { transition: none; }
 .mediaLabel { position: absolute; bottom: .6rem; left: .75rem; max-width: calc(100% - 1.5rem); padding: .3rem .6rem; border-radius: 2px; background: #111c; color: #fff; font: 500 .625rem/1.4 var(--font-dm-sans),sans-serif; letter-spacing: .07em; }
 .serviceScreen { position: relative; width: min(82vw,1000px); height: clamp(12rem,42svh,34rem); margin: 0 auto; }
 .serviceScreen .screenMain { width: 100%; left: 0; border-radius: .25rem; }
@@ -130,5 +131,3 @@
   .aboutRunway[data-about-reveal=true],
   .aboutRunway[data-about-reveal=true] .aboutStage { min-height:100dvh; }
 }
-
-

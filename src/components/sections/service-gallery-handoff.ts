@@ -30,10 +30,9 @@ export function doorwayZoom(progress: number) {
   const approach = smooth((progress - .10) / .28);
   const pass = smooth((progress - .68) / .32);
   return {
-    size: .08 + .72 * approach,
-    z: -1300 * (1 - approach) + 850 * pass,
+    size: .94 + .06 * approach,
+    z: -280 * (1 - approach) + 850 * pass,
     opacity: smooth((progress - .08) / .12) * (1 - smooth((progress - .90) / .10)),
     pedestal: 1 - smooth(progress / .12),
   };
 }
-
