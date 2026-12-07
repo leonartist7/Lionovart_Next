@@ -57,3 +57,10 @@
     linear-gradient(180deg, transparent, black 5%, black 90%, transparent);
   mask-composite: intersect;
 }
+
+/* Daylight reaches the statement below the cards while its live text is
+   still on screen. Switch to the paper chapter's ink as the glass passes. */
+.layers[data-acty-stage-ink=dark] :global([data-shaping-message]) {
+  color: #332820;
+  text-shadow: 0 1px 9px #fff9;
+}

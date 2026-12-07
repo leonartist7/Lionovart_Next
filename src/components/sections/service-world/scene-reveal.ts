@@ -102,6 +102,7 @@ export function createSceneReveal(root: HTMLElement) {
     generation++;cancelAnimationFrame(frame);frame=0;clearTimeout(timeout);timeout=0;stopVideo();
     layer?.remove();delete root.dataset.actyArtwork;
     root.style.removeProperty('--acty-project-coverage');
+    delete root.dataset.actyStageInk;
     if(pass && gpu)release(pass,gpu);
     pass=null;gpu=null;still=null;layer=null;prepareA=null;prepareB=null;held=false;kind=null;pair=null;
   };
@@ -183,6 +184,7 @@ export function createSceneReveal(root: HTMLElement) {
       if(!pass.draw(p,now/1000,{angle:.8})){fail();return;}
       layer.hidden = false;
       root.dataset.actyArtwork = kind;
+      if (fullStage) root.dataset.actyStageInk = p >= .25 ? 'dark' : 'light';
       gpu.hidden=false;still.hidden=true;
       if (pair) {
         root.style.setProperty('--acty-project-coverage', String(opacity));
