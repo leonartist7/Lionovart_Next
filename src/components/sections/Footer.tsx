@@ -1,45 +1,156 @@
 "use client";
 
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useLenis } from "lenis/react";
+import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 
 import { Link } from "@/i18n/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import StickyFooterMarquee from "@/components/sections/StickyFooterMarquee";
-import { CONTACT_EMAIL } from "@/lib/contact";
+import { CONTACT_EMAIL, getWhatsAppUrl } from "@/lib/contact";
+import { FOOTER_COPY } from "./footer-copy";
 import styles from "./Footer.module.css";
 
 export type FooterVariant = "standard" | "curtain" | "compact";
 
 function CompactFooter({ year }: { year: number }) {
-  const tr = usePublicCopy();
-  const { t } = useLanguage();
-  return <footer id="footer-compact" className={styles.compact} data-art-directed="dark">
-    <section id="footer-finale" className={styles.finale} aria-label="LIONOVART">
-      <div className={styles.finaleInner}>
-        <div className={styles.brandRow}>
-          <div className={styles.brandCopy}>
-            <h2 className={styles.wordmark}>LIONOVART</h2>
-            <p className={styles.signature}>{tr("The art of brand innovation")}</p>
+  const { locale, t } = useLanguage();
+  const copy = FOOTER_COPY[locale];
+  const lenis = useLenis();
+  const footer = useRef<HTMLElement>(null);
+  const mask = useRef<HTMLDivElement>(null);
+  const [lined, setLined] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const { available } = useDecorativeMotion(false);
+
+  useEffect(() => {
+    const host = footer.current;
+    const mark = mask.current;
+    if (!host || !mark || !available) return;
+
+    const hairline = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setLined(true);
+      hairline.disconnect();
+    }, { threshold: .12 });
+    hairline.observe(host);
+
+    let visible = false;
+    let frame = 0;
+    const track = () => {
+      frame = 0;
+      if (!visible || document.hidden) return;
+      const { bottom, height } = mark.getBoundingClientRect();
+      const depth = Math.max(0, Math.min(1, (bottom - innerHeight) / Math.max(1, height)));
+      mark.style.setProperty("--parallax-y", `${depth * 16}%`);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(track); };
+    const observer = new IntersectionObserver(([entry]) => {
+      const wasVisible = visible;
+      visible = entry.isIntersecting;
+      if (entry.intersectionRatio >= .12) setRevealed(true);
+      if (visible && !wasVisible) {
+        window.addEventListener("scroll", schedule, { passive: true });
+        document.addEventListener("visibilitychange", schedule);
+        schedule();
+      } else if (!visible) {
+        if (entry.boundingClientRect.top >= innerHeight) setRevealed(false);
+        window.removeEventListener("scroll", schedule);
+        document.removeEventListener("visibilitychange", schedule);
+      }
+    }, { threshold: [0, .12] });
+    observer.observe(mark);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      hairline.disconnect();
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      document.removeEventListener("visibilitychange", schedule);
+      mark.style.removeProperty("--parallax-y");
+    };
+  }, [available]);
+
+  return (
+    <footer ref={footer} id="footer-compact" className={styles.compact} data-art-directed="dark"
+      data-nav-surface="dark" data-motion={available} data-divider-revealed={lined}>
+      <div id="footer-finale" className={styles.finale}>
+        <div className={styles.inner}>
+          <div className={styles.top}>
+            <div className={styles.brand}>
+              <p className={styles.signature}>{copy.tagline}</p>
+              <div className={styles.contacts}>
+                <a className={styles.contact} href={`mailto:${CONTACT_EMAIL}`}>
+                  {copy.email} <span aria-hidden="true">↗</span>
+                </a>
+                <a className={styles.contact} href={getWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
+                  WhatsApp <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
+            <nav aria-label={copy.navigation} className={styles.nav}>
+              <div className={styles.navGroup}>
+                <h2>{copy.columns[0]}</h2>
+                <ul role="list">
+                  <li><a href="#services">{copy.expertise}</a></li>
+                  <li><a href="#selected-work">{copy.work}</a></li>
+                  <li><a href="#process">{copy.process}</a></li>
+                </ul>
+              </div>
+              <div className={styles.navGroup}>
+                <h2>{copy.columns[1]}</h2>
+                <ul role="list">
+                  <li><a href="#about">{copy.about}</a></li>
+                  <li><Link href="/careers">{copy.careers}</Link></li>
+                  <li><a href="#closing-cta">{copy.contact}</a></li>
+                </ul>
+              </div>
+              <div className={`${styles.navGroup} ${styles.legal}`}>
+                <h2>{copy.columns[2]}</h2>
+                <ul role="list">
+                  <li><Link href="/privacy">{t.footer.privacy}</Link></li>
+                  <li><Link href="/terms">{t.footer.terms}</Link></li>
+                </ul>
+              </div>
+            </nav>
+          </div>
+          <div className={styles.utility}>
+            <p className={styles.statement}>{copy.statement}</p>
+            <div className={styles.credentials}>
+              <p>{copy.location}</p>
+              <div className={styles.utilityLinks}>
+                <p>&copy; {year} LIONOVART. {t.footer.copyright}</p>
+                <a href="#top" className={styles.backTop} onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  const target = document.getElementById("top");
+                  target?.focus({ preventScroll: true });
+                  if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+                  const immediate = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  if (lenis) lenis.scrollTo(0, { immediate, userData: { navigation: true } });
+                  else window.scrollTo({ top: 0, behavior: immediate ? "instant" : "smooth" });
+                }}>
+                  {copy.top} <span aria-hidden="true">↑</span>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
-        <div className={styles.finaleUtility}>
-          <a className={styles.contact} href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-          <nav aria-label={tr("Footer")} className={styles.legal}>
-            <Link href="/careers">{tr("Careers")}</Link>
-            <Link href="/privacy">{t.footer.privacy}</Link>
-            <Link href="/terms">{t.footer.terms}</Link>
-          </nav>
+        <div ref={mask} className={styles.markMask} data-wordmark-revealed={revealed}>
+          <p className={styles.wordmark} aria-label="LIONOVART">
+            {[..."LIONOVART"].map((char, index) => (
+              <span key={index} className={styles.letter} aria-hidden="true" style={{ "--char-idx": index } as CSSProperties}>
+                <span>{char}</span>
+              </span>
+            ))}
+          </p>
         </div>
-        <p className={styles.copyright}>&copy; {year} LIONOVART. {t.footer.copyright}</p>
       </div>
-    </section>
-  </footer>;
+    </footer>
+  );
 }
 
-/**
- * Compact is the homepage signature: centered wordmark and essential links.
- * Standard/curtain variants remain available for legacy/internal surfaces.
- */
 export default function Footer({ variant = "standard" }: { variant?: FooterVariant }) {
   const tr = usePublicCopy();
   const { t } = useLanguage();

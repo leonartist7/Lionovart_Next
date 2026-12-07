@@ -10,7 +10,7 @@ export default function Homepage({ reviewChapter }: { reviewChapter?: ReviewChap
   return (
     <>
       {/* z-10 stacking context: dark bg covers the sticky marquee below while scrolling */}
-      <main className="bg-bg-dark min-h-screen relative z-10">
+      <main id="top" tabIndex={-1} className="bg-bg-dark min-h-screen relative z-10">
         <FounderOfferBanner />
         <ScrollExperience>
           <Navbar withSound shapeControl />

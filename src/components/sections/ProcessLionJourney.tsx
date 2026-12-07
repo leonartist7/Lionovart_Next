@@ -1,62 +1,162 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import Image from "next/image";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
+import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { emitExperienceCue } from "../experience/experience-cues";
 import ClosingCTA from "./ClosingCTA";
 import { ClosingRevealContext } from "./ClosingRibbonOrnament";
 import { PROCESS_FILM_COPY } from "./process-video-copy";
+import { PROCESS_TIMELINE_COPY } from "./process-timeline-copy";
 import styles from "./ProcessLionJourney.module.css";
 
-const STEP_RING = "https://res.cloudinary.com/dgio9uutc/image/upload/v1791549765/steps_1_urfdp7.avif";
+const STRANDS = Array.from({ length: 12 }, (_, index) => {
+  const offset = index * 6;
+  return `M ${250 + offset} -50 C ${280 + offset} 160 ${65 + offset} 140 ${80 + offset} 320
+    C ${95 + offset} 475 ${320 + offset} 460 ${255 + offset} 665
+    C ${205 + offset} 825 ${50 + offset} 755 ${47 + offset} 1060`;
+});
 
-/** Natural document flow; the four steps own their motion, independently of the CTA. */
-export default function ProcessLionJourney() {
-  const { t, locale } = useLanguage();
-  const reduced = useHydratedReducedMotion();
-  const root = useRef<HTMLDivElement>(null);
+function ProcessSilk({ inView, entered }: { inView: boolean; entered: boolean }) {
+  const tint = useId();
+  const svg = useRef<SVGSVGElement>(null);
+  const { available, running } = useDecorativeMotion(inView);
+
   useEffect(() => {
-    const host = root.current;
-    if (!host || reduced !== false) return;
-    const rows = [...host.querySelectorAll<HTMLElement>('[data-process-step]')];
-    let frame = 0, visible = false;
-    let geometry: { row: HTMLElement; center: number; height: number }[] = [];
+    if (!available) return;
+    svg.current?.querySelectorAll("path").forEach((path) => {
+      path.style.setProperty("--exact-len", `${path.getTotalLength()}`);
+    });
+  }, [available]);
+
+  return (
+    <div className={styles.silk} data-motion={available} data-drawn={entered} data-breathing={running} aria-hidden="true">
+      <svg ref={svg} viewBox="0 0 380 1000" preserveAspectRatio="none" focusable="false">
+        <defs>
+          <linearGradient id={tint} x1="0" y1="0" x2="0" y2="1000" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#fb7185" stopOpacity="0" />
+            <stop offset=".23" stopColor="#fb7185" stopOpacity=".72" />
+            <stop offset=".45" stopColor="#f5c451" stopOpacity=".82" />
+            <stop offset=".73" stopColor="#fb7185" stopOpacity=".55" />
+            <stop offset="1" stopColor="#fb7185" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {STRANDS.map((path, index) => (
+          <path key={path} d={path} style={{ "--strand-index": index } as CSSProperties}
+            fill="none" stroke={`url(#${tint})`} strokeWidth="1.15"
+            strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+export default function ProcessLionJourney() {
+  const { locale } = useLanguage();
+  const { label, heading, steps } = PROCESS_TIMELINE_COPY[locale];
+  const stages = PROCESS_FILM_COPY[locale].stages;
+  const panel = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const fill = useRef<HTMLDivElement>(null);
+  const manual = useRef<number | null>(null);
+  const current = useRef(0);
+  const redraw = useRef<() => void>(() => {});
+  const [active, setActive] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    const host = panel.current;
+    const timeline = list.current;
+    const line = fill.current;
+    if (!host || !timeline || !line) return;
+
+    const nodes = [...timeline.querySelectorAll<HTMLElement>("[data-process-node]")];
+    let frame = 0;
+    let visible = false;
+    let positions: number[] = [];
+    let initialized = false;
+
     const paint = () => {
       frame = 0;
-      if (!visible || document.hidden) return;
-      const line = innerHeight * .52;
-      for (const { row, center, height } of geometry) {
-        const y = center - scrollY;
-        const emphasis = Math.max(0, 1 - Math.abs(y - line) / Math.max(height, innerHeight * .42));
-        const highlighted = emphasis >= .8;
-        if (highlighted && row.dataset.highlighted !== 'true') emitExperienceCue('process', row.dataset.stepIndex!, Number(row.dataset.stepIndex));
-        row.dataset.highlighted = String(highlighted);
-        row.dataset.completed = String(y < line);
-        row.style.setProperty('--step-highlight', String(emphasis));
-        row.style.transform = `translate3d(${emphasis * (innerWidth < 640 ? 5 : 12)}px,0,0)`;
+      if (!visible || document.hidden || positions.length === 0) return;
+
+      const first = positions[0];
+      const last = positions[positions.length - 1];
+      const marker = innerHeight * .64 - timeline.getBoundingClientRect().top;
+      const selected = manual.current;
+      const scrollProgress = (marker - first) / Math.max(1, last - first);
+      const progress = selected === null
+        ? scrollProgress
+        : (positions[selected] - first) / Math.max(1, last - first);
+      line.style.setProperty("--process-progress", String(Math.max(.12, Math.min(1, progress))));
+      line.dataset.manual = String(selected !== null);
+      const next = selected ?? (marker >= last
+        ? positions.length - 1
+        : Math.max(0, positions.findIndex((position) => marker < position) - 1));
+
+      if (current.current !== next) {
+        current.current = next;
+        setActive(next);
+        if (initialized) emitExperienceCue("process", String(next), next);
       }
+      initialized = true;
     };
-    const schedule = () => { if (!frame && visible) frame = requestAnimationFrame(paint); };
+    const schedule = () => {
+      if (visible && !frame) frame = requestAnimationFrame(paint);
+    };
     const measure = () => {
-      geometry = rows.map(row => { const r = row.getBoundingClientRect(); return { row, center: scrollY + r.top + r.height / 2, height: r.height }; });
+      const top = timeline.getBoundingClientRect().top;
+      positions = nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return rect.top + rect.height / 2 - top;
+      });
+      line.style.setProperty("--spine-top", `${positions[0]}px`);
+      line.style.setProperty("--spine-bottom", `${timeline.offsetHeight - positions[positions.length - 1]}px`);
       schedule();
     };
-    const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; schedule(); });
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      setInView(visible);
+      if (visible) {
+        measure();
+        window.addEventListener("scroll", schedule, { passive: true });
+        window.addEventListener("resize", measure);
+        document.addEventListener("visibilitychange", schedule);
+      } else {
+        manual.current = null;
+        initialized = false;
+        window.removeEventListener("scroll", schedule);
+        window.removeEventListener("resize", measure);
+        document.removeEventListener("visibilitychange", schedule);
+      }
+    });
+    const arrival = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < .12) return;
+      setEntered(true);
+      arrival.disconnect();
+    }, { threshold: .12 });
+    const resize = new ResizeObserver(measure);
     visibility.observe(host);
-    const resize = new ResizeObserver(measure); rows.forEach(row => resize.observe(row));
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', measure);
-    document.addEventListener('visibilitychange', schedule);
-    void document.fonts.ready.then(measure); measure();
+    arrival.observe(host);
+    resize.observe(timeline);
+    nodes.forEach((node) => {
+      if (node.parentElement) resize.observe(node.parentElement);
+    });
+    redraw.current = schedule;
+
     return () => {
-      cancelAnimationFrame(frame); visibility.disconnect(); resize.disconnect();
-      window.removeEventListener('scroll', schedule); window.removeEventListener('resize', measure);
-      document.removeEventListener('visibilitychange', schedule);
-      rows.forEach(row => { row.style.removeProperty('transform'); row.style.removeProperty('--step-highlight'); delete row.dataset.highlighted; delete row.dataset.completed; });
+      cancelAnimationFrame(frame);
+      visibility.disconnect();
+      arrival.disconnect();
+      resize.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", measure);
+      document.removeEventListener("visibilitychange", schedule);
+      redraw.current = () => {};
     };
-  }, [locale, reduced]);
+  }, []);
+
   useEffect(() => {
     let frame = 0, landed = false;
     const land = (event?: Event) => {
@@ -82,23 +182,50 @@ export default function ProcessLionJourney() {
       window.removeEventListener('lionovart:story-layout', land);
     };
   }, []);
-  return <div ref={root} className={styles.journey} data-process-journey data-static={reduced !== false} data-nav-surface="dark">
-    <section id="process" data-nova-section="process" className={styles.process} aria-labelledby="process-heading" data-scroll-title-skip data-art-directed="dark">
-      <div className={styles.inner}>
-        <h2 id="process-heading" className={styles.heading}>{t.process.heading} <span>{t.process.headingAccent}</span></h2>
-        <ol className={styles.steps} role="list">
-          {PROCESS_FILM_COPY[locale].stages.map((stage, index) => <li key={stage} className={styles.step} data-process-step data-step-index={index}>
-            <div className={styles.stepNumber} data-process-number aria-hidden="true">
-              <Image src={STEP_RING} alt="" fill sizes="(max-width: 639px) 48px, 80px" className={styles.ring} />
-              <span>{index + 1}</span>
-            </div>
-            <div className={styles.stepCopy}><h3>{stage}</h3><p>{t.process.steps[index].description}</p></div>
-          </li>)}
-        </ol>
+  return (
+    <div className={styles.journey} data-process-journey data-nav-surface="dark">
+      <section id="process" data-nova-section="process" className={styles.process}
+        aria-labelledby="process-heading" data-scroll-title-skip data-art-directed="dark">
+        <div ref={panel} className={styles.panel}>
+          <ProcessSilk inView={inView} entered={entered} />
+          <header className={styles.intro}>
+            <p className={styles.eyebrow}>{label}</p>
+            <h2 id="process-heading" className={styles.heading}>{heading}</h2>
+          </header>
+          <div className={styles.track}>
+            <div ref={fill} className={styles.progress} aria-hidden="true" />
+            <ol ref={list} className={styles.steps} role="list">
+              {stages.map((stage, index) => {
+                const state = active === index ? "current" : active > index ? "passed" : "future";
+                const [duration, description] = steps[index];
+                const titleId = `process-step-${index + 1}`;
+                return (
+                  <li key={stage} className={styles.step} data-process-step data-state={state}>
+                    <span className={styles.node} data-process-node aria-hidden="true" />
+                    <span className={styles.meta} aria-hidden="true">
+                      <span className={styles.desktopDuration}>{duration}</span>
+                      <span className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
+                    </span>
+                    <div className={styles.card}>
+                      <div className={styles.cardHeader}>
+                        <h3 id={titleId}>{stage}</h3>
+                        <span className={styles.duration}>{duration}</span>
+                      </div>
+                      <p>{description}</p>
+                      <button type="button" className={styles.select} aria-labelledby={titleId}
+                        aria-current={state === "current" ? "step" : undefined}
+                        onClick={() => { manual.current = index; redraw.current(); }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      </section>
+      <div id="closing-studio" className={styles.closingSurface} data-nova-section="closing-cta">
+        <ClosingRevealContext.Provider value={1}><ClosingCTA workShowcase /></ClosingRevealContext.Provider>
       </div>
-    </section>
-    <div id="closing-studio" className={styles.closingSurface} data-nova-section="closing-cta">
-      <ClosingRevealContext.Provider value={1}><ClosingCTA workShowcase /></ClosingRevealContext.Provider>
     </div>
-  </div>;
+  );
 }
