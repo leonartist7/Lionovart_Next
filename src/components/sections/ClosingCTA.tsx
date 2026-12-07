@@ -68,7 +68,7 @@ function CompactClosing({ words, onStart, ringRef, chapterInJourney }: { words: 
 
   return (
     <section id="closing-cta" ref={sectionRef} className={styles.section} data-art-directed="dark" data-scroll-title-skip>
-      <ThermalBackdrop />
+      <ThermalBackdrop scene="closing" />
       <div ref={ringRef} className={styles.copy} data-closing-copy>
         {!chapterInJourney && <p className={`${styles.accent} ${locale === "ja" || locale === "ko" ? "font-body" : "editorial-accent"}`}>
           {tr("Your next chapter, together")}
@@ -199,4 +199,3 @@ export default function ClosingCTA({ crest = false, workShowcase = false, ringRe
     </section>
   );
 }
-

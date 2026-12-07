@@ -1,5 +1,6 @@
 "use client";
 import { useIntroLifecycle } from "./IntroLifecycle";
+import { Link } from "@/i18n/navigation";
 
 import { liquidMetalFragmentShader, ShaderMount } from "@paper-design/shaders";
 import { Sparkles } from "lucide-react";
@@ -15,6 +16,7 @@ interface LiquidMetalButtonProps {
   /** Stack the label inside compact shapes such as a circular CTA. */
   stackedLabel?: boolean;
   onClick?: () => void;
+  href?: string;
   viewMode?: "text" | "icon";
   /** Override text-mode width (px). Default: 160 */
   width?: number;
@@ -38,6 +40,7 @@ export function LiquidMetalButton({
   label = "Get Started",
   stackedLabel = false,
   onClick,
+  href,
   viewMode = "text",
   width = 160,
   height = 46,
@@ -58,7 +61,6 @@ export function LiquidMetalButton({
   const shaderRef = useRef<HTMLDivElement>(null);
   const shaderMount = useRef<ShaderMount | null>(null);
   const shaderFailed = useRef(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const rippleId = useRef(0);
   const clickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rippleTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -156,7 +158,7 @@ export function LiquidMetalButton({
   const handleTouchStart = () => setIsPressed(true);
   const handleTouchEnd = () => setIsPressed(false);
 
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleClick = (e: React.MouseEvent<HTMLElement>) => {
     if (running && shaderMount.current) {
       shaderMount.current.setSpeed(2.4);
       if (clickTimer.current) clearTimeout(clickTimer.current);
@@ -166,8 +168,8 @@ export function LiquidMetalButton({
       }, 300);
     }
 
-    if (running && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
+    if (running) {
+      const rect = e.currentTarget.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       const ripple = { x, y, id: rippleId.current++ };
@@ -182,6 +184,41 @@ export function LiquidMetalButton({
 
     onClick?.();
   };
+
+  const targetProps = {
+    "data-cta-target": "",
+    "aria-label": label.replace(/\s+/g, " "),
+    onClick: handleClick,
+    onMouseEnter: handleMouseEnter,
+    onMouseLeave: handleMouseLeave,
+    onMouseDown: () => setIsPressed(true),
+    onMouseUp: () => setIsPressed(false),
+    onTouchStart: handleTouchStart,
+    onTouchEnd: handleTouchEnd,
+    style: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      width: dimensions.width,
+      height: dimensions.height,
+      background: "transparent",
+      border: "none",
+      cursor: "pointer",
+      zIndex: 40,
+      transformStyle: "preserve-3d",
+      transform: "translateZ(25px)",
+      transition: "all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.4s ease, height 0.4s ease",
+      overflow: "hidden",
+      borderRadius: "100px",
+    } satisfies React.CSSProperties,
+  };
+  const rippleMarks = ripples.map(({ id, x, y }) => (
+    <span key={id} style={{
+      position: "absolute", left: `${x}px`, top: `${y}px`, width: "20px", height: "20px", borderRadius: "50%",
+      background: "radial-gradient(circle, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 70%)",
+      pointerEvents: "none", animation: "ripple-animation 0.6s ease-out",
+    }} />
+  ));
 
   return (
     <div className="relative inline-block">
@@ -355,54 +392,8 @@ export function LiquidMetalButton({
             }}
           />
 
-          <button
-            ref={buttonRef}
-            type="button"
-            data-cta-target
-            onClick={handleClick}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => setIsPressed(true)}
-            onMouseUp={() => setIsPressed(false)}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: dimensions.width,
-              height: dimensions.height,
-              background: "transparent",
-              border: "none",
-              cursor: "pointer",
-              zIndex: 40,
-              transformStyle: "preserve-3d",
-              transform: "translateZ(25px)",
-              transition:
-                "all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.4s ease, height 0.4s ease",
-              overflow: "hidden",
-              borderRadius: "100px",
-            }}
-            aria-label={label.replace(/\s+/g, " ")}
-          >
-            {ripples.map((ripple) => (
-              <span
-                key={ripple.id}
-                style={{
-                  position: "absolute",
-                  left: `${ripple.x}px`,
-                  top: `${ripple.y}px`,
-                  width: "20px",
-                  height: "20px",
-                  borderRadius: "50%",
-                  background:
-                    "radial-gradient(circle, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 70%)",
-                  pointerEvents: "none",
-                  animation: "ripple-animation 0.6s ease-out",
-                }}
-              />
-            ))}
-          </button>
+          {href ? <Link {...targetProps} href={href}>{rippleMarks}</Link>
+            : <button {...targetProps} type="button">{rippleMarks}</button>}
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 export type MatrixTheme = "red" | "hybrid" | "blue";
-export type MatrixShape = "dots" | "hexagon";
+export type MatrixShape = "dots" | "hexagon" | "hexagon-flat";
 const palettes = {
   red: "#fffafb",
   hybrid: "#fffaf8",
@@ -24,7 +24,8 @@ export default function HeroMatrix({ theme, shape, className }: {
     if (!canvas || !hero || !ctx) return;
     const coreInk = palettes[theme];
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const hex = shape === "hexagon";
+    const hex = shape !== "dots";
+    const flat = shape === "hexagon-flat";
     let rows: Cell[][] = [];
     let rowStep = 15, colStep = 15;
     let previous: Bounds | null = null;
@@ -113,7 +114,7 @@ export default function HeroMatrix({ theme, shape, className }: {
           }
           glow *= cell.weight;
           if (glow <= .012) continue;
-          const alpha = Math.round(glow * .72 * 255);
+          const alpha = Math.round(glow * .82 * 255);
           const index = markCount++;
           marks[index * 3] = cell.x + ox;
           marks[index * 3 + 1] = cell.y + oy;
@@ -135,11 +136,20 @@ export default function HeroMatrix({ theme, shape, className }: {
             ctx!.arc(x, y, r, 0, Math.PI * 2);
             continue;
           }
-          const dx = r * .8660254037844386;
-          ctx!.moveTo(x + dx, y + r * .5);
-          ctx!.lineTo(x, y + r); ctx!.lineTo(x - dx, y + r * .5);
-          ctx!.lineTo(x - dx, y - r * .5); ctx!.lineTo(x, y - r);
-          ctx!.lineTo(x + dx, y - r * .5); ctx!.closePath();
+          if (flat) {
+            const dy = r * .8660254037844386;
+            ctx!.moveTo(x + r, y);
+            ctx!.lineTo(x + r * .5, y + dy); ctx!.lineTo(x - r * .5, y + dy);
+            ctx!.lineTo(x - r, y); ctx!.lineTo(x - r * .5, y - dy);
+            ctx!.lineTo(x + r * .5, y - dy);
+          } else {
+            const dx = r * .8660254037844386;
+            ctx!.moveTo(x + dx, y + r * .5);
+            ctx!.lineTo(x, y + r); ctx!.lineTo(x - dx, y + r * .5);
+            ctx!.lineTo(x - dx, y - r * .5); ctx!.lineTo(x, y - r);
+            ctx!.lineTo(x + dx, y - r * .5);
+          }
+          ctx!.closePath();
         }
         ctx!.globalAlpha = alpha / 255;
         ctx!.fill();
@@ -161,7 +171,7 @@ export default function HeroMatrix({ theme, shape, className }: {
       const density = Math.max(1, Math.sqrt(width * height / 1450000));
       const sx = (compact ? 17 : 19) * density;
       const sy = sx * (hex ? .87 : 1);
-      radius = (hex ? 2.35 : 1.65) * density;
+      radius = (hex ? 2.65 : 1.95) * density;
       colStep = sx; rowStep = sy;
       rows = []; previous = null;
       const capacity = (Math.floor(width / sx) + 1) * Math.ceil(height / sy);
@@ -232,5 +242,5 @@ export default function HeroMatrix({ theme, shape, className }: {
       document.removeEventListener("visibilitychange", reset);
     };
   }, [shape, theme]);
-  return <canvas ref={ref} className={className} aria-hidden="true" data-hero-matrix />;
+  return <canvas ref={ref} className={className} aria-hidden="true" data-hero-matrix data-hero-pattern={shape} />;
 }

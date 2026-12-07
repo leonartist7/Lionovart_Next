@@ -5,7 +5,6 @@
   --thermal-field: radial-gradient(ellipse 66% 80% at 50% -8%, transparent 76%, #756c7126 82%, #c6bbaa38 85%, #f6e8d659 86%, #635b6126 87%, transparent 94%);
 }
 
-main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
 [data-story-static=true] [data-shaping-message] {
   background-image: var(--thermal-field);
   background-repeat: repeat-y;
@@ -65,11 +64,36 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
 [data-thermal-backdrop="hero"] {
   mask-image: linear-gradient(180deg, transparent 42%, #0005 61%, #000 81%, #000 95%, transparent);
 }
-[data-thermal-backdrop]:is([data-thermal-backdrop="hero"], [data-thermal-backdrop="world"])::before {
+[data-thermal-backdrop]:is([data-thermal-backdrop="hero"], [data-thermal-backdrop="world"],
+  [data-thermal-backdrop="about"], [data-thermal-backdrop="closing"])::before {
   background: var(--hero-thermal-tide);
 }
 [data-thermal-backdrop]:is([data-thermal-backdrop="hero"], [data-thermal-backdrop="world"])::after {
   background: var(--hero-thermal-glint);
+}
+
+/* Turn the hero's reflection upward for the About entrance and keep it
+   contained to the space above the copy. */
+[data-thermal-backdrop="about"] {
+  inset: 0 0 auto;
+  height: clamp(5rem, 15svh, 8rem);
+  mask-image: linear-gradient(180deg, #000 14%, #000 54%, transparent 98%);
+}
+[data-thermal-backdrop="about"]::before {
+  inset: 4% -5% -18%;
+  scale: 1 -1;
+}
+[data-thermal-backdrop="closing"] {
+  inset: auto 0 0;
+  height: min(32%, 17rem);
+  mask-image: linear-gradient(180deg, transparent, #000 51%, #000 92%, transparent);
+}
+[data-thermal-backdrop="closing"]::before {
+  inset: -10% -5% 0;
+}
+:is([data-thermal-backdrop="about"], [data-thermal-backdrop="closing"])::after {
+  content: none;
+  background: none;
 }
 
 @keyframes thermal-tide {
@@ -82,7 +106,7 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-thermal-backdrop]::before { animation: thermal-tide 8s ease-in-out infinite alternate both paused; }
-  [data-thermal-backdrop]::after { animation: thermal-glint 6s ease-in-out -2.5s infinite alternate both paused; }
+  [data-thermal-backdrop]:not([data-thermal-backdrop="about"], [data-thermal-backdrop="closing"])::after { animation: thermal-glint 6s ease-in-out -2.5s infinite alternate both paused; }
   [data-thermal-backdrop][data-running="true"]::before,
   [data-thermal-backdrop][data-running="true"]::after { animation-play-state: running; }
   [inert] [data-thermal-backdrop]::before, [inert] [data-thermal-backdrop]::after,

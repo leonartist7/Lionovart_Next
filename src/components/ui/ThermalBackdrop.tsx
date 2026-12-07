@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /** Motion lives on painted background layers. Copy and controls have their own plane. */
-export default function ThermalBackdrop({ scene = "section" }: { scene?: "hero" | "world" | "section" }) {
+export default function ThermalBackdrop({ scene = "section" }: { scene?: "hero" | "world" | "section" | "about" | "closing" }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = ref.current;

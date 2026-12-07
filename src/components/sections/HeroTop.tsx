@@ -1,8 +1,10 @@
 "use client";
 import ThermalBackdrop from "@/components/ui/ThermalBackdrop";
+import { usePreviewShape } from "@/components/ui/ShapePreview";
+import { selectPreviewShape } from "@/lib/shape-preview";
 import { useEffect, useRef, useState } from "react";
 import HeroCanvasRipple from "./HeroCanvasRipple";
-import HeroMatrix, { type MatrixShape, type MatrixTheme } from "./HeroMatrix";
+import HeroMatrix, { type MatrixTheme } from "./HeroMatrix";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 import styles from "./HeroTop.module.css";
 import HeroSitePeek from "@/components/ui/HeroSitePeek";
@@ -13,7 +15,8 @@ import HeroRoar3D from "./hero-background/HeroRoar3D";
 
 export default function HeroTop() {
   const [theme, setTheme] = useState<MatrixTheme>("red");
-  const [shape, setShape] = useState<MatrixShape>("dots");
+  const logoShape = usePreviewShape();
+  const shape = logoShape === "original" ? "dots" : logoShape;
   const [finish, setFinish] = useState("cobalt");
   const tr = usePublicCopy();
   const journey = useLionJourney();
@@ -54,7 +57,8 @@ export default function HeroTop() {
           <summary>{tr("Scene settings")}</summary>
           <div className={styles.options}>
             <label>{tr("Pattern")}
-              <select value={shape} onChange={e => setShape(e.target.value as MatrixShape)}>
+              <select value={shape === "dots" ? "dots" : "hexagon"}
+                onChange={e => selectPreviewShape(e.target.value === "dots" ? "original" : "hexagon")}>
                 <option value="dots">{tr("Dots")}</option><option value="hexagon">{tr("Hexagons")}</option>
               </select>
             </label>

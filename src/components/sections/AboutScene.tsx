@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import ThermalBackdrop from '@/components/ui/ThermalBackdrop';
 import { polygonClip, previewShape, PREVIEW_SHAPES, SHAPE_PREVIEW_EVENT } from '@/lib/shape-preview';
 import CompactIntroduction from './CompactIntroduction';
 import styles from './ScreeningRoom.module.css';
@@ -62,6 +63,7 @@ export default function AboutScene() {
   return <section ref={section} id="about" className={styles.aboutRunway} data-about-runway
     data-nova-section="about" data-nav-surface="light" data-scroll-title-skip>
     <div className={styles.aboutStage} data-about-stage>
+      <ThermalBackdrop scene="about" />
       <CompactIntroduction embedded />
     </div>
   </section>;
