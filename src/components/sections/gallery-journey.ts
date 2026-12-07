@@ -92,4 +92,10 @@ export function galleryNavigationEase(velocity: number, distance: number, durati
   };
 }
 
-
+/** Visible between two resting exhibits, in either scroll direction. */
+export function galleryProjectReveal(travel: number, projectCount: number) {
+  const from = Math.floor(travel - .71);
+  if (from < 0 || from >= projectCount - 1) return null;
+  const progress = smooth((travel - from - .71) / .50);
+  return progress > 0 && progress < 1 ? { from, to: from + 1, progress } : null;
+}
