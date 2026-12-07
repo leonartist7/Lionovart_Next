@@ -25,11 +25,11 @@ function release(pass: Pass, canvas: HTMLCanvasElement) {
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
 }
 
-function mediaAt(frame: Element | null): HTMLImageElement | HTMLVideoElement | null {
+function mediaAt(frame: Element | null, posterOnly = false): HTMLImageElement | HTMLVideoElement | null {
   const layers = frame?.querySelectorAll('[data-media-layer]');
   const layer = layers?.[layers.length-1];
   const video = layer?.querySelector('video');
-  if (video?.dataset.playing === 'true' && video.readyState >= 2 && video.videoWidth) return video;
+  if (!posterOnly && video?.dataset.playing === 'true' && video.readyState >= 2 && video.videoWidth) return video;
   const image = layer?.querySelector('img');
   return image?.complete && image.naturalWidth ? image : null;
 }
@@ -101,6 +101,7 @@ export function createSceneReveal(root: HTMLElement) {
   const clear=()=>{
     generation++;cancelAnimationFrame(frame);frame=0;clearTimeout(timeout);timeout=0;stopVideo();
     layer?.remove();delete root.dataset.actyArtwork;
+    root.style.removeProperty('--acty-project-coverage');
     if(pass && gpu)release(pass,gpu);
     pass=null;gpu=null;still=null;layer=null;prepareA=null;prepareB=null;held=false;kind=null;pair=null;
   };
@@ -121,6 +122,7 @@ export function createSceneReveal(root: HTMLElement) {
     const hide = () => {
       layer!.hidden = true;
       delete root.dataset.actyArtwork;
+      root.style.removeProperty('--acty-project-coverage');
       clearTimeout(timeout);
       timeout = 0;
       stopVideo();
@@ -146,18 +148,19 @@ export function createSceneReveal(root: HTMLElement) {
         const incoming = findProject(kind === 'project' && pair ? pair.to : 0);
         if (!outgoing || !incoming) { hide(); return; }
         box = rectMix(outgoing.getBoundingClientRect(), incoming.getBoundingClientRect(), p);
-        from = mediaAt(outgoing);
-        to = mediaAt(incoming);
+        from = mediaAt(outgoing, kind === 'project');
+        to = mediaAt(incoming, kind === 'project');
       }
       if (!from || box.width < 2 || box.height < 2 || box.bottom < 0 ||
           box.top > innerHeight || origin.bottom <= 0 || origin.top >= innerHeight) { hide(); return; }
       const ratio = Math.min(devicePixelRatio || 1, fullStage ? 1 : 1.5, (fullStage ? 1280 : 1440) / Math.max(box.width, box.height));
       const w = Math.max(1, Math.round(box.width * ratio));
       const h = Math.max(1, Math.round(box.height * ratio));
+      const opacity = kind === 'gallery' ? 1 : Math.min(1, p * 9, (1 - p) * 8);
       Object.assign(layer.style, {
         left: (box.x - origin.x) + 'px', top: (box.y - origin.y) + 'px',
         width: box.width + 'px', height: box.height + 'px',
-        opacity: kind === 'gallery' ? '1' : String(Math.min(1, p * 9, (1 - p) * 8)),
+        opacity: String(opacity),
       });
       const first = fullStage ? from : prepareA(from, w, h);
       if (!to || !pass) {
@@ -182,6 +185,7 @@ export function createSceneReveal(root: HTMLElement) {
       root.dataset.actyArtwork = kind;
       gpu.hidden=false;still.hidden=true;
       if (pair) {
+        root.style.setProperty('--acty-project-coverage', String(opacity));
         layer.dataset.fromProject = String(pair.from);
         layer.dataset.toProject = String(pair.to);
       }

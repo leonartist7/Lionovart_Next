@@ -46,3 +46,14 @@
 .layers :global([data-scene-opening][data-card-handoff-active=true]) { z-index:4; pointer-events:none !important; }
 .layers :global([data-scene-opening][data-card-handoff-active=true] [data-opening-transition]) { pointer-events:none !important; }
 
+/* The live gallery hands the artwork to the compositor for the middle of
+   the refraction. Its native media fades back in at each endpoint. */
+.layers[data-acty-artwork=project] :global([data-gallery-artwork]) {
+  opacity: calc(1 - var(--acty-project-coverage, 0));
+}
+.layers :global([data-acty-reveal=project]) {
+  mask-image:
+    linear-gradient(90deg, transparent, black 5%, black 95%, transparent),
+    linear-gradient(180deg, transparent, black 5%, black 90%, transparent);
+  mask-composite: intersect;
+}
