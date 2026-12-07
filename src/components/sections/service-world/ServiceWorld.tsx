@@ -12,9 +12,8 @@ import styles from './ServiceWorld.module.css';
 import foundation from './StoryFoundation.module.css';
 import { serviceExhibits } from '../service-triptych';
 import { ServiceDialOption } from '../ServiceDialMotion';
-import glass from '../ServiceGlassStage.module.css';
 import AtelierLight from './AtelierLight';
-import PinnedScene, { usePinnedScene } from './PinnedScene';
+import PinnedScene from './PinnedScene';
 import ServicePortal from './ServicePortal';
 
 type Selection = { service: string; variant: number; enabled: boolean; paused: boolean };
@@ -163,7 +162,6 @@ export function WorldStageControls({ service, variant, onVariant, labels, enable
   enabled: boolean; onEnabled: () => void; paused: boolean; onPaused: () => void;
 }) {
   const { locale } = useLanguage(); const fr = locale === 'fr';
-  const scene = usePinnedScene();
   return <div className={styles.controls} data-exhibit-controls={mediaFirst} data-paused={paused} onPointerDown={e => e.stopPropagation()} onKeyDown={e => {
     e.stopPropagation();
     if (!mediaFirst || !(e.target instanceof HTMLButtonElement) || !e.target.hasAttribute('data-dial-option')) return;
@@ -175,9 +173,6 @@ export function WorldStageControls({ service, variant, onVariant, labels, enable
   }}>
     {!mediaFirst && <p className={styles.hint} data-service-expertise>{fr ? 'Explorez cette expertise' : 'Explore this expertise'}</p>}
     <div className={styles.tags} data-triptych-tags={mediaFirst} role="group" aria-label={fr ? 'Exemples de services' : 'Service examples'}>
-      {mediaFirst && <div className={glass.podium} data-service-podium={scene?.target ? undefined : ''} data-service-podium-anchor aria-hidden="true" style={scene?.target ? { visibility: 'hidden' } : undefined}>
-        <div className={glass.rim} />
-      </div>}
       {labels.map((label, index) => mediaFirst
         ? <ServiceDialOption key={index} index={index} label={label} selected={variant === index} onSelect={() => onVariant(index)} />
         : <button type="button" key={label} aria-pressed={variant === index} onClick={() => onVariant(index)}>{label}</button>)}

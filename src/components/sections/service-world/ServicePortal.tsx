@@ -4,20 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { polygonIris, previewShape, PREVIEW_SHAPES, SHAPE_PREVIEW_EVENT } from '@/lib/shape-preview';
 import { ScenePortal, usePinnedScene } from './PinnedScene';
-import { cardHandoff } from '../card-handoff';
 import { galleryLayout, galleryRingDiameter } from '../gallery-layout';
 import { doorwayZoom, serviceGalleryHandoff } from '../service-gallery-handoff';
 import styles from './ServicePortal.module.css';
 
 const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 
-/** One opaque service disc lifts, turns to the viewer and passes around its iris. */
+/** The gallery entrance appears as Services gives way to Selected Work. */
 export default function ServicePortal() {
   const scene = usePinnedScene();
   const { locale } = useLanguage();
   const [origin, setOrigin] = useState<'center' | 'above' | 'below'>('below');
   const switchOrigin = () => setOrigin(value => value === 'center' ? 'above' : value === 'above' ? 'below' : 'center');
-  const pedestal = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null);
+  const ring = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLButtonElement>(null), fill = useRef<HTMLSpanElement>(null);
   const invitation = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -25,62 +24,49 @@ export default function ServicePortal() {
     if (!target || !node) return;
     const world = target.closest('[data-service-world]');
     const gallery = world?.querySelector<HTMLElement>('[data-gallery-runway]');
-    const anchor = world?.querySelector<HTMLElement>('[data-service-podium-anchor]');
-    const exit = world?.querySelector<HTMLElement>('[data-card-exit]');
-    if (!gallery || !anchor) return;
+    if (!gallery) return;
     let frame = 0, disposed = false, dirty = true, reads = 0;
-    let geometry = { h:innerHeight, w:innerWidth, diameter:1, top:0, exitTop:0, exitHeight:1,
-      anchorX:0, anchorY:0, anchorWidth:1, angle:0, rem:16 };
+    let geometry = { h: innerHeight, w: innerWidth, diameter: 1, top: 0, rem: 16 };
     const sync = () => {
       frame = 0;
       if (document.hidden) return;
       if (dirty) {
         const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
         const h = innerHeight, w = document.documentElement.clientWidth;
-        const g = gallery.getBoundingClientRect(), a = anchor.getBoundingClientRect(), e = exit?.getBoundingClientRect();
+        const g = gallery.getBoundingClientRect();
         const diameter = galleryRingDiameter(galleryLayout(innerWidth,h,w,rem));
-        geometry = { h,w,diameter,rem,top:scrollY+g.top,exitTop:scrollY+(e?.top ?? 0),exitHeight:e?.height ?? 1,
-          anchorX:a.x+a.width/2,anchorY:a.y+a.height/2,anchorWidth:a.width,
-          angle:Math.acos(Math.min(1,a.height/Math.max(1,a.width)))*180/Math.PI };
+        geometry = { h, w, diameter, rem, top: scrollY + g.top };
         node.style.width = `${diameter}px`;
-        if (pedestal.current) pedestal.current.style.width = `${diameter}px`;
         node.dataset.geometryReads = String(++reads);
         dirty = false;
       }
-      const {h,w,diameter,top,exitTop,exitHeight,anchorX,anchorY,anchorWidth,angle,rem} = geometry;
+      const { h, w, diameter, top, rem } = geometry;
       const handoff = serviceGalleryHandoff(top-scrollY,h);
-      const opening = exit ? cardHandoff(exitTop-scrollY,exitHeight,h).serviceCopy : 1;
       const centered = origin === 'center', fromBelow = origin === 'below';
-      const visible = opening > .001 && handoff.progress < .999;
+      const visible = handoff.progress > .23 && handoff.progress < .999;
+      node.dataset.portalProgress = handoff.progress.toFixed(3);
       node.style.visibility = visible ? 'visible' : 'hidden';
       if (face.current) {
-        const interactive = visible && opening > .95 && handoff.progress < .60;
+        const interactive = visible && handoff.progress >= .34 && handoff.progress < .60;
         face.current.disabled = !interactive;
         face.current.style.pointerEvents = interactive ? 'auto' : 'none';
       }
-      if (!visible) { if(pedestal.current)pedestal.current.style.visibility='hidden'; return; }
+      if (!visible) {
+        invitation.current?.setAttribute('aria-hidden', 'true');
+        return;
+      }
       const lift = handoff.podiumLift, pass = handoff.portalPass;
       const door = Math.min(w*.84,h*.70);
-      const x = mix(anchorX,w/2,lift);
-      const y = mix(fromBelow ? anchorY : Math.max(3.75*rem,h*.08),h*.48,lift);
-      const size = mix(mix(anchorWidth,door,lift),diameter,pass);
+      const y = mix(fromBelow ? h * 1.08 : Math.max(3.75 * rem, h * .08), h * .48, lift);
+      const size = mix(door, diameter, pass);
       const zoom = doorwayZoom(handoff.progress);
       // Both entrance paths advance in positive depth as the aperture opens.
       node.style.transform = centered
         ? `translate3d(${w/2}px,${h*.48}px,${zoom.z}px) translate(-50%,-50%) scale(${zoom.size})`
-        : `translate3d(${x}px,${y}px,${850*pass}px) translate(-50%,-50%) scale(${size/diameter})`;
-      node.style.opacity = '1';
-      node.dataset.portalProgress = handoff.progress.toFixed(3);
-      if (face.current) face.current.style.transform = `rotateX(${centered ? 0 : (fromBelow ? 1 : -1)*angle*(1-handoff.podiumFace)}deg)`;
-      if (pedestal.current) {
-        const shown = centered && zoom.pedestal > .001;
-        pedestal.current.style.visibility = shown ? 'visible' : 'hidden';
-        if(shown) {
-          pedestal.current.style.transform = `translate3d(${anchorX}px,${anchorY}px,0) translate(-50%,-50%) scale(${anchorWidth/diameter})`;
-          const podiumFace=pedestal.current.firstElementChild as HTMLElement|null;
-          if(podiumFace)podiumFace.style.transform=`rotateX(${angle}deg)`;
-        }
-      }
+        : `translate3d(${w/2}px,${y}px,${850*pass}px) translate(-50%,-50%) scale(${size/diameter})`;
+      const entry = Math.min(1, (handoff.progress - .23) / .12);
+      node.style.opacity = String(entry * entry * (3 - 2 * entry));
+      if (face.current) face.current.style.transform = `rotateX(${centered ? 0 : (fromBelow ? 1 : -1)*78*(1-handoff.podiumFace)}deg)`;
       if (fill.current) {
         const hole = handoff.portalOpen*72;
         const shape = previewShape(document.documentElement.dataset.shapePreview ?? null);
@@ -100,7 +86,7 @@ export default function ServicePortal() {
     const schedule = () => { if (!disposed && !frame) frame=requestAnimationFrame(sync); };
     const refresh = () => { dirty=true; schedule(); };
     const resize = new ResizeObserver(refresh);
-    resize.observe(target); resize.observe(gallery); resize.observe(anchor); if(world)resize.observe(world);
+    resize.observe(target); resize.observe(gallery); if(world)resize.observe(world);
     const mutations = new MutationObserver(refresh);
     if (world) mutations.observe(world,{childList:true,subtree:true});
     window.addEventListener('scroll',schedule,{passive:true});
@@ -120,7 +106,6 @@ export default function ServicePortal() {
   },[scene?.target,origin,locale]);
   if (!scene?.target) return null;
   return <ScenePortal><div className={styles.space} data-service-portal data-scroll-title-skip>
-    <div ref={pedestal} className={styles.carrier} data-service-pedestal aria-hidden="true"><span className={styles.ring} data-shape-portal-face><span className={styles.fill} data-shape-portal-fill /></span></div>
     <div ref={ring} className={styles.carrier} data-service-podium data-disc-origin={origin}>
       <button ref={face} type="button" className={styles.ring} data-shape-portal-face onClick={switchOrigin}
         aria-label={locale==='fr'?'Changer l’entrée du portail':'Change the portal entrance'}>
