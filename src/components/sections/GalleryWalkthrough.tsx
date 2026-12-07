@@ -118,6 +118,11 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
   const [projectIndex, setProjectIndex] = useState(0), [ending, setEnding] = useState(false), [walking, setWalking] = useState(true);
   const projectCount = Math.max(1, projects.length);
   const pinned = !!scene?.target;
+  useEffect(() => {
+    if (!pinned || !active) return;
+    const adjacent = [projects[projectIndex - 1], projects[projectIndex + 1]].filter(Boolean);
+    void prepareScreeningPosters(adjacent).catch(() => undefined);
+  }, [pinned, active, projectIndex, projects]);
   const sharedPortal = !!scene?.target?.closest('[data-world-mode="media"]');
   const titleOpacity = useTransform(() => doorwayTitleOpacity(arrivalProgress.get()));
   const coreOpacity = useTransform(progress,p=>galleryEnding(p,projectCount).core);

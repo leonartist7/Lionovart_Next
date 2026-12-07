@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { galleryProgress, galleryTravel, GALLERY_DEPTH_STEP } from '../gallery-journey';
 import { galleryLayout } from '../gallery-layout';
 import { cardHandoff } from '../card-handoff';
 import { chapterOpacity } from '../chapter-dissolve';
@@ -50,7 +51,8 @@ export default function PinnedScene({ children, environment }: { children: React
     const reveal = createSceneReveal(target);
     let dirty = true, reads = 0;
     let exitBounds: { top: number; height: number } | null = null;
-    let galleryTop: number | null = null;
+    let galleryBounds: { top: number; height: number } | null = null;
+    let galleryStage: HTMLElement | null = null;
     let media: HTMLElement | null = null;
     let gatherOffset = 0;
     const bounds = new Map<Chapter, { top: number; bottom: number }>();
@@ -63,7 +65,8 @@ export default function PinnedScene({ children, environment }: { children: React
       const exit = root?.querySelector<HTMLElement>('[data-card-exit]')?.getBoundingClientRect();
       exitBounds = exit ? { top: y + exit.top, height: exit.height } : null;
       const gallery = root?.querySelector<HTMLElement>('[data-gallery-runway]')?.getBoundingClientRect();
-      galleryTop = gallery ? y + gallery.top : null;
+      galleryBounds = gallery ? { top: y + gallery.top, height: gallery.height } : null;
+      galleryStage = target.querySelector('[data-gallery-stage]');
       bounds.clear();
       for (const chapter of chapters.current) {
         const box = chapter.anchor.getBoundingClientRect();
@@ -85,7 +88,7 @@ export default function PinnedScene({ children, environment }: { children: React
       let current = 'opening';
       const y = scrollY;
       const opening = exitBounds ? cardHandoff(exitBounds.top - y, exitBounds.height, innerHeight) : null;
-      const handoff = galleryTop !== null ? serviceGalleryHandoff(galleryTop - y, innerHeight) : null;
+      const handoff = galleryBounds ? serviceGalleryHandoff(galleryBounds.top - y, innerHeight) : null;
       for (const registered of chapters.current) {
         const { surface, onActive } = registered;
         const cached = bounds.get(registered);
@@ -131,7 +134,11 @@ export default function PinnedScene({ children, environment }: { children: React
           activeStates.set(surface, playing); onActive(playing);
         }
       }
-      reveal.update(opening?.progress ?? 0, handoff?.progress ?? 0);
+      const count = Number(galleryStage?.dataset.galleryRows) || 0;
+      const travel = galleryBounds && count > 1
+        ? galleryTravel(galleryProgress(galleryBounds.top - y, galleryBounds.height, innerHeight), count) / GALLERY_DEPTH_STEP
+        : 0;
+      reveal.update(opening?.progress ?? 0, handoff?.progress ?? 0, travel, count);
       if (targetRef.current) targetRef.current.dataset.activeChapter = current;
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };

@@ -33,7 +33,7 @@ export function galleryCardPose(progress: number, index: number, count: number) 
   const {approach,z,forward} = galleryDepthPose(advance);
   const dissolve = smooth((advance-.74)/.38);
   const opacity = approach*(1-smooth((advance-.99)/.20));
-  return {advance,z,forward,dissolve,opacity,visible:opacity>.001,
+  return {advance,z:z - 450 * forward,forward,dissolve,opacity,visible:opacity>.001,
     caption:approach*(1-smooth((advance-.34)/.18))};
 }
 

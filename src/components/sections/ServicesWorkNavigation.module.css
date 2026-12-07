@@ -19,16 +19,17 @@
   border-radius: 2rem;
   overflow: clip;
   pointer-events: auto;
-  background: linear-gradient(160deg, #262220f5, #101011fa 62%);
-  border: 1px solid #c9a97750;
-  box-shadow: 0 .45rem 1.5rem #20150d25, inset 0 1px #fff3;
+  background: linear-gradient(163deg, #fffcf6ac, #ebe4d44d 51%, #fff8f0b8);
+  border: 1px solid #fffaf0d9;
+  backdrop-filter: blur(13px) saturate(1.35);
+  box-shadow: 0 .4rem 1.35rem #7b654a22, inset 0 1px 3px #fffef7, inset 0 -2px 3px #b89f7829;
 }
 .pill::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(162deg, #fffdfaee, #e8e1d6f2);
+  background: linear-gradient(163deg, #fffdf78c, #e9e1d138);
   opacity: var(--service-width, 1);
 }
 .serviceControls, .workLayer { position: absolute; inset: .28rem; }
@@ -66,8 +67,8 @@
   left: 50%;
   translate: -50% -50%;
   border-radius: 50%;
-  background: #e2ba7d;
-  box-shadow: 0 0 .5rem #edc283aa;
+  background: #b68646;
+  box-shadow: 0 0 .5rem #dfb86c9c, 0 0 0 1px #fff8;
 }
 
 .frame[data-static="true"] { position: relative; inset: auto; transform: none; margin: 2rem auto; }
