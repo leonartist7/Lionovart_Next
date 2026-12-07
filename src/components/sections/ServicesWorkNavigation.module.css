@@ -19,18 +19,10 @@
   border-radius: 2rem;
   overflow: clip;
   pointer-events: auto;
-  background: linear-gradient(163deg, #fffcf6ac, #ebe4d44d 51%, #fff8f0b8);
-  border: 1px solid #fffaf0d9;
-  backdrop-filter: blur(13px) saturate(1.35);
-  box-shadow: 0 .4rem 1.35rem #7b654a22, inset 0 1px 3px #fffef7, inset 0 -2px 3px #b89f7829;
-}
-.pill::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(163deg, #fffdf78c, #e9e1d138);
-  opacity: var(--service-width, 1);
+  background: linear-gradient(168deg, #fffdf649 0%, #fff9ec13 46%, #fffdf343 100%);
+  border: 1px solid #fffdf0bf;
+  backdrop-filter: blur(8px) saturate(1.24);
+  box-shadow: 0 .35rem 1.4rem #7157381c, inset 0 1px 1px #fffef7bf, inset 0 -1px 2px #c39b632a;
 }
 .serviceControls, .workLayer { position: absolute; inset: .28rem; }
 .serviceControls { display: flex; align-items: stretch; gap: .125rem; }
@@ -50,13 +42,13 @@
   transition: color 160ms ease, background-color 160ms ease;
 }
 .serviceButton[aria-pressed="true"] {
-  background: #fffaf0;
+  background: #fffaf074;
   color: #291a12;
   box-shadow: inset 0 0 0 1px #af8c5c58, 0 1px .2rem #3b27141c;
 }
 .serviceButton:focus-visible { outline: 2px solid #8e2d27; outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
-  .serviceButton:hover { background: #fff9ee; color: #291a12; }
+  .serviceButton:hover { background: #fff9ee80; color: #291a12; }
 }
 .mark {
   pointer-events: none;
@@ -80,4 +72,3 @@
 }
 @media (width < 640px) { .serviceButton { font-size: .65625rem; } }
 @media (prefers-reduced-motion: reduce) { .serviceButton { transition: none; } }
-.frame[data-static="true"] .pill::before { opacity: 1; }

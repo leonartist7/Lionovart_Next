@@ -1,9 +1,11 @@
 :root {
+  --dock-glow: radial-gradient(ellipse 54% 92% at 50% 93%,
+    #efd8a7b3, #ddb78165 37%, #c7ad9b32 66%, transparent 100%);
   --thermal-field: radial-gradient(ellipse 66% 80% at 50% -8%, transparent 76%, #756c7126 82%, #c6bbaa38 85%, #f6e8d659 86%, #635b6126 87%, transparent 94%);
 }
 
 main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
-[data-story-static=true] :is([data-shaping-message], #services) {
+[data-story-static=true] [data-shaping-message] {
   background-image: var(--thermal-field);
   background-repeat: repeat-y;
   background-size: 100% 100svh;
@@ -40,7 +42,34 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
 [data-thermal-backdrop]::after {
   background: radial-gradient(ellipse 28% 7% at 50% 64%, #d2b79852, #9d969e26 32%, transparent 94%);
 }
-[data-thermal-backdrop="world"], [data-thermal-backdrop="section"] { opacity: .63; }
+[data-thermal-backdrop="section"] { opacity: .63; }
+
+/* Bring up diffuse light from beneath the dock. The fade keeps that motion
+   below the service name on both portrait and landscape layouts. */
+[data-thermal-backdrop="world"] {
+  inset: auto 0 0;
+  height: min(25svh, 14rem);
+  opacity: .9;
+  mask-image: linear-gradient(180deg, transparent, #0005 32%, black 70%);
+}
+[data-thermal-backdrop="world"]::before,
+[data-thermal-backdrop="world"]::after {
+  inset: -10% -12% -18%;
+  transform-origin: 50% 100%;
+}
+[data-thermal-backdrop="world"]::before {
+  background: var(--dock-glow);
+}
+[data-thermal-backdrop="world"]::after {
+  background: radial-gradient(ellipse 38% 38% at 53% 74%,
+    #fff9e3aa, #fff4d253 42%, transparent 100%);
+}
+[data-story-static="true"] #services {
+  background-image: var(--dock-glow);
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% min(25svh, 14rem);
+}
 /* Hero lighting starts below the reading area. Other chapters can use their
    own composition without picking up the hero's lower placement. */
 [data-thermal-backdrop="hero"] {
@@ -54,6 +83,10 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
   background: radial-gradient(ellipse 40% 10% at 50% 83%, #c77b5945, #9d969e21 35%, transparent 92%);
 }
 
+@keyframes dock-glow-drift {
+  from { transform: translateX(-6%) scaleX(.94); }
+  to { transform: translateX(6%) scaleX(1.06); }
+}
 @keyframes thermal-tide {
   from { transform: translateY(-2.2%) scaleX(.9); }
   to { transform: translateY(3%) scaleX(1.1); }
@@ -65,6 +98,8 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
 @media (prefers-reduced-motion: no-preference) {
   [data-thermal-backdrop]::before { animation: thermal-tide 8s ease-in-out infinite alternate both paused; }
   [data-thermal-backdrop]::after { animation: thermal-glint 6s ease-in-out -2.5s infinite alternate both paused; }
+  [data-thermal-backdrop="world"]::before { animation: dock-glow-drift 10s ease-in-out infinite alternate both paused; }
+  [data-thermal-backdrop="world"]::after { animation: dock-glow-drift 13s ease-in-out -5s infinite alternate-reverse both paused; }
   [data-thermal-backdrop][data-running="true"]::before,
   [data-thermal-backdrop][data-running="true"]::after { animation-play-state: running; }
   [inert] [data-thermal-backdrop]::before, [inert] [data-thermal-backdrop]::after,

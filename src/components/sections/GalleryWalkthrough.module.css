@@ -133,14 +133,14 @@
 .navigation[data-island-contained="true"] button {
   color: #594127;
   border-color: #fff9;
-  background: linear-gradient(153deg, #fffdf5ba, #e6d9c741);
+  background: linear-gradient(153deg, #fffdf568, #fff9ed1f);
   box-shadow: inset 0 1px #fff9;
   flex: 0 0 44px;
 }
 .navigation[data-island-contained="true"] button:focus-visible { outline: 2px solid #866341; outline-offset: 1px; }
 .navigation[data-island-contained="true"] i { color: #6f5c46; }
 @media (hover: hover) and (pointer: fine) {
-  .navigation[data-island-contained="true"] button:not(:disabled):hover { background: #fff9ef; border-color: #e4d7bf; }
+  .navigation[data-island-contained="true"] button:not(:disabled):hover { background: #fff9ef80; border-color: #fff8; }
 }
 @media (width <= 1024px) {
   .navigation[data-island-contained="true"] .horizontalArrow { display: none; }
