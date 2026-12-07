@@ -23,7 +23,7 @@ export function loadBank() {
   return sourcePromise;
 }
 
-export function assembleStages(bank, {webgl1 = false, mobile = false} = {}) {
+export function assembleStages(bank, {webgl1 = false, mobile = false, steadyFraming = false} = {}) {
   const parts = bank.split('{@}');
   const modules = new Map();
   for (let i = 1; i < parts.length; i += 2) modules.set(parts[i], parts[i + 1]);
@@ -35,7 +35,14 @@ export function assembleStages(bank, {webgl1 = false, mobile = false} = {}) {
       .replace(/#require\(([^)]+)\)/g, (_, dep) => expand(dep));
   }
   const [declarations, bodies] = expand('FXScrollTransition.glsl').split('#!SHADER: Vertex');
-  const [vertexBody, fragmentBody] = bodies.split('#!SHADER: Fragment');
+  const [vertexBody, originalFragment] = bodies.split('#!SHADER: Fragment');
+  // The gallery uses the original glass-cell displacement with a locked
+  // camera. Keep the two global lens moves in the unmodified default build.
+  const fragmentBody = steadyFraming
+    ? originalFragment
+        .replace(' + cubicIn(clamp(uTransition, 0.0, 1.0)) * 1.0', '')
+        .replace(' + cubicOut(1.0-clamp(uTransition, 0.0, 1.0)) * 0.05', '')
+    : originalFragment;
   const shared = declarations.replace(/^#!.*$/gm, '');
   const precision = 'precision highp float;\nprecision highp int;\n';
   if (webgl1) {

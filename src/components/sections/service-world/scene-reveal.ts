@@ -15,9 +15,6 @@ const entry = '/studio/hex/renderer.js';
 const paper = '#f7f4ef';
 const clamp = (p: number) => Math.max(0, Math.min(1, p));
 const ease = (p: number) => p*p*(3-2*p);
-const rectMix = (a: DOMRect, b: DOMRect, p: number) => new DOMRect(
-  a.x+(b.x-a.x)*p, a.y+(b.y-a.y)*p, a.width+(b.width-a.width)*p, a.height+(b.height-a.height)*p
-);
 
 function release(pass: Pass, canvas: HTMLCanvasElement) {
   pass.dispose();
@@ -148,7 +145,7 @@ export function createSceneReveal(root: HTMLElement) {
           : root.querySelector<HTMLElement>('[data-persistent-card][data-position=center] [data-screening-media]');
         const incoming = findProject(kind === 'project' && pair ? pair.to : 0);
         if (!outgoing || !incoming) { hide(); return; }
-        box = rectMix(outgoing.getBoundingClientRect(), incoming.getBoundingClientRect(), p);
+        box = incoming.getBoundingClientRect();
         from = mediaAt(outgoing, kind === 'project');
         to = mediaAt(incoming, kind === 'project');
       }
@@ -157,7 +154,7 @@ export function createSceneReveal(root: HTMLElement) {
       const ratio = Math.min(devicePixelRatio || 1, fullStage ? 1 : 1.5, (fullStage ? 1280 : 1440) / Math.max(box.width, box.height));
       const w = Math.max(1, Math.round(box.width * ratio));
       const h = Math.max(1, Math.round(box.height * ratio));
-      const opacity = kind === 'gallery' ? 1 : Math.min(1, p * 9, (1 - p) * 8);
+      const opacity = Math.min(1, p * 9, (1 - p) * 8);
       Object.assign(layer.style, {
         left: (box.x - origin.x) + 'px', top: (box.y - origin.y) + 'px',
         width: box.width + 'px', height: box.height + 'px',
@@ -209,9 +206,9 @@ export function createSceneReveal(root: HTMLElement) {
     for(const child of [still,gpu])child.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     gpu.hidden=true;host.append(still,gpu);root.append(host);
     void (async()=>{
-      const mod=await import(/* webpackIgnore: true */ entry) as {createHexRenderer(c: HTMLCanvasElement,o: {fit:'stretch';onError:()=>void}):Promise<Pass>};
+      const mod=await import(/* webpackIgnore: true */ entry) as {createHexRenderer(c: HTMLCanvasElement,o: {fit:'stretch';steadyFraming:boolean;onError:()=>void}):Promise<Pass>};
       if(token!==generation)return;
-      const renderer=await mod.createHexRenderer(canvas,{fit:'stretch',onError:()=>{if(token===generation)fail();}});
+      const renderer=await mod.createHexRenderer(canvas,{fit:'stretch',steadyFraming:next !== 'cards',onError:()=>{if(token===generation)fail();}});
       if(token!==generation){release(renderer,canvas);return;}
       pass=renderer;schedule();
     })().catch(()=>{if(token===generation)fail();});

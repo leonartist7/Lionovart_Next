@@ -5,9 +5,9 @@ import { useEffect, useRef } from "react";
 export type MatrixTheme = "red" | "hybrid" | "blue";
 export type MatrixShape = "dots" | "hexagon";
 const palettes = {
-  red: [[255, 225, 230], [238, 42, 72], [255, 250, 251]],
-  hybrid: [[255, 228, 220], [242, 82, 52], [255, 250, 248]],
-  blue: [[220, 238, 255], [54, 146, 255], [248, 252, 255]],
+  red: "#fffafb",
+  hybrid: "#fffaf8",
+  blue: "#f8fcff",
 };
 type Cell = { x: number; y: number; weight: number };
 type Bounds = { left: number; top: number; right: number; bottom: number };
@@ -17,29 +17,14 @@ export default function HeroMatrix({ theme, shape, className }: {
   theme: MatrixTheme; shape: MatrixShape; className: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const baseRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
     const hero = canvas?.parentElement;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !hero || !ctx) return;
-    const plate = baseRef.current;
-    if (!plate) return;
-    const ink = plate.getContext("2d");
-    if (!ink) return;
-    const [ambient, bowl, core] = palettes[theme];
-    const coreInk = `rgb(${core.join(",")})`;
+    const coreInk = palettes[theme];
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const hex = shape === "hexagon";
-    const dot = new Path2D();
-    if (hex) {
-      for (let k = 0; k < 6; k++) {
-        const a = k * Math.PI / 3 + Math.PI / 6;
-        if (k === 0) dot.moveTo(Math.cos(a), Math.sin(a));
-        else dot.lineTo(Math.cos(a), Math.sin(a));
-      }
-      dot.closePath();
-    } else dot.arc(0, 0, 1, 0, Math.PI * 2);
     let rows: Cell[][] = [];
     let rowStep = 15, colStep = 15;
     let previous: Bounds | null = null;
@@ -51,12 +36,6 @@ export default function HeroMatrix({ theme, shape, className }: {
     let visible = true, inside = false, strength = 0, px = 0, py = 0, tx = 0, ty = 0;
     const layer = hero.closest("[data-opening-hero]");
 
-    function stamp(context: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number) {
-      context.setTransform(ratio * r, 0, 0, ratio * r, ratio * x, ratio * y);
-      context.fillStyle = color;
-      context.globalAlpha = Math.min(1, alpha);
-      context.fill(dot);
-    }
     function allowed() {
       return visible && !document.hidden && !layer?.hasAttribute("inert");
     }
@@ -78,8 +57,7 @@ export default function HeroMatrix({ theme, shape, className }: {
         return { ...wave, center, fade: 1 - age / 1.4, outer, innerSq: Math.max(0, center - 115) ** 2, outerSq: outer * outer };
       });
 
-      // Only the transparent highlights move. The browser retains the original
-      // full-resolution pattern on the canvas underneath between resizes.
+      // Paint only the hover or ripple area, clearing it when the input ends.
       const bounds: Bounds = { left: width, top: height, right: 0, bottom: 0 };
       function include(x: number, y: number, distance: number) {
         const pad = distance + 2 * radius + 24;
@@ -177,8 +155,8 @@ export default function HeroMatrix({ theme, shape, className }: {
       height = rect.height;
       if (!width || !height) return;
       ratio = Math.min(devicePixelRatio || 1, 1.5, 2700 / Math.max(width, height));
-      canvas!.width = plate!.width = Math.round(width * ratio);
-      canvas!.height = plate!.height = Math.round(height * ratio);
+      canvas!.width = Math.round(width * ratio);
+      canvas!.height = Math.round(height * ratio);
       const compact = width < 720;
       const density = Math.max(1, Math.sqrt(width * height / 1450000));
       const sx = (compact ? 17 : 19) * density;
@@ -201,9 +179,6 @@ export default function HeroMatrix({ theme, shape, className }: {
           const floor = Math.exp(-(((ny - .90) / .095) ** 2)) * .39;
           const weight = fade * Math.max(flank, floor);
           cells.push({ x, y, weight: weight > .065 ? weight : 0 });
-          if (weight <= .065) continue;
-          const color = `rgb(${ambient.map((v, i) => Math.round(v + (bowl[i] - v) * weight * .25)).join(",")})`;
-          stamp(ink!, x, y, radius * (.39 + .61 * weight), color, weight * .42);
         }
       }
       wake();
@@ -227,7 +202,18 @@ export default function HeroMatrix({ theme, shape, className }: {
       waves = [...waves.slice(-2), { x: e.clientX - rect.left, y: Math.max(height * .55, e.clientY - rect.top), start: performance.now() }];
       wake();
     }
-    function reset() { inside = false; strength = 0; waves = []; wake(); }
+    function reset() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      inside = false;
+      strength = 0;
+      waves = [];
+      if (previous) {
+        ctx!.setTransform(1, 0, 0, 1, 0, 0);
+        ctx!.clearRect(0, 0, canvas!.width, canvas!.height);
+        previous = null;
+      }
+    }
     const size = new ResizeObserver(rebuild);
     size.observe(hero);
     const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; reset(); });
@@ -246,8 +232,5 @@ export default function HeroMatrix({ theme, shape, className }: {
       document.removeEventListener("visibilitychange", reset);
     };
   }, [shape, theme]);
-  return <>
-    <canvas ref={baseRef} className={className} aria-hidden="true" data-hero-matrix-base />
-    <canvas ref={ref} className={className} aria-hidden="true" data-hero-matrix />
-  </>;
+  return <canvas ref={ref} className={className} aria-hidden="true" data-hero-matrix />;
 }

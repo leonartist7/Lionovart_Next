@@ -52,7 +52,10 @@ export default function ServicePortal() {
         face.current.style.pointerEvents = interactive ? 'auto' : 'none';
       }
       if (!visible) {
-        invitation.current?.setAttribute('aria-hidden', 'true');
+        if (invitation.current) {
+          invitation.current.style.visibility = 'hidden';
+          invitation.current.setAttribute('aria-hidden', 'true');
+        }
         return;
       }
       const lift = handoff.podiumLift, pass = handoff.portalPass;

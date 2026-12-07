@@ -149,7 +149,7 @@ export default function ServiceWorld({ children, mediaFirst = false }: { childre
   }, [reduced, attempt, mediaFirst]);
 
   return <WorldContext.Provider value={context}><div ref={host} className={`${styles.world} ${foundation.foundation}`} data-service-world data-world-ready={ready} data-world-mode={mediaFirst ? "media" : "models"}>
-    <PinnedScene environment={<><div className={styles.environment} data-world-environment aria-hidden="true">{mediaFirst && <AtelierLight />}<div className={styles.architecture}><i /><i /><i /><i /></div><ThermalBackdrop scene="world" /></div>
+    <PinnedScene environment={<><div className={styles.environment} data-world-environment aria-hidden="true">{mediaFirst && <AtelierLight />}<div className={styles.architecture}>{!mediaFirst && <><i /><i /><i /><i /></>}</div><ThermalBackdrop scene="world" /></div>
     <canvas key={`${attempt}-${reduced}`} ref={canvas} className={styles.canvas} aria-hidden="true" /></>}>
     {children}
     {mediaFirst && <ServicePortal />}

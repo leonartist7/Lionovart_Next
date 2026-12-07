@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
-import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { useLenis } from 'lenis/react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
@@ -13,7 +13,7 @@ import { usePublicCopy } from '@/hooks/usePublicCopy';
 import { ScenePortal, usePinnedScene } from './service-world/PinnedScene';
 import { prepareScreeningPosters, ScreeningMedia } from './ScreeningMedia';
 import { GALLERY_SERVICE_LABELS, type GalleryWork } from './selected-work/gallery';
-import { galleryLayout, galleryRingDiameter, galleryRingCenterOffset, galleryFocusDepth, GALLERY_ENTRY_PROJECTION } from './gallery-layout';
+import { galleryLayout, galleryRingDiameter, galleryRingCenterOffset } from './gallery-layout';
 import { doorwayTitleOpacity, serviceGalleryHandoff } from './service-gallery-handoff';
 import { galleryCardPose, galleryRingPose, galleryEnding, galleryProjectProgress, galleryProgress, galleryTravel, galleryRunwayScreens, galleryStepTarget, galleryNavigationDuration, galleryNavigationEase, GALLERY_DEPTH_STEP } from './gallery-journey';
 import styles from './GalleryWalkthrough.module.css';
@@ -33,9 +33,9 @@ const constrainedCapacity = () => {
 };
 const serverCapacity = () => false;
 
-function GalleryPanel({ work, index, count, progress, entry, entryScale, focusDepth, active, selected, onSelect }: {
+function GalleryPanel({ work, index, count, progress, entry, active, selected, onSelect }: {
   work: GalleryWork; index: number; count: number; progress: MotionValue<number>; entry: MotionValue<number>;
-  entryScale: MotionValue<number>; focusDepth: MotionValue<number>; active: boolean; selected: boolean; onSelect: (slug: string) => void;
+  active: boolean; selected: boolean; onSelect: (slug: string) => void;
 }) {
   const reduce = useReducedMotion();
   const saveData = useSaveData();
@@ -45,16 +45,7 @@ function GalleryPanel({ work, index, count, progress, entry, entryScale, focusDe
   const filterId = `gallery-erosion-${useId().replace(/:/g, '')}`;
   const cutoffs = useRef<SVGElement[]>([]);
   useEffect(() => { cutoffs.current = [...(panelRef.current?.querySelectorAll<SVGElement>('[data-gallery-cutoff]') ?? [])]; }, [simpleExit]);
-  const focusSpring = useSpring(0, { stiffness: 180, damping: 30, mass: 1 });
-  useEffect(() => { focusSpring.set(selected ? 1 : 0); }, [selected, focusSpring]);
   const pose = useTransform(progress, p => galleryCardPose(p, index, count));
-  const transform = useTransform(() => {
-    const { z, forward } = pose.get();
-    const focus = (reduce ? Number(selected) : focusSpring.get()) * (1 - forward);
-    const depth = z + (Math.min(focusDepth.get(), 145) - z) * focus;
-    const size = index === 0 ? 1 + (entryScale.get() - 1) * (1 - entry.get()) : 1;
-    return `translate3d(0,0,${depth}px) translate(-50%,-50%) scale(${size})`;
-  });
   const opacity = useTransform(pose, p => p.opacity);
   const visibility = useTransform(pose, p => p.visible ? 'visible' : 'hidden');
   const caption = useTransform(() => pose.get().caption * entry.get());
@@ -79,7 +70,7 @@ function GalleryPanel({ work, index, count, progress, entry, entryScale, focusDe
   });
   const interactive = active && readable;
   return <motion.div ref={panelRef} className={styles.panel} data-gallery-panel data-gallery-index={index} data-gallery-project={work.slug} data-focused={selected}
-    style={{ transform, opacity, visibility }} inert={!interactive} aria-hidden={!interactive}>
+    style={{ opacity, visibility }} inert={!interactive} aria-hidden={!interactive}>
     <button type="button" className={styles.project} onClick={event => { event.stopPropagation(); event.currentTarget.focus({ preventScroll: true }); onSelect(work.slug); }}
       aria-label={`Focus work: ${work.name}`} aria-pressed={selected}>
       {!simpleExit && <HandoffDissolveFilter id={filterId} seed={index + 43} gallery />}
@@ -106,8 +97,7 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
   const tr = usePublicCopy();
   const { runway, stage, active } = useDissolveStage();
   const progress = useMotionValue(0);
-  const focusDepth = useMotionValue(100);
-  const entry = useMotionValue(0), arrivalProgress = useMotionValue(0), entryScale = useMotionValue(1);
+  const entry = useMotionValue(0), arrivalProgress = useMotionValue(0);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const currentProject = useRef(0);
   const readingAnchor = useRef<{ projectIndex: number; slug: string | null; ending: boolean; focus: boolean } | null>(null);
@@ -147,21 +137,16 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
     const anchor=runway.current,surface=stage.current;
     if(!anchor||!surface)return;
     const world=anchor.closest('[data-service-world]');
-    let frame=0,dirty=true,reads=0,docTop=0,runwayHeight=1,initialScale=1,lastMatch=-1;
+    let frame=0,dirty=true,reads=0,docTop=0,runwayHeight=1;
     const measure=()=>{
       const box=anchor.getBoundingClientRect();
       const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
       const layout=galleryLayout(innerWidth,innerHeight,document.documentElement.clientWidth,rem);
       const captions=[...surface.querySelectorAll<HTMLElement>('[data-work-tags]')];
       const captionHeight=Math.max(layout.captionAllowance,...captions.map(node=>node.offsetHeight));
-      const captionWidth=Math.max(layout.panelWidth,...captions.map(node=>node.offsetWidth));
-      const source=scene?.target?.querySelector<HTMLElement>('[data-services-stage] [data-position=center] [data-service-frame-target]');
-      const sourceWidth=source?.getBoundingClientRect().width??layout.panelWidth/GALLERY_ENTRY_PROJECTION;
       const disc=partnershipDiscLayout(document.documentElement.clientWidth,innerHeight,rem);
       // Complete all reads before any style write. No animated media box is observed.
       docTop=scrollY+box.top;runwayHeight=box.height;
-      initialScale=sourceWidth/(layout.panelWidth/GALLERY_ENTRY_PROJECTION);
-      focusDepth.set(galleryFocusDepth(layout,document.documentElement.clientWidth,innerHeight,rem,captionHeight,captionWidth));
       surface.style.setProperty('--gallery-ring-size',`${galleryRingDiameter(layout,captionHeight)}px`);
       surface.style.setProperty('--gallery-ring-offset',`${galleryRingCenterOffset(layout,captionHeight)}px`);
       surface.style.setProperty('--gallery-caption-width',`${layout.captionWidth}px`);
@@ -179,9 +164,7 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
       const top=docTop-scrollY;
       const value=pinned?galleryProgress(top,runwayHeight,innerHeight):0;
       const arrival=serviceGalleryHandoff(top,innerHeight);
-      const match=pinned?1-arrival.spread:0;
-      if(match!==lastMatch){surface.style.setProperty('--gallery-frame-match',String(match));lastMatch=match;}
-      entryScale.set(initialScale);entry.set(pinned?arrival.spread:1);
+      entry.set(pinned ? arrival.spread : 1);
       arrivalProgress.set(pinned?arrival.progress:0);
       surface.dataset.galleryJourney = value.toFixed(3);
       progress.set(value);
@@ -208,7 +191,7 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
       window.removeEventListener('scroll',schedule);window.removeEventListener('resize',refresh);
       window.removeEventListener('lionovart:story-layout',refresh);
       world?.removeEventListener('load',refresh,true);world?.removeEventListener('loadedmetadata',refresh,true);};
-  },[pinned,locale,projectCount,progress,entry,entryScale,focusDepth,arrivalProgress,runway,scene?.target,stage]);
+  },[pinned,locale,projectCount,progress,entry,arrivalProgress,runway,scene?.target,stage]);
 
   // Snapshot the reading identity before the shared scene changes DOM owners.
   useEffect(() => {
@@ -353,7 +336,7 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
               <GalleryRing key={`ring-${work.slug}`} index={index} count={projectCount} progress={progress} entry={entry} />)}
             {projects.map((work, index) =>
               <GalleryPanel key={work.slug} work={work} index={index} count={projectCount}
-                progress={progress} entry={entry} entryScale={entryScale} focusDepth={focusDepth} selected={selectedSlug === work.slug}
+                progress={progress} entry={entry} selected={selectedSlug === work.slug}
                 active={active && index === projectIndex && !ending} onSelect={onSelect} />)}
           </div>
           <motion.div className={styles.redCore} data-gallery-red-core aria-hidden="true" style={{opacity:coreOpacity,transform:coreTransform}}>
