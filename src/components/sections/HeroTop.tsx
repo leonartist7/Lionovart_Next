@@ -24,7 +24,7 @@ export default function HeroTop() {
   }, [mounted]);
   const { t, locale } = useLanguage();
   return (
-    <section ref={mounted} className={`lion-hero ${styles.hero}`} aria-labelledby="hero-heading" data-theme="red" data-finish="cobalt">
+    <section ref={mounted} className={`lion-hero ${styles.hero}`} aria-labelledby="hero-heading" data-theme="red" data-finish="crimson">
       <ThermalBackdrop scene="hero" />
       <HeroMatrix className={styles.matrix} theme="red" shape={shape} />
       <HeroCanvasRipple />

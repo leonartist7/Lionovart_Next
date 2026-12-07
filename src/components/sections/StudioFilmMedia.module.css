@@ -1,0 +1,36 @@
+.media { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: #08080a; }
+.backdrop, .video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.backdrop { pointer-events: none; }
+.video[data-ready="false"] { opacity: 0; }
+.video:not([controls]) { pointer-events: none; }
+.play {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: clamp(3.75rem, 8vw, 5.25rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #fff9e2b3;
+  color: #fffaf0;
+  background: linear-gradient(147deg, #fff8df55, #3e30244d 45%, #17100a99);
+  backdrop-filter: blur(7px) saturate(1.3);
+  box-shadow: inset 0 1px 2px #fff9e295, inset 0 -2px 6px #ce9c674d, 0 .45rem 1.9rem #0a05057a;
+  cursor: pointer;
+  transition: scale .35s cubic-bezier(.22,1,.36,1), background-color .35s ease, box-shadow .35s ease;
+}
+.play svg { width: 38%; height: 38%; margin-inline-start: .2rem; stroke-width: 1.5; filter: drop-shadow(0 1px 5px #000b); }
+.play:focus-visible, .fallback:focus-visible { outline: 2px solid #fff0b8; outline-offset: 4px; }
+.play:disabled { cursor: progress; opacity: .78; }
+@media (hover: hover) and (pointer: fine) {
+  .play:hover:enabled { scale: 1.055; background-color: #e8bb6533; box-shadow: inset 0 1px 2px #fff9e2a8, 0 .45rem 1.9rem #0a050599; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play { transition: none; }
+  .play:hover:enabled { scale: 1; }
+}
+.fallback { position: absolute; inset: auto auto 1rem 50%; translate: -50% 0; padding: .8rem 1.15rem; border-radius: 2rem; background: #14100eeb; color: #fffaf1; white-space: nowrap; }

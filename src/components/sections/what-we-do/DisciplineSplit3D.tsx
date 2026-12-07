@@ -1,16 +1,15 @@
 "use client";
 
-import { usePublicCopy } from "@/hooks/usePublicCopy";
 import { ScenePortal, usePinnedScene } from "../service-world/PinnedScene";
-import { useSaveData } from "@/hooks/useSaveData";
+import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
 import styles from "./DisciplineSplit3D.module.css";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import {
   motion,
   cubicBezier,
+  useInView,
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
@@ -22,6 +21,7 @@ import {
 import { SPLIT_START, SPLIT_END } from "../lion-journey/motion";
 import { useLionJourney } from "../lion-journey/LionJourney";
 import TrustPlacement from "../TrustPlacement";
+import StudioFilmMedia from "../StudioFilmMedia";
 import { BenefitCard } from "../PawRevealStack";
 import { IMAGINE_BENEFITS } from "../imagine-benefits";
 import { LANDSCAPE_FILM_QUERY, usesLandscapeFilm, openingFrameCenters, openingCopyPose, openingSplitGap, openingPointerTilt } from "../lion-journey/opening-layout";
@@ -48,6 +48,8 @@ interface Props {
   mobileVideoFallback?: string;
   poster?: string;
   mobilePoster?: string;
+  teaser?: string;
+  mobileTeaser?: string;
   pinned?: boolean;
 }
 
@@ -286,13 +288,13 @@ function Pane({
 export default function DisciplineSplit3D({
   cards, video, mobileVideo = video, videoFallback = video,
   mobileVideoFallback = mobileVideo, poster = "/images/hero_img/footage-07-poster.jpg",
-  mobilePoster = poster, pinned = false,
+  mobilePoster = poster, teaser, mobileTeaser = teaser, pinned = false,
 }: Props) {
-  const tr = usePublicCopy();
   const journey = useLionJourney();
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const joinedFilmRef = useRef<HTMLDivElement>(null);
   const cardGroupRef = useRef<HTMLDivElement>(null);
   const proofRef = useRef<HTMLDivElement>(null);
   const canvasNodesRef = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -303,9 +305,7 @@ export default function DisciplineSplit3D({
   const systemReduce = useReducedMotion();
   const scene = usePinnedScene();
   const reduce = scene ? scene.staticLayout : systemReduce;
-  const saveData = useSaveData();
   const { revealing, released } = useIntroLifecycle();
-  const mayAutoPlay = !saveData && !systemReduce;
   const filmMayStart = revealing || released;
   const [isDesktop, setIsDesktop] = useState(true);
   const [isTablet, setIsTablet] = useState(false);
@@ -318,31 +318,13 @@ export default function DisciplineSplit3D({
   const [finePointer, setFinePointer] = useState(false);
   const [pointerAvailable, setPointerAvailable] = useState(false);
   const [filmActive, setFilmActive] = useState(true);
-  // Resolve the viewport before attaching a source: phones never fetch the landscape film.
-  const [videoSrc, setVideoSrc] = useState("");
-  const [activePoster, setActivePoster] = useState("");
-  const preferredSrcRef = useRef("");
-  const fallbackSrcRef = useRef(videoFallback);
-  const requestedPlayback = useRef(false);
-  const [playBlocked, setPlayBlocked] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
+  const [inFilmWindow, setInFilmWindow] = useState(!pinned);
   const [canvasReady, setCanvasReady] = useState(false);
   const [joinedFilmVisible, setJoinedFilmVisible] = useState(true);
   const [filmFrame, setFilmFrame] = useState<FilmFrame | null>(null);
   // The scroll handoff is reversible on every device; optional pointer tilt
   // is available with the visible reading face, a mouse and motion enabled.
   const armed = !reduce && entranceDone && finePointer && pointerAvailable;
-
-  useEffect(() => {
-    if (process.env.NODE_ENV !== "production") {
-      const params = new URLSearchParams(location.search);
-      const frame = requestAnimationFrame(() => {
-        if (params.has("filmStill")) setVideoFailed(true);
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia(LANDSCAPE_FILM_QUERY);
@@ -371,6 +353,14 @@ export default function DisciplineSplit3D({
   // Keep the original film choreography; reserve the final third for Imagine.
   const openingProgress = useTransform(rawOpeningProgress, p => Math.min(1, p * 1.6));
   const filmEntered = useTransform(openingProgress, p => !pinned || p >= .045);
+  useMotionValueEvent(filmEntered, "change", setInFilmWindow);
+  const filmInView = useInView(joinedFilmRef);
+  const filmVisible = filmMayStart && inFilmWindow && filmInView;
+  const { running: previewRunning } = useDecorativeMotion(filmVisible && filmActive);
+  const activePoster = isDesktop ? poster : mobilePoster;
+  const activeTeaser = previewRunning ? (isDesktop ? teaser : mobileTeaser) : undefined;
+  const activeSource = isDesktop ? video : mobileVideo;
+  const activeFallback = isDesktop ? videoFallback : mobileVideoFallback;
   const trustOpacity = useTransform(openingProgress, p => openingCopyPose(p).trust);
   const [trustVisible, setTrustVisible] = useState(false);
   useMotionValueEvent(openingProgress, "change", p => {
@@ -501,33 +491,6 @@ export default function DisciplineSplit3D({
   }, [pinned, settledY]);
 
   useEffect(() => {
-    const landscape = window.matchMedia(LANDSCAPE_FILM_QUERY);
-    const selectSource = () => {
-      videoRef.current?.pause();
-      setVideoReady(false);
-      setCanvasReady(false);
-      setVideoFailed(false);
-      setPlayBlocked(false);
-      const preferred = landscape.matches ? video : mobileVideo;
-      preferredSrcRef.current = preferred;
-      fallbackSrcRef.current = landscape.matches ? videoFallback : mobileVideoFallback;
-      setActivePoster(landscape.matches ? poster : mobilePoster);
-      setVideoSrc(previous => previous ? preferred : "");
-    };
-    selectSource();
-    landscape.addEventListener("change", selectSource);
-    return () => landscape.removeEventListener("change", selectSource);
-  }, [video, mobileVideo, videoFallback, mobileVideoFallback, poster, mobilePoster]);
-
-  useEffect(() => {
-    if (mayAutoPlay || requestedPlayback.current) return;
-    videoRef.current?.pause();
-    setVideoSrc("");
-    setVideoReady(false);
-    setCanvasReady(false);
-  }, [mayAutoPlay]);
-
-  useEffect(() => {
     const opening = sectionRef.current?.closest<HTMLElement>(".hero-opening-pinned");
     if (!opening || !pinned) return;
     // The divided panels retain the fitted film size, so there is no taller
@@ -542,7 +505,7 @@ export default function DisciplineSplit3D({
     v.addEventListener("loadedmetadata", measureFilm);
     if (v.readyState >= 1) measureFilm();
     return () => v.removeEventListener("loadedmetadata", measureFilm);
-  }, [measureFilm, videoSrc]);
+  }, [measureFilm]);
 
   useEffect(() => {
     measureFilm();
@@ -556,88 +519,22 @@ export default function DisciplineSplit3D({
     return () => { observer.disconnect(); window.removeEventListener("resize", measureFilm); };
   }, [measureFilm]);
 
-  // Pause the sole decoder once the pane film crops have faded, and resume it
-  // when scrolling back. Hidden/offscreen tabs also stop playback.
+  // Once a played film starts dividing, copy the last decoded frame into
+  // the existing card crops. A visitor who skips Play keeps the GIF crops.
   useEffect(() => {
-    const sec = sectionRef.current;
-    const stage = stageRef.current;
-    if (!sec || !stage) return;
-    const videoElement = videoRef.current;
-    let inView = false, filmInView = false, playPending = false, disposed = false;
-    const update = () => {
-      const v = videoRef.current;
-      if (!v) return;
-      const active = filmMayStart && filmEntered.get() && inView && !document.hidden && !videoFailed && flip.get() < FILM_FADE_END;
-      if (active && !videoSrc && filmInView && (mayAutoPlay || requestedPlayback.current)) {
-        setVideoSrc(preferredSrcRef.current);
-      }
-      if (active && videoSrc && (mayAutoPlay || requestedPlayback.current)) {
-        if (v.paused && !playPending && !playBlocked) {
-          playPending = true;
-          void v.play().then(() => {
-            if (disposed || !filmEntered.get() || !inView || document.hidden || flip.get() >= FILM_FADE_END) v.pause();
-          }).catch((error: DOMException) => {
-            if (!disposed && error.name === "NotAllowedError") setPlayBlocked(true);
-          }).finally(() => { playPending = false; });
-        }
-      } else {
-        v.pause();
-      }
-    };
-    const io = new IntersectionObserver(
-      entries => {
-        for (const entry of entries) {
-          if (entry.target === sec) inView = entry.isIntersecting;
-          if (entry.target === stage) filmInView = entry.isIntersecting;
-        }
-        update();
-      },
-      { rootMargin: "120px 0px" },
-    );
-    io.observe(sec);
-    io.observe(stage);
-    const unsubscribe = flip.on("change", update);
-    const unsubscribeEntry = filmEntered.on("change", update);
-    videoElement?.addEventListener("playing", update);
-    videoElement?.addEventListener("loadeddata", update);
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      disposed = true;
-      io.disconnect();
-      unsubscribe();
-      unsubscribeEntry();
-      videoElement?.removeEventListener("playing", update);
-      videoElement?.removeEventListener("loadeddata", update);
-      document.removeEventListener("visibilitychange", update);
-      videoElement?.pause();
-    };
-  }, [flip, filmEntered, videoFailed, videoSrc, playBlocked, filmMayStart, mayAutoPlay]);
-
-  // Mirror one decoded frame into three canvases only during the handoff.
-  // No pixel readback/export is needed, so cross-origin playback keeps its
-  // normal browser behavior. Poster crops cover loading or draw failures.
-  useEffect(() => {
-    const v = videoRef.current, sec = sectionRef.current;
-    if (!v || !sec || !videoSrc) return;
-    let disposed = false, inView = false, painted = false, drawFailed = false;
-    let frameId: number | null = null;
-    let lastPaint = -Infinity;
-    const useVideoFrames = typeof v.requestVideoFrameCallback === "function";
-    const cancelFrame = () => {
-      if (frameId === null) return;
-      if (useVideoFrames) v.cancelVideoFrameCallback(frameId);
-      else cancelAnimationFrame(frameId);
-      frameId = null;
-    };
+    const player = videoRef.current;
+    if (!player) return;
+    let lastSrc = "", lastTime = -1;
     const paint = () => {
-      if (disposed || drawFailed || videoFailed || v.readyState < 2 ||
-          !v.videoWidth || !v.videoHeight || v.currentSrc !== videoSrc) return;
+      const current = flip.get();
+      if (current < HANDOFF_START || current >= FILM_FADE_END || player.readyState < 2 ||
+          !player.videoWidth || !player.videoHeight || document.hidden) return;
+      if (player.currentSrc === lastSrc && player.currentTime === lastTime) return;
       const nodes = canvasNodesRef.current;
       if (nodes.length !== cards.length || nodes.some(node => !node)) return;
-      // Bound the entire mirrored image, not each individual crop.
-      const fullWidth = Math.max(1, Math.round(Math.min(v.videoWidth, 1920,
-        (filmFrame?.width ?? v.videoWidth) * Math.min(window.devicePixelRatio || 1, 2))));
-      const fullHeight = Math.max(1, Math.round(fullWidth * v.videoHeight / v.videoWidth));
+      const fullWidth = Math.max(1, Math.round(Math.min(player.videoWidth, 1920,
+        (filmFrame?.width ?? player.videoWidth) * Math.min(devicePixelRatio || 1, 2))));
+      const fullHeight = Math.max(1, Math.round(fullWidth * player.videoHeight / player.videoWidth));
       try {
         nodes.forEach((canvas, i) => {
           if (!canvas) return;
@@ -646,62 +543,28 @@ export default function DisciplineSplit3D({
           if (canvas.width !== width) canvas.width = width;
           if (canvas.height !== height) canvas.height = height;
           const context = canvas.getContext("2d", { alpha: false });
-          if (!context) throw new Error("Canvas unavailable");
-          const sw = isDesktop ? v.videoWidth / cards.length : v.videoWidth;
-          const sh = isDesktop ? v.videoHeight : v.videoHeight / cards.length;
-          context.drawImage(v, isDesktop ? i * sw : 0, isDesktop ? 0 : i * sh,
-            sw, sh, 0, 0, width, height);
+          if (!context) throw Error("Canvas unavailable");
+          const sw = isDesktop ? player.videoWidth / cards.length : player.videoWidth;
+          const sh = isDesktop ? player.videoHeight : player.videoHeight / cards.length;
+          context.drawImage(player, isDesktop ? i * sw : 0, isDesktop ? 0 : i * sh, sw, sh, 0, 0, width, height);
         });
-        if (!painted) { painted = true; setCanvasReady(true); }
+        lastSrc = player.currentSrc; lastTime = player.currentTime; setCanvasReady(true);
       } catch {
-        drawFailed = true;
         setCanvasReady(false);
-        cancelFrame();
       }
     };
-    const shouldMirror = () => !disposed && !drawFailed && inView &&
-      !document.hidden && !v.paused && !v.ended &&
-      flip.get() >= HANDOFF_START && flip.get() < FILM_FADE_END;
-    const schedule = () => {
-      if (frameId !== null || !shouldMirror()) return;
-      const tick = (now: number) => {
-        frameId = null;
-        if (!shouldMirror()) return;
-        if (now - lastPaint >= 1000 / 30) { paint(); lastPaint = now; }
-        schedule();
-      };
-      frameId = useVideoFrames ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
-    };
-    const update = () => {
-      if (inView && !document.hidden && flip.get() < FILM_FADE_END) paint();
-      if (shouldMirror()) schedule(); else cancelFrame();
-    };
-    // Scroll updates only schedule the frame loop. Decoded frames handle the
-    // drawing while playing; a paused poster/frame is repainted at the join.
-    const onProgress = () => {
-      if (!shouldMirror()) { cancelFrame(); return; }
-      if (frameId === null) { paint(); schedule(); }
-    };
-    const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      update();
-    }, { rootMargin: "120px 0px" });
-    observer.observe(sec);
-    const unsubscribe = flip.on("change", onProgress);
-    v.addEventListener("loadeddata", update);
-    v.addEventListener("seeked", update);
-    v.addEventListener("playing", update);
-    v.addEventListener("pause", update);
-    document.addEventListener("visibilitychange", update);
+    const reset = () => { lastSrc = ""; lastTime = -1; setCanvasReady(false); };
+    const unsubscribe = flip.on("change", paint);
+    player.addEventListener("pause", paint);
+    player.addEventListener("loadeddata", paint);
+    player.addEventListener("emptied", reset);
     return () => {
-      disposed = true; cancelFrame(); observer.disconnect(); unsubscribe();
-      v.removeEventListener("loadeddata", update);
-      v.removeEventListener("seeked", update);
-      v.removeEventListener("playing", update);
-      v.removeEventListener("pause", update);
-      document.removeEventListener("visibilitychange", update);
+      unsubscribe();
+      player.removeEventListener("pause", paint);
+      player.removeEventListener("loadeddata", paint);
+      player.removeEventListener("emptied", reset);
     };
-  }, [cards.length, filmFrame, flip, isDesktop, videoFailed, videoSrc]);
+  }, [cards.length, filmFrame?.width, flip, isDesktop]);
 
   /* Cursor rig â€” normalised -1..1, spring-smoothed. Releasing sets the raw
      values to 0 and the spring carries them home; no exit animation needed,
@@ -888,51 +751,13 @@ export default function DisciplineSplit3D({
         <motion.div ref={stageRef} className="relative w-full"
           style={{ perspective: "1400px", y: pinned && !reduce ? entranceY : 0, scale: pinned && !reduce ? entranceScale : 1 }}>
           {/* Native playback hands its exact joined outline to the pane crops. */}
-          <motion.div data-opening-film
+          <motion.div ref={joinedFilmRef} data-opening-film
             className="opening-joined-film absolute z-[2] overflow-hidden rounded-[16px] bg-[#08080a]"
             style={{ ...joinedFilmStyle, opacity: filmFrame ? joinedFilmOpacity : 0,
               transform: filmTransform, pointerEvents: joinedFilmVisible ? "auto" : "none" }}
             inert={!joinedFilmVisible}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={activePoster || undefined} alt="" aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-contain"
-              style={{ opacity: videoFailed || !videoReady ? 1 : 0 }} />
-            <video
-              ref={videoRef}
-              className="absolute inset-0 h-full w-full object-contain"
-              style={{ opacity: videoReady && !videoFailed ? 1 : 0, pointerEvents: playBlocked ? "auto" : "none" }}
-              src={videoSrc || undefined}
-              loop muted playsInline preload="metadata"
-              poster={activePoster || undefined}
-              controls={playBlocked && joinedFilmVisible}
-              onLoadedData={() => setVideoReady(true)}
-              onError={() => {
-                if (videoSrc && videoSrc !== fallbackSrcRef.current) {
-                  setVideoReady(false);
-                  setVideoSrc(fallbackSrcRef.current);
-                } else setVideoFailed(true);
-              }}
-              aria-hidden={!joinedFilmVisible || !playBlocked}
-              aria-label={tr("LIONOVART studio film")}
-            />
-            {(playBlocked || (!mayAutoPlay && !videoSrc)) && !videoFailed && joinedFilmVisible && (
-              <button type="button" className="absolute left-1/2 top-1/2 z-50 min-h-11 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/80 px-6 py-3 text-white focus-visible:outline-2 focus-visible:outline-white"
-                onClick={() => {
-                  const v = videoRef.current;
-                  if (!v || !preferredSrcRef.current) return;
-                  requestedPlayback.current = true;
-                  if (!videoSrc) flushSync(() => setVideoSrc(preferredSrcRef.current));
-                  void v.play().then(() => {
-                    setPlayBlocked(false);
-                    if (flip.get() >= FILM_FADE_END || document.hidden) v.pause();
-                  }).catch(() => setPlayBlocked(true));
-                }}>{tr("Play video")}</button>
-            )}
-            {videoFailed && joinedFilmVisible && (
-              <a href={`https://player.cloudinary.com/embed/?cloud_name=dgio9uutc&public_id=${usesLandscapeFilm(viewportWidth, viewportHeight) ? "Demo_hero" : "hero_demo_mobile"}`}
-                target="_blank" rel="noopener noreferrer"
-                className="absolute bottom-4 left-1/2 z-50 min-h-11 -translate-x-1/2 rounded-full bg-black/80 px-5 py-3 text-sm text-white focus-visible:outline-2 focus-visible:outline-white">{tr("Watch video")}</a>
-            )}
+            <StudioFilmMedia videoRef={videoRef} source={activeSource} fallback={activeFallback}
+              poster={activePoster} teaser={activeTeaser} active={filmVisible && joinedFilmVisible} />
           </motion.div>
 
           {/* The original outline separates into three straight, fixed-size panels. */}
@@ -965,7 +790,7 @@ export default function DisciplineSplit3D({
                 armed={armed}
                 reducedMotion={!!reduce}
                 filmOpacity={filmOpacity}
-                poster={activePoster}
+                poster={activeTeaser || activePoster}
                 canvasReady={canvasReady}
                 canvasRef={(el) => { canvasNodesRef.current[i] = el; }}
                 paneRef={(el) => {

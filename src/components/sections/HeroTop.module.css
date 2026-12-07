@@ -2,9 +2,9 @@
 .hero:global(.lion-hero) {
   --light: #ba1834;
   --shade: #520918;
-  --accent-top: #407dec;
-  --accent-mid: #204fc3;
-  --accent-base: #172a60;
+  --accent-top: #df2441;
+  --accent-mid: #a40f2b;
+  --accent-base: #710b21;
   --accent-ink: #fff;
   position: relative;
   isolation: isolate;
@@ -45,7 +45,8 @@
   letter-spacing: -.05em;
   word-spacing: .065em;
 }
-.hero .title .lead { font-size: .79em; margin-bottom: .14em; }
+.hero .title .lead { font-size: .92em; margin-bottom: .105em; }
+.hero .title .subject { font-size: 1.095em; }
 .hero .title .roar {
   margin-top: .075em;
   color: #e7c783;
@@ -61,14 +62,46 @@
   text-wrap: balance;
   text-align: center;
 }
-.hero:global(.lion-hero) .action { width: min(100%, 28rem); margin: .25rem auto 0; }
+.hero:global(.lion-hero) .action { width: min(100%, 28rem); margin: clamp(.85rem, 1.9svh, 1.2rem) auto 0; }
 .hero .action :global(.hero-capsule-interior) {
   background: linear-gradient(174deg, var(--accent-top), var(--accent-mid) 60%, var(--accent-base));
 }
 .hero .action :global(.hero-capsule-trigger) { color: var(--accent-ink); }
-.hero .action :global(.hero-capsule-trigger:focus-visible) { color: #381221; }
-@media (hover: hover) {
-  .hero .action :global(.hero-capsule-trigger:hover) { color: #381221; }
+.hero .action :global(.hero-invitation:has(.hero-capsule:not(.hero-capsule-open))) {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, clamp(14.375rem, 18vw, 22rem));
+}
+.hero .action :global(.hero-invitation:has(.hero-capsule:not(.hero-capsule-open)))::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 116%;
+  height: 128%;
+  inset: auto auto -30% 50%;
+  translate: -50% 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #dca85561 0%, #b871212b 42%, transparent 69%);
+  opacity: 0;
+  transition: opacity .55s cubic-bezier(.22, 1, .36, 1);
+}
+.hero .action :global(.hero-capsule:not(.hero-capsule-open)) {
+  scale: 1;
+  width: 100%;
+  transition: width 450ms cubic-bezier(.22, 1, .36, 1), height 250ms ease,
+    scale .48s cubic-bezier(.22, 1, .36, 1), translate .48s cubic-bezier(.22, 1, .36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hero .action :global(.hero-invitation:hover:has(.hero-capsule:not(.hero-capsule-open)))::before { opacity: 1; }
+  .hero .action :global(.hero-invitation:hover .hero-capsule:not(.hero-capsule-open)) {
+    scale: .974;
+    translate: 0 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero .action :global(.hero-invitation)::before,
+  .hero .action :global(.hero-capsule:not(.hero-capsule-open)) { transition: none; }
+  .hero .action :global(.hero-invitation:hover .hero-capsule:not(.hero-capsule-open)) { scale: 1; translate: none; }
 }
 .proof { width: min(100%, 40rem); }
 .hero .proof :global(.trust-placement) { min-height: 0; padding: .5rem 0; }
@@ -81,6 +114,7 @@
   .hero:global(.lion-hero) .title { font-size: clamp(2rem, 10.1vw, 4.65rem); line-height: .98; }
   .hero .title .roar { font-size: 1.46em; }
   .hero .description { max-width: 34ch; }
+  .hero .action :global(.hero-invitation:has(.hero-capsule:not(.hero-capsule-open))) { width: min(100%, 17.5rem); }
 
 }
 @media (max-width: 47.99rem) and (max-height: 700px) {

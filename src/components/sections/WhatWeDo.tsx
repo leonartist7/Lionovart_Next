@@ -2,6 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
+import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
+import { useInView } from "framer-motion";
+import { useRef } from "react";
 
 import { usePinnedScene } from './service-world/PinnedScene';
 import { BenefitCard } from './PawRevealStack';
@@ -10,6 +13,7 @@ import { LANDSCAPE_FILM_QUERY } from './lion-journey/opening-layout';
 import styles from './OpeningReadingFlow.module.css';
 import TrustPlacement from "./TrustPlacement";
 import OpeningProof from "./OpeningProof";
+import StudioFilmMedia from "./StudioFilmMedia";
 import DisciplineSplit3D from "@/components/sections/what-we-do/DisciplineSplit3D";
 import { useLionJourney } from "./lion-journey/LionJourney";
 
@@ -17,14 +21,14 @@ const SPLIT_VIDEO =
   "https://res.cloudinary.com/dgio9uutc/video/upload/c_limit,w_1920,f_mp4,vc_h264,q_auto/Demo_hero.mp4";
 const MOBILE_VIDEO =
   "https://res.cloudinary.com/dgio9uutc/video/upload/c_limit,w_720,f_mp4,vc_h264,q_auto/hero_demo_mobile.mp4";
-// The scroll film plays muted. The native player keeps the full soundtrack.
-const MOBILE_SCROLL_VIDEO =
-  "https://res.cloudinary.com/dgio9uutc/video/upload/c_limit,w_720,f_mp4,vc_h264,br_850k,ac_none/hero_demo_mobile.mp4";
 const VIDEO_FALLBACK = "https://res.cloudinary.com/dgio9uutc/video/upload/Demo_hero.mp4";
 const VIDEO_POSTER =
   "https://res.cloudinary.com/dgio9uutc/video/upload/so_0,c_limit,w_1920,f_jpg,q_auto/Demo_hero.jpg";
 const MOBILE_VIDEO_POSTER =
   "https://res.cloudinary.com/dgio9uutc/video/upload/so_0,c_limit,w_720,f_jpg,q_auto/hero_demo_mobile.jpg";
+
+const WIDE_TEASER = "/images/hero_img/studio-teaser-wide.gif";
+const PHONE_TEASER = "/images/hero_img/studio-teaser-portrait.gif";
 
 const CARDS = [
   {
@@ -57,12 +61,17 @@ function subscribeFilmLayout(notify: () => void) {
 }
 
 function ReadingFilm() {
-  const tr = usePublicCopy();
+  const host = useRef<HTMLDivElement>(null);
+  const visible = useInView(host);
+  const { running } = useDecorativeMotion(visible);
   const landscape = useSyncExternalStore(subscribeFilmLayout,
     () => window.matchMedia(LANDSCAPE_FILM_QUERY).matches, () => false);
-  return <video key={String(landscape)} className={styles.film} controls playsInline preload="none"
-    src={landscape ? SPLIT_VIDEO : MOBILE_VIDEO}
-    poster={landscape ? VIDEO_POSTER : MOBILE_VIDEO_POSTER} aria-label={tr("Watch video")} />;
+  return <div ref={host} className={styles.film} data-opening-film-static>
+    <StudioFilmMedia source={landscape ? SPLIT_VIDEO : MOBILE_VIDEO}
+      fallback={landscape ? VIDEO_FALLBACK : undefined}
+      poster={landscape ? VIDEO_POSTER : MOBILE_VIDEO_POSTER}
+      teaser={running ? landscape ? WIDE_TEASER : PHONE_TEASER : undefined} active={visible} />
+  </div>;
 }
 
 export default function WhatWeDo({ pinned = false }: { pinned?: boolean }) {
@@ -78,9 +87,9 @@ export default function WhatWeDo({ pinned = false }: { pinned?: boolean }) {
           {CARDS.map((card, index) => <BenefitCard key={card.code} item={IMAGINE_BENEFITS[index]} index={index}
             artwork={card.image} code={card.code} serviceTitle={tr(card.title)} accent={tr(card.accent)} flow />)}
         </div>
-      </div> : <DisciplineSplit3D cards={CARDS.map(card => ({ ...card, title: tr(card.title), accent: tr(card.accent), body: tr(card.body) }))} video={SPLIT_VIDEO} mobileVideo={MOBILE_SCROLL_VIDEO}
+      </div> : <DisciplineSplit3D cards={CARDS.map(card => ({ ...card, title: tr(card.title), accent: tr(card.accent), body: tr(card.body) }))} video={SPLIT_VIDEO} mobileVideo={MOBILE_VIDEO}
         videoFallback={VIDEO_FALLBACK} mobileVideoFallback={MOBILE_VIDEO}
-        poster={VIDEO_POSTER} mobilePoster={MOBILE_VIDEO_POSTER} pinned={pinned} />}
+        poster={VIDEO_POSTER} mobilePoster={MOBILE_VIDEO_POSTER} teaser={WIDE_TEASER} mobileTeaser={PHONE_TEASER} pinned={pinned} />}
       {!pinned && <div className="opening-proof-stage"><OpeningProof /></div>}
     </section>
   );
