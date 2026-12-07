@@ -50,7 +50,7 @@ export function PageBuilder() {
 
 
         {/* Personal introduction -> Brands Elevated/results -> Process. */}
-        <div id="client-experience" className="scroll-mt-20">
+        <div id="client-experience">
           <NovaSection id="testimonials"><Testimonials /></NovaSection>
         </div>
         <ProcessExperience />
