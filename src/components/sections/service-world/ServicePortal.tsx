@@ -70,7 +70,8 @@ export default function ServicePortal() {
       if (fill.current) {
         const hole = handoff.portalOpen*72;
         const shape = previewShape(document.documentElement.dataset.shapePreview ?? null);
-        const sides = shape ? PREVIEW_SHAPES[shape] : 0;
+        const sides = PREVIEW_SHAPES[shape ?? 'hexagon'];
+        if (face.current) face.current.dataset.portalShape = sides ? 'hexagon' : 'circle';
         fill.current.style.maskImage = sides || hole <= 0 ? 'none' : `radial-gradient(circle at 50% 50%,transparent ${hole}%,#000 ${hole+.45}%)`;
         fill.current.style.clipPath = sides && hole > 0 ? polygonIris(sides, hole) : '';
         fill.current.dataset.iris = handoff.portalOpen.toFixed(3);

@@ -131,3 +131,11 @@
   .aboutRunway[data-about-reveal=true] .aboutStage { min-height:100dvh; }
 }
 
+
+.aboutRunway[data-about-shape=hexagon][data-about-transitioning=true]::after {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--about-edge-shape);
+  background: #d22534;
+  box-shadow: none;
+}

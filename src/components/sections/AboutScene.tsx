@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import { polygonClip, previewShape, PREVIEW_SHAPES, SHAPE_PREVIEW_EVENT } from '@/lib/shape-preview';
+import { polygonClip, polygonRim, previewShape, PREVIEW_SHAPES, SHAPE_PREVIEW_EVENT } from '@/lib/shape-preview';
 import CompactIntroduction from './CompactIntroduction';
 import styles from './ScreeningRoom.module.css';
 
@@ -27,7 +27,9 @@ export default function AboutScene() {
       const radius = Math.hypot(innerWidth, innerHeight) * .72 * eased;
       const centerY = innerHeight * .5 - r.top;
       const shape = previewShape(document.documentElement.dataset.shapePreview ?? null);
-      const sides = shape ? PREVIEW_SHAPES[shape] : 0;
+      const sides = PREVIEW_SHAPES[shape ?? 'hexagon'];
+      node.style.setProperty('--about-edge-shape', sides ? polygonRim(sides, 48) : 'none');
+      node.dataset.aboutShape = sides ? 'hexagon' : 'circle';
       node.style.clipPath = p >= .999 ? 'none' : sides
         ? polygonClip(sides, radius, r.width / 2, centerY, 'px')
         : `circle(${radius}px at 50% ${centerY}px)`;
