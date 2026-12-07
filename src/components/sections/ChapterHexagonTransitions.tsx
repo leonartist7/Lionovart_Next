@@ -5,12 +5,11 @@ import { cardHandoff } from './card-handoff';
 import styles from './HexagonTransition.module.css';
 
 const chapters = [
-  ['seasonal', 'dark'],
-  ['client-experience', 'dark'],
-  ['client-results', 'light'],
-  ['process', 'dark'],
-  ['closing-studio', 'light'],
-  ['footer-compact', 'dark'],
+  ['seasonal', '[data-campaign-marquee]', 'light'],
+  ['client-results', '#client-results', 'light'],
+  ['process', '#process', 'dark'],
+  ['closing-studio', '#closing-studio', 'light'],
+  ['footer-compact', '#footer-compact', 'dark'],
 ] as const;
 
 export default function ChapterHexagonTransitions() {
@@ -22,9 +21,9 @@ export default function ChapterHexagonTransitions() {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const cardExit = document.querySelector<HTMLElement>('[data-card-exit]');
     const world = cardExit?.closest<HTMLElement>('[data-service-world]');
-    const sections = chapters.flatMap(([id, tone]) => {
-      const element = document.getElementById(id);
-      return element ? [{ element, tone }] : [];
+    const sections = chapters.flatMap(([id, selector, tone]) => {
+      const element = document.querySelector(selector);
+      return element ? [{ id, element, tone }] : [];
     });
     let frame = 0;
     let active = '';
@@ -51,7 +50,7 @@ export default function ChapterHexagonTransitions() {
             const distance = Math.abs(.52 - top);
             if (top < .18 || top > .86 || distance >= closest) continue;
             closest = distance;
-            id = section.element.id;
+            id = section.id;
             tone = section.tone;
             progress = (.86 - top) / .68;
           }
