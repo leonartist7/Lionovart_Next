@@ -1,6 +1,5 @@
 "use client";
 
-import ThermalBackdrop from "@/components/ui/ThermalBackdrop";
 import { useLocale, useTranslations } from "next-intl";
 import CountUpResult from "./CountUpResult";
 import styles from "./ClientResults.module.css";
@@ -26,7 +25,6 @@ export default function ClientResults() {
       data-results-kind="illustrative"
       className={styles.section}
     >
-      <ThermalBackdrop />
       <div className={styles.inner}>
         <h2 id="client-results-title" className="sr-only">{t("heading")}</h2>
         {[PREVIEW_RESULTS.slice(0, 2), PREVIEW_RESULTS.slice(2)].map((row, index) => (

@@ -1,6 +1,5 @@
 /* The concave light field follows the uploaded dot-matrix study. */
 .hero:global(.lion-hero) {
-  --rim: #f04460;
   --light: #ba1834;
   --shade: #520918;
   --accent-top: #407dec;
@@ -18,13 +17,14 @@
   background-color: #050406;
   background-size: 100% 100%;
   background-image:
-    radial-gradient(ellipse 64% 76% at 50% 55%, #07070a 14%, #08070aeb 53%, #08070a33 100%),
+    linear-gradient(180deg, #050507 1%, #050507f0 28%, #050507d9 48%, #05050722 81%, transparent 100%),
+    radial-gradient(ellipse 62% 65% at 50% 48%, #07070a 18%, #08070aef 53%, transparent 100%),
     var(--beam, linear-gradient(transparent, transparent)),
-    radial-gradient(ellipse 113% 92% at 50% -12%, #040305 38%, var(--shade) 56%, var(--light) 69%, var(--rim) 75%, var(--shade) 86%, #050406 100%);
+    radial-gradient(ellipse 74% 48% at 50% 107%, var(--shade), color-mix(in srgb, var(--light) 29%, #100b10) 55%, #050406 100%);
 }
-.hero[data-theme="blue"] { --rim: #60a8ff; --light: #215bb0; --shade: #091c42; }
+.hero[data-theme="blue"] { --light: #215bb0; --shade: #091c42; }
 .hero[data-theme="hybrid"] {
-  --rim: #f25c58; --light: #b51c34;
+  --light: #b51c34;
   --beam: radial-gradient(ellipse 36% 45% at 50% 0%, #d64d3480, transparent 90%);
 }
 .hero[data-finish="cyan"] { --accent-top: #b9e8fc; --accent-mid: #60c6ef; --accent-base: #359ac2; --accent-ink: #061324; }

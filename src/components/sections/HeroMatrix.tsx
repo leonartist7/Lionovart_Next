@@ -9,7 +9,7 @@ const palettes = {
   hybrid: [[255, 228, 220], [242, 82, 52], [255, 250, 248]],
   blue: [[220, 238, 255], [54, 146, 255], [248, 252, 255]],
 };
-type Cell = { x: number; y: number; visible: boolean };
+type Cell = { x: number; y: number; weight: number };
 type Bounds = { left: number; top: number; right: number; bottom: number };
 type Wave = { x: number; y: number; start: number };
 
@@ -50,7 +50,6 @@ export default function HeroMatrix({ theme, shape, className }: {
     let width = 0, height = 0, ratio = 1, frame = 0, radius = 1.55, last = 0;
     let visible = true, inside = false, strength = 0, px = 0, py = 0, tx = 0, ty = 0;
     const layer = hero.closest("[data-opening-hero]");
-    const content = hero.querySelector(".lion-content");
 
     function stamp(context: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number) {
       context.setTransform(ratio * r, 0, 0, ratio * r, ratio * x, ratio * y);
@@ -70,11 +69,11 @@ export default function HeroMatrix({ theme, shape, className }: {
       py = ty;
       strength += (Number(inside) - strength) * ease;
       waves = waves.filter(w => now - w.start < 1400);
-      const hoverRadius = Math.min(315, width * .5);
+      const hoverRadius = Math.min(205, width * .45);
       const hover = !reduced.matches && strength > .01;
       const rings = waves.map(wave => {
         const age = (now - wave.start) / 1000;
-        const center = age * 720;
+        const center = age * Math.max(420, width * .63);
         const outer = center + 115;
         return { ...wave, center, fade: 1 - age / 1.4, outer, innerSq: Math.max(0, center - 115) ** 2, outerSq: outer * outer };
       });
@@ -111,7 +110,7 @@ export default function HeroMatrix({ theme, shape, className }: {
         for (let col = Math.max(0, Math.floor(bounds.left / colStep) - 1);
              col < cells.length && cells[col].x <= bounds.right; col++) {
           const cell = cells[col];
-          if (!cell.visible) continue;
+          if (cell.weight === 0) continue;
           let glow = 0, ox = 0, oy = 0;
           if (hover) {
             const dx = cell.x - px, dy = cell.y - py;
@@ -134,12 +133,13 @@ export default function HeroMatrix({ theme, shape, className }: {
             ox += dx / (dist || 1) * pulse * 5;
             oy += dy / (dist || 1) * pulse * 5;
           }
+          glow *= cell.weight;
           if (glow <= .012) continue;
-          const alpha = Math.round(glow * .85 * 255);
+          const alpha = Math.round(glow * .72 * 255);
           const index = markCount++;
           marks[index * 3] = cell.x + ox;
           marks[index * 3 + 1] = cell.y + oy;
-          marks[index * 3 + 2] = radius * (1 + 1.65 * glow);
+          marks[index * 3 + 2] = radius * (0.55 + cell.weight * 0.45 + glow);
           next[index] = buckets[alpha];
           buckets[alpha] = index;
         }
@@ -152,6 +152,11 @@ export default function HeroMatrix({ theme, shape, className }: {
         ctx!.beginPath();
         for (let i = buckets[alpha]; i >= 0; i = next[i]) {
           const x = marks[i * 3], y = marks[i * 3 + 1], r = marks[i * 3 + 2];
+          if (!hex) {
+            ctx!.moveTo(x + r, y);
+            ctx!.arc(x, y, r, 0, Math.PI * 2);
+            continue;
+          }
           const dx = r * .8660254037844386;
           ctx!.moveTo(x + dx, y + r * .5);
           ctx!.lineTo(x, y + r); ctx!.lineTo(x - dx, y + r * .5);
@@ -174,32 +179,31 @@ export default function HeroMatrix({ theme, shape, className }: {
       ratio = Math.min(devicePixelRatio || 1, 1.5, 2700 / Math.max(width, height));
       canvas!.width = plate!.width = Math.round(width * ratio);
       canvas!.height = plate!.height = Math.round(height * ratio);
-      const box = content?.getBoundingClientRect() ?? rect;
-      const cx = box.left - rect.left + box.width / 2, cy = box.top - rect.top + box.height * .48;
-      const rx = Math.max(240, box.width * .58), ry = Math.max(170, box.height * .56);
+      const compact = width < 720;
       const density = Math.max(1, Math.sqrt(width * height / 1450000));
-      const sx = (hex ? 18 : 15) * density, sy = (hex ? 15.6 : 15) * density;
-      radius = (hex ? 2.55 : 1.55) * density;
+      const sx = (compact ? 17 : 19) * density;
+      const sy = sx * (hex ? .87 : 1);
+      radius = (hex ? 2.35 : 1.65) * density;
       colStep = sx; rowStep = sy;
       rows = []; previous = null;
-      const capacity = Math.ceil(width / sx) * Math.ceil(height / sy);
+      const capacity = (Math.floor(width / sx) + 1) * Math.ceil(height / sy);
       next = new Int32Array(capacity);
       marks = new Float64Array(capacity * 3);
       for (let row = 0; row * sy < height; row++) {
         const cells: Cell[] = [];
         rows.push(cells);
         const y = row * sy, ny = y / height;
-        const fade = Math.min(1, (1 - ny) / .14);
-        for (let x = hex && row % 2 ? sx / 2 : 0; x < width; x += sx) {
+        const fade = Math.max(0, Math.min(1, (ny - .32) / .34, (1 - ny) / .12));
+        const firstX = ((width % sx) / 2 + (hex && row % 2 ? sx / 2 : 0)) % sx;
+        for (let x = firstX; x < width; x += sx) {
           const nx = Math.abs((x - width / 2) / (width / 2));
-          const arch = ny + nx ** 1.85 * .25;
-          const band = arch > .34 && arch < 1.08 ? Math.sin((arch - .34) / .74 * Math.PI) ** 2 : 0;
-          const quiet = 1 - .62 * Math.exp(-1.45 * (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
-          const opacity = (.15 + band * .44) * fade * fade * (3 - 2 * fade) * quiet;
-          cells.push({ x, y, visible: opacity >= .008 });
-          if (opacity < .008) continue;
-          const color = `rgb(${ambient.map((v, i) => Math.round(v + (bowl[i] - v) * band * .62)).join(",")})`;
-          stamp(ink!, x, y, radius, color, opacity);
+          const flank = Math.exp(-(((nx - .87) / (compact ? .17 : .24)) ** 2 + ((ny - .71) / .28) ** 2));
+          const floor = Math.exp(-(((ny - .90) / .095) ** 2)) * .39;
+          const weight = fade * Math.max(flank, floor);
+          cells.push({ x, y, weight: weight > .065 ? weight : 0 });
+          if (weight <= .065) continue;
+          const color = `rgb(${ambient.map((v, i) => Math.round(v + (bowl[i] - v) * weight * .25)).join(",")})`;
+          stamp(ink!, x, y, radius * (.39 + .61 * weight), color, weight * .42);
         }
       }
       wake();
@@ -208,6 +212,10 @@ export default function HeroMatrix({ theme, shape, className }: {
       if (e.pointerType === "touch" || reduced.matches || !allowed()) return;
       const rect = hero!.getBoundingClientRect();
       tx = e.clientX - rect.left; ty = e.clientY - rect.top;
+      if (ty < height * .38 || (ty < height * .79 && Math.abs(tx - width / 2) < width * .29)) {
+        leave();
+        return;
+      }
       if (!inside) { px = tx; py = ty; }
       inside = true; wake();
     }
@@ -215,13 +223,12 @@ export default function HeroMatrix({ theme, shape, className }: {
     function down(e: PointerEvent) {
       if (reduced.matches || !allowed() || (e.target as Element).closest("a,button,input,select,summary,details")) return;
       const rect = hero!.getBoundingClientRect();
-      waves = [...waves.slice(-2), { x: e.clientX - rect.left, y: e.clientY - rect.top, start: performance.now() }];
+      waves = [...waves.slice(-2), { x: e.clientX - rect.left, y: Math.max(height * .55, e.clientY - rect.top), start: performance.now() }];
       wake();
     }
     function reset() { inside = false; strength = 0; waves = []; wake(); }
     const size = new ResizeObserver(rebuild);
     size.observe(hero);
-    if (content) size.observe(content);
     const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; reset(); });
     visibility.observe(hero);
     const opening = new MutationObserver(reset);

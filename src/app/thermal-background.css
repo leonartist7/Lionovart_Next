@@ -1,13 +1,11 @@
-/* The translucent sheet reflects the chapter's own background color.
-   Its top and bottom meet, so long chapters can share one small image. */
+/* Share the same spacing and color across the light chapters. */
 :root {
+  --light-dots: radial-gradient(circle, #64534b43 0 1px, transparent 1.5px);
   --thermal-field: radial-gradient(ellipse 66% 80% at 50% -8%, transparent 76%, #756c7126 82%, #c6bbaa38 85%, #f6e8d659 86%, #635b6126 87%, transparent 94%);
 }
 
-body main, body footer,
-main :is(section, article):is(.bg-bg-dark, .bg-bg-brand-black, .bg-bg-off-white, .bg-bg-surface-light),
-main :is(#about, [data-about-content], [data-campaign-marquee], #client-results, #closing-cta),
-[data-story-static=true] :is([data-shaping-message], section[data-art-directed]) {
+main :is(#about, [data-about-content], [data-campaign-marquee], #closing-cta),
+[data-story-static=true] :is([data-shaping-message], #services) {
   background-image: var(--thermal-field);
   background-repeat: repeat-y;
   background-size: 100% 100svh;
@@ -45,6 +43,42 @@ main :is(#about, [data-about-content], [data-campaign-marquee], #client-results,
   background: radial-gradient(ellipse 28% 7% at 50% 64%, #d2b79852, #9d969e26 32%, transparent 94%);
 }
 [data-thermal-backdrop="world"], [data-thermal-backdrop="section"] { opacity: .63; }
+/* Hero lighting starts below the reading area. Other chapters can use their
+   own composition without picking up the hero's lower placement. */
+[data-thermal-backdrop="hero"] {
+  mask-image: linear-gradient(180deg, transparent 42%, #0005 61%, #000 81%, #000 95%, transparent);
+}
+[data-thermal-backdrop="hero"]::before {
+  background: radial-gradient(ellipse 66% 94% at 50% 5%, transparent 73%, #574e6226 80%,
+    #ae8c714d 83.5%, #e1bc8959 85%, #f5dfbd92 86%, #634c5a50 87.6%, transparent 95%);
+}
+[data-thermal-backdrop="hero"]::after {
+  background: radial-gradient(ellipse 40% 10% at 50% 83%, #c77b5945, #9d969e21 35%, transparent 92%);
+}
+
+/* Services uses sparse graphite dots in its margins. The editorial section
+   uses the same grid compressed into a soft band along the bottom. */
+[data-world-environment]::after,
+main :is([data-about-content], [data-campaign-marquee])::after,
+[data-story-static=true] #services::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--light-dots) center / 19px 19px;
+  mask-image: radial-gradient(ellipse 43% 46% at 50% 86%, #0009, transparent 100%);
+}
+main :is([data-about-content], [data-campaign-marquee]),
+[data-story-static=true] #services { position: relative; }
+[data-world-environment]::after,
+[data-story-static=true] #services::after {
+  mask-image:
+    radial-gradient(ellipse 19% 34% at 6% 75%, #000b, transparent 100%),
+    radial-gradient(ellipse 19% 34% at 94% 75%, #000b, transparent 100%);
+}
+[data-world-environment]::after { opacity: var(--world-light, 0); }
+main [data-about-content]::after { z-index: -1; }
+
 @keyframes thermal-tide {
   from { transform: translateY(-2.2%) scaleX(.9); }
   to { transform: translateY(3%) scaleX(1.1); }
