@@ -15,7 +15,7 @@ export class RoarEngine {
  private goldTime=uniform(0);
  private width=1;private height=1;private dpr=1;
  private lost=()=>{if(!this.disposed)this.onError();};
- constructor(private host:HTMLElement,private onError:()=>void){}
+ constructor(private host:HTMLElement,private onError:()=>void,private backTilt=3){}
  async init(quality:RoarQuality,forceWebGL=false,liquidGold=false){
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown | null> } }).gpu;
   const adapter = !forceWebGL && gpu ? await gpu.requestAdapter().catch(() => null) : null;
@@ -96,7 +96,7 @@ export class RoarEngine {
  render(x:number,y:number,goldTime=this.goldTime.value){
   if(!this.renderer||this.disposed)return;
   this.goldTime.value=goldTime;
-  this.word.rotation.set(x - 3 * Math.PI / 180,y - 8 * Math.PI / 180,0);
+  this.word.rotation.set(x - this.backTilt * Math.PI / 180,y - 8 * Math.PI / 180,0);
   try{this.renderer.render(this.scene,this.camera);}
   catch{this.onError();}
   this.host.dataset.drawCalls=String(this.renderer.info.render.drawCalls);
@@ -104,7 +104,8 @@ export class RoarEngine {
  }
  async poster(width=1536){
   if(!this.renderer||this.disposed)throw Error("Renderer not ready");
-  const size=[this.width,this.height],angle=[this.word.rotation.x,this.word.rotation.y];
+  const size=[this.width,this.height];
+  const angle=[this.word.rotation.x + this.backTilt * Math.PI / 180, this.word.rotation.y + 8 * Math.PI / 180];
   this.renderer.setPixelRatio(1);this.resize(width,Math.round(width/model.frameWidthEm));
   this.render(0,0);
   const blob=await new Promise<Blob>((resolve,reject)=>this.renderer!.domElement.toBlob(value=>value?resolve(value):reject(Error("Poster export failed")),"image/png"));

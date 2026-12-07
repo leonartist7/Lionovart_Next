@@ -1,7 +1,7 @@
 .word { position: relative; display: inline-block; width: calc(var(--roar-width) * 1em); height: 1em; vertical-align: calc((var(--roar-line-center) - .5) * 1em); user-select: none; text-shadow: none; }
 .semantic { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .poster, .surface { position: absolute; inset: 0; width: 100%; height: 100%; }
-.poster { display: block; object-fit: contain; transform: perspective(800px) rotateX(calc(var(--roar-x, 0deg) - 3deg)) rotateY(calc(var(--roar-y, 0deg) - 8deg)); transform-origin: 50% 50%; }
+.poster { display: block; object-fit: contain; transform: perspective(800px) rotateX(var(--roar-back-tilt, calc(var(--roar-x, 0deg) - 3deg))) rotateY(calc(var(--roar-y, 0deg) - 8deg)); transform-origin: 50% 50%; }
 .surface { opacity: 0; pointer-events: none; }
 .surface canvas { display: block; width: 100%; height: 100%; }
 .word[data-ready="true"] .surface { opacity: 1; }
@@ -15,6 +15,7 @@
 }
 
 .flat {
+  transform: perspective(850px) rotateX(var(--roar-back-tilt, 0deg));
   color: #e5bf74;
   font-family: var(--font-playfair-display), Georgia, serif;
   font-weight: 600;
@@ -41,7 +42,7 @@
   pointer-events: none;
   mask: url("/models/roar/roar-placeholder.svg") center / contain no-repeat;
   background: repeating-linear-gradient(124deg, transparent 38%, #fff4cbac 49%, #e8ad5470 53%, transparent 64%) 0% 50% / 250% 130%;
-  transform: perspective(800px) rotateX(calc(var(--roar-x, 0deg) - 3deg)) rotateY(calc(var(--roar-y, 0deg) - 8deg));
+  transform: perspective(800px) rotateX(var(--roar-back-tilt, calc(var(--roar-x, 0deg) - 3deg))) rotateY(calc(var(--roar-y, 0deg) - 8deg));
 }
 @keyframes liquidGold { to { background-position: 105% 50%, 122% 50%, 0 0; } }
 @keyframes liquidGoldPoster { to { background-position: 122% 50%; } }

@@ -8,7 +8,7 @@ import {roarProfile,pointerTilt,dampTilt,settledTilt} from "@/lib/hero-roar/moti
 import type {RoarEngine} from "@/lib/hero-roar/engine";
 import styles from "./HeroRoar3D.module.css";
 
-type Props={liquidGold?:boolean;quality?:"auto"|"desktop"|"mobile";maxTiltX?:number;maxTiltY?:number;responseMs?:number;/** Inspection only: export the neutral transparent frame. */exportRequest?:number;onPoster?:(blob:Blob)=>void};
+type Props={liquidGold?:boolean;backTilt?:number;quality?:"auto"|"desktop"|"mobile";maxTiltX?:number;maxTiltY?:number;responseMs?:number;/** Inspection only: export the neutral transparent frame. */exportRequest?:number;onPoster?:(blob:Blob)=>void};
 const desktopQuery = "(min-width: 768px) and (hover: hover) and (pointer: fine)";
 const subscribeDesktop = (notify: () => void) => {
  const media = matchMedia(desktopQuery); media.addEventListener("change", notify);
@@ -16,18 +16,19 @@ const subscribeDesktop = (notify: () => void) => {
 };
 export default function HeroRoar3D(props: Props) {
  const desktop = useSyncExternalStore(subscribeDesktop, () => matchMedia(desktopQuery).matches, () => false);
- return desktop && props.quality !== "mobile" ? <DesktopRoar {...props} /> : <FlatRoar liquidGold={props.liquidGold} />;
+ return desktop && props.quality !== "mobile" ? <DesktopRoar {...props} /> : <FlatRoar liquidGold={props.liquidGold} backTilt={props.backTilt} />;
 }
 
-function FlatRoar({liquidGold}: Pick<Props, "liquidGold">) {
+function FlatRoar({liquidGold, backTilt = 0}: Pick<Props, "liquidGold" | "backTilt">) {
  const word = useRef<HTMLSpanElement>(null);
  const visible = useInView(word, { amount: .01 });
  const { running } = useDecorativeMotion(visible && !!liquidGold);
  return <span ref={word} className={`lion-roar-text ${styles.flat} ${liquidGold ? styles.flatGold : ""}`}
+  style={{ "--roar-back-tilt": `${backTilt}deg` } as CSSProperties}
   data-roar-flat data-gold-active={running}>ROAR</span>;
 }
 
-function DesktopRoar({liquidGold=false,quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,exportRequest=0,onPoster}:Props){
+function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,exportRequest=0,onPoster}:Props){
  const root=useRef<HTMLSpanElement>(null),surface=useRef<HTMLSpanElement>(null),engineRef=useRef<RoarEngine|undefined>(undefined);
  const exported=useRef(0);
  const saveData=useSaveData();
@@ -103,7 +104,7 @@ function DesktopRoar({liquidGold=false,quality="auto",maxTiltX=7,maxTiltY=12,res
    try{
     const {RoarEngine}=await import("@/lib/hero-roar/engine");
     if(disposed||token!==generation)return;
-    const next=new RoarEngine(canvas!,()=>{if(token===generation&&!disposed)fail();});engineRef.current=next;
+    const next=new RoarEngine(canvas!,()=>{if(token===generation&&!disposed)fail();},backTilt);engineRef.current=next;
     const debug=process.env.NODE_ENV!=="production"?new URLSearchParams(location.search):null;
     if(debug?.has("roarFail"))throw Error("Inspection fallback");
     await next.init(profile,debug?.has("roarWebGL")??false,liquidGold);
@@ -142,14 +143,15 @@ function DesktopRoar({liquidGold=false,quality="auto",maxTiltX=7,maxTiltY=12,res
   window.addEventListener("resize",resize);
   host.dataset.ready="false";host.dataset.animationActive="false";host.dataset.goldActive="false";host.dataset.mode="poster";host.dataset.introRoar=reduced.matches||saveData||profile==="mobile"?"still":"pending";
   return ()=>{disposed=true;generation++;stop();canvas.style.removeProperty("transform");observer.disconnect();sizes.disconnect();ownership.disconnect();pointerHost.removeEventListener("pointermove",move);pointerHost.removeEventListener("pointerleave",neutral);fine.removeEventListener("change",media);reduced.removeEventListener("change",media);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("scroll",scrollVisibility);window.removeEventListener("resize",resize);engineRef.current?.dispose();engineRef.current=undefined;};
- },[quality,maxTiltX,maxTiltY,responseMs,liquidGold,saveData]);
+ },[quality,maxTiltX,maxTiltY,responseMs,liquidGold,saveData,backTilt]);
  useEffect(()=>{
   if(!exportRequest||exportRequest===exported.current||!engineRef.current)return;
   exported.current=exportRequest;let cancelled=false;
   void engineRef.current.poster().then(blob=>{if(!cancelled)onPoster?.(blob);}).catch(()=>{});
   return ()=>{cancelled=true;};
  },[exportRequest,onPoster]);
- return <span ref={root} className={`lion-roar-text ${styles.word}`} style={{"--roar-width":model.frameWidthEm,"--roar-line-center":model.lineCenterY} as CSSProperties} data-roar-3d data-liquid-gold={liquidGold || undefined} data-ready="false" data-intro-roar="pending">
+ return <span ref={root} className={`lion-roar-text ${styles.word}`} style={{"--roar-width":model.frameWidthEm,"--roar-line-center":model.lineCenterY,
+  "--roar-back-tilt": backTilt === undefined ? undefined : `calc(${backTilt}deg - var(--roar-x, 0deg))`} as CSSProperties} data-roar-3d data-liquid-gold={liquidGold || undefined} data-ready="false" data-intro-roar="pending">
   <span className={styles.semantic}>ROAR</span>
   {posterFailed ? <span className={`${styles.textFallback} ${liquidGold ? styles.flatGold : ""}`} data-poster-failed aria-hidden="true">ROAR</span> :
     // eslint-disable-next-line @next/next/no-img-element
