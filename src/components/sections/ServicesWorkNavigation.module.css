@@ -22,6 +22,7 @@
   background: linear-gradient(178deg, #fffdf424, #fffdf606 35%, #fff9ed04 69%, #fffdf326);
   border: 1px solid #fffdf687;
   backdrop-filter: blur(2px) saturate(1.22);
+  backdrop-filter: blur(2px) saturate(1.22) var(--dock-lens, saturate(1));
   box-shadow: 0 .28rem 1rem #71573822, inset 0 1px 1px #fffef7aa, inset 0 -1px 2px #94714937;
 }
 .pill::before {
@@ -33,7 +34,6 @@
   background: radial-gradient(ellipse 62% 7% at 28% 0%, #fffef5d6, transparent),
     radial-gradient(ellipse 54% 9% at 77% 100%, #fff7dca6, transparent);
   mask-image: linear-gradient(#000 0%, transparent 24%, transparent 76%, #000 100%);
-  backdrop-filter: var(--dock-lens, saturate(1.18));
 }
 .serviceControls, .workLayer { position: absolute; inset: .28rem; }
 .serviceControls { display: flex; align-items: stretch; gap: .125rem; }

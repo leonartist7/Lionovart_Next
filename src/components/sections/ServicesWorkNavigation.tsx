@@ -108,7 +108,7 @@ export default function ServicesWorkNavigation({ services, activeIndex, onSelect
       </defs>
     </svg>}
     <motion.div className={styles.pill} data-dynamic-island
-      style={{ "--service-width": serviceWidth, "--work-width": workWidth, "--dock-lens": staticLayout ? undefined : `url(#${lensId}) saturate(1.18)` } as MotionStyle}>
+      style={{ "--service-width": serviceWidth, "--work-width": workWidth, "--dock-lens": staticLayout ? undefined : `url(#${lensId})` } as MotionStyle}>
       <motion.nav ref={serviceControls} className={styles.serviceControls} aria-label={tr("Our services")}
         style={{ opacity: staticLayout ? 1 : serviceOpacity }}
         aria-hidden={!staticLayout && mode !== "services"} inert={!staticLayout && mode !== "services"}>

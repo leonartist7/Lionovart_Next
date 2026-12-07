@@ -75,10 +75,6 @@
 .stage[data-walkthrough-pinned=true][data-gallery-axis=vertical] .projectCaption { left: 50%; right: auto; width: var(--gallery-caption-width); transform: translateX(-50%); }
 .stage[data-walkthrough-pinned=true][data-gallery-axis=vertical] .projectTags { justify-content: center; }
 
-.stage[data-walkthrough-pinned=true][data-gallery-axis=vertical] .panel[aria-hidden=true] .projectCaption { visibility: hidden; }
-
-/* Keep project metadata out of the incoming/exiting artwork's path. */
-.panel[aria-hidden=true] .projectCaption { visibility: hidden; }
 .previewError { position: absolute; left: 1rem; right: 1rem; bottom: 7rem; text-align: center; color: #8e2430; font-size: .75rem; }
 .navigation button { transition: background-color 200ms ease, border-color 200ms ease; }
 @media(hover:hover) and (pointer:fine) {
