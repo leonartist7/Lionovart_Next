@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLenis } from "lenis/react";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 
@@ -82,10 +83,10 @@ function CompactFooter({ year }: { year: number }) {
               <p className={styles.signature}>{copy.tagline}</p>
               <div className={styles.contacts}>
                 <a className={styles.contact} href={`mailto:${CONTACT_EMAIL}`}>
-                  {copy.email} <span aria-hidden="true">↗</span>
+                  {copy.email} <ArrowUpRight size={13} aria-hidden="true" />
                 </a>
                 <a className={styles.contact} href={getWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
-                  WhatsApp <span aria-hidden="true">↗</span>
+                  WhatsApp <ArrowUpRight size={13} aria-hidden="true" />
                 </a>
               </div>
             </div>
@@ -131,7 +132,7 @@ function CompactFooter({ year }: { year: number }) {
                   if (lenis) lenis.scrollTo(0, { immediate, userData: { navigation: true } });
                   else window.scrollTo({ top: 0, behavior: immediate ? "instant" : "smooth" });
                 }}>
-                  {copy.top} <span aria-hidden="true">↑</span>
+                  {copy.top} <ArrowUp size={13} aria-hidden="true" />
                 </a>
               </div>
             </div>

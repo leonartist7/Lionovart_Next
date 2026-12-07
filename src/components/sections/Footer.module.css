@@ -33,7 +33,8 @@
   max-width: 20ch;
   margin: 0;
   font: 600 clamp(1.65rem, 2.8vw, 2.75rem)/1.04 var(--font-clash-display), sans-serif;
-  letter-spacing: -.025em;
+  letter-spacing: -.022em;
+  word-spacing: .045em;
   text-wrap: balance;
 }
 
@@ -52,7 +53,7 @@
   line-height: 1.25;
   transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
-.contact span, .backTop span { color: #ffdaaa; }
+.contact svg, .backTop svg { color: #ffdaaa; }
 .contact:hover {
   border-color: #f9d5a58c;
   background: #ffe3b521;
@@ -116,12 +117,12 @@
 .backTop { flex: none; gap: .32rem; font-size: .75rem; white-space: nowrap; }
 
 .markMask {
-  --mark-size: 19vw;
+  --mark-size: 16.65vw;
   display: flex;
   justify-content: center;
   overflow: clip;
   margin-top: clamp(.5rem, 1.65vw, 1.5rem);
-  height: calc(var(--mark-size) * .675);
+  height: calc(var(--mark-size) * .70);
   padding-top: calc(var(--mark-size) * .035);
 }
 
@@ -138,7 +139,7 @@
 .letter { display: block; opacity: 1; }
 .letter > span {
   display: block;
-  background: linear-gradient(180deg, #fff 10%, #ffffffed 46%, #ffe8ecce 66%, #d32b4d61 90%, #20040a0a 100%);
+  background: linear-gradient(180deg, #fff 10%, #ffffffed 48%, #ffe8ecdc 65%, #e9b0baac 77%, #d32b4d61 91%, #20040a0a 100%);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
