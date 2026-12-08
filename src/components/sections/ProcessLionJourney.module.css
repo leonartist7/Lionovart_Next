@@ -259,3 +259,10 @@
   .steps { gap: 1.45rem; }
   .visualSlot { grid-column: 2; grid-row: 2; }
 }
+
+/* Keep the prior image-led alternating timeline; give the artworks breathing room. */
+.panel{width:min(100%,80rem)}
+.visualSlot{align-self:center}
+.card{position:relative}
+.select{position:absolute;inset:0}
+@media(min-width:768px){.steps{gap:clamp(1.4rem,3vw,2.7rem)}.card{padding:clamp(1rem,2.4vw,1.8rem)}}
