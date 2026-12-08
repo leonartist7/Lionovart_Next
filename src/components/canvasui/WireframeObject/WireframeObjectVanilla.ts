@@ -18,6 +18,8 @@ export interface WireframeObjectOptions {
   opacity?: number;
   /** Optional scroll clock for a continuous transition from wireframe to glass. */
   glassProgress?: (() => number) | null;
+  /** Optional scroll clock for the same surface taking on a polished gold finish. */
+  goldProgress?: (() => number) | null;
   /** Fold angle in degrees above which an edge counts as a crease and is drawn. Silhouettes are always drawn. */
   creaseAngle?: number;
   /** Opacity of the dashed lines hidden behind the surface (0 hides them). */
@@ -92,6 +94,7 @@ const DEFAULTS: Required<WireframeObjectOptions> = {
   lineWidth: 1,
   opacity: 1,
   glassProgress: null,
+  goldProgress: null,
   creaseAngle: 30,
   hiddenLines: 0.22,
   topology: 0.1,
@@ -1454,6 +1457,7 @@ export function createWireframeObject(
     if (glass) {
       const surface = prepassGeometry.toNonIndexed();
       surface.computeVertexNormals();
+      glass.setBounds(data.min.y, data.max.y);
       glassMesh = new THREE.Mesh(surface, glass.material);
       glassMesh.renderOrder = .5;
       modelRoot.add(glassMesh);
@@ -1704,13 +1708,19 @@ export function createWireframeObject(
     if (nodeMesh) nodeMesh.visible = config.nodes && config.nodeSize > 0;
     if (hiddenLines) hiddenLines.visible = config.hiddenLines > 0;
 
+    let showWire = true;
     if (glass && glassMesh) {
       const finish = THREE.MathUtils.clamp(config.glassProgress?.() ?? 0, 0, 1);
-      glassMesh.visible = finish > .002;
+      const gold = THREE.MathUtils.clamp(config.goldProgress?.() ?? 0, 0, 1);
+      glassMesh.visible = finish > 0;
       glass.backdrop.visible = glassMesh.visible;
-      glass.material.opacity = finish;
-      uniforms.uOpacity.value *= 1 - .83 * finish;
+      glass.update(finish, gold, elapsed, delta);
+      uniforms.uOpacity.value *= 1 - finish * (.87 + .13 * gold);
+      showWire = finish < 1 || gold < 1;
     }
+    if (visibleLines) visibleLines.visible = showWire;
+    if (hiddenLines) hiddenLines.visible &&= showWire;
+    if (nodeMesh) nodeMesh.visible &&= showWire;
 
     renderer.setRenderTarget(sceneTarget);
     renderer.setClearColor(0x000000, 0);

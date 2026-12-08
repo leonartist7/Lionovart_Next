@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "review/process-gold-morph": false
+    }
+  }
+}

@@ -1,6 +1,50 @@
 import * as THREE from "three";
 
-/** A transparent glass pass with studio reflections and a refraction-only backdrop. */
+// Adapted from Canvas UI's Chrome Object reflection model. The same studio
+// bands and flowing normals light the gold as it spreads over the glass.
+const FINISH_FRAGMENT = `
+  uniform float uGlassFill;
+  uniform float uGoldFill;
+  uniform float uFinishTime;
+  uniform vec2 uStudioAim;
+  uniform vec3 uGoldTint;
+  varying vec2 vFinishPosition;
+
+  float risingFinish(float progress, float height, float softness) {
+    float front = mix(-softness, 1.0 + softness, progress);
+    return 1.0 - smoothstep(front - softness, front + softness, clamp(height, 0.0, 1.0));
+  }
+
+  float studioBand(float value, float center, float width, float feather) {
+    return 1.0 - smoothstep(width, width + feather, abs(value - center));
+  }
+
+  vec3 polishedGold(vec3 normal, vec3 viewDir, float rim) {
+    vec2 p = vFinishPosition;
+    float phase = uFinishTime * .24;
+    vec3 ripples = vec3(
+      cos(p.y * 8.0 + p.x * 5.2 + phase) * .065,
+      sin(p.x * 9.0 - p.y * 5.4 - phase * .8) * .10,
+      0.0
+    );
+    vec3 reflecting = normalize(normal + ripples);
+    vec3 ray = reflect(-viewDir, reflecting);
+    float azimuth = atan(ray.x, ray.z) + uStudioAim.x;
+    float elevation = asin(clamp(ray.y, -1.0, 1.0)) + uStudioAim.y;
+    float feather = .13 + length(fwidth(ray)) * .55;
+    float side = studioBand(azimuth, -.83, .12, feather)
+      * studioBand(elevation, .22, .58, .25);
+    float strip = studioBand(elevation, .28, .042, feather)
+      * studioBand(azimuth, .08, .86, .32);
+    float low = studioBand(elevation, -.43, .05, feather * 1.45);
+    float ceiling = smoothstep(.5, .99, ray.y);
+    vec3 studio = vec3(.30, .255, .20) + vec3(.29, .26, .21) * (elevation + 1.0)
+      + vec3(1.0, .98, .92) * (side * 1.05 + strip * .94 + low * .52 + ceiling * 1.2);
+    return studio * mix(uGoldTint, vec3(1.0, .92, .74), rim * .55);
+  }
+`;
+
+/** Refractive glass and flowing gold share a surface, lighting and camera. */
 export function createGlassFinish(
   renderer: THREE.WebGLRenderer,
   camera: THREE.PerspectiveCamera,
@@ -77,10 +121,54 @@ export function createGlassFinish(
     depthWrite: false,
   });
 
+  const finishBounds = { value: new THREE.Vector2(0, 1) };
+  const glassFill = { value: 0 };
+  const goldFill = { value: 0 };
+  const time = { value: 0 };
+  const aim = { value: new THREE.Vector2() };
+  const aimTarget = new THREE.Vector2();
+
+  const pointer = (event: PointerEvent) => {
+    if (event.pointerType === "touch") return;
+    aimTarget.set(.17 * (event.clientX / window.innerWidth * 2 - 1),
+      .12 * (1 - event.clientY / window.innerHeight * 2));
+  };
+  const resetAim = () => aimTarget.set(0, 0);
+  window.addEventListener("pointermove", pointer, { passive: true });
+  window.addEventListener("blur", resetAim);
+
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
-      float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.0);
-      outgoingLight += vec3(0.035, 0.016, 0.025) + rim * vec3(0.48, 0.29, 0.26);
+    Object.assign(shader.uniforms, {
+      uFinishBounds: finishBounds, uGlassFill: glassFill, uGoldFill: goldFill,
+      uFinishTime: time, uStudioAim: aim, uGoldTint: { value: new THREE.Color("#e8c37a") },
+    });
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", `
+      #include <common>
+      uniform vec2 uFinishBounds;
+      varying vec2 vFinishPosition;
+    `).replace("#include <begin_vertex>", `
+      #include <begin_vertex>
+      vFinishPosition = vec2(position.x, position.y - uFinishBounds.x) / uFinishBounds.y;
+    `);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
+      #include <common>
+      ${FINISH_FRAGMENT}
+    `).replace("#include <opaque_fragment>", `
+      vec3 finishNormal = normalize(normal);
+      vec3 finishView = normalize(vViewPosition);
+      float rim = pow(1.0 - clamp(dot(finishNormal, finishView), 0.0, 1.0), 2.0);
+      float height = vFinishPosition.y + vFinishPosition.x * .21
+        + sin(vFinishPosition.x * 9.5) * .05;
+      float glass = risingFinish(uGlassFill, height, .29);
+      float gold = risingFinish(uGoldFill, height, .28);
+      outgoingLight += vec3(.035, .016, .025) + rim * vec3(.59, .40, .37);
+      if (uGoldFill > 0.0) {
+        outgoingLight = mix(outgoingLight, polishedGold(finishNormal, finishView, rim), gold);
+      }
+      diffuseColor.a *= glass;
+      #ifdef USE_TRANSMISSION
+        material.transmissionAlpha = mix(material.transmissionAlpha, 1.0, gold);
+      #endif
       #include <opaque_fragment>
     `);
   };
@@ -88,11 +176,22 @@ export function createGlassFinish(
   return {
     material,
     backdrop,
+    setBounds(min: number, max: number) {
+      finishBounds.value.set(min, Math.max(max - min, 1e-4));
+    },
+    update(glass: number, gold: number, elapsed: number, delta: number) {
+      glassFill.value = glass;
+      goldFill.value = gold;
+      time.value = elapsed;
+      aim.value.lerp(aimTarget, 1 - Math.exp(-delta * 3.5));
+    },
     resize() {
       const height = 24 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
       backdrop.scale.set(height * camera.aspect, height, 1);
     },
     dispose() {
+      window.removeEventListener("pointermove", pointer);
+      window.removeEventListener("blur", resetAim);
       camera.remove(backdrop);
       scene.environment = null;
       backdrop.geometry.dispose();

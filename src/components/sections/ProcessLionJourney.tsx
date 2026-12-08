@@ -11,6 +11,11 @@ import ProcessVisual, { ProcessEmblem } from "./ProcessVisual";
 
 const CHAPTER_LINKS = new Set(["#about", "#partnership", "#process", "#closing-studio", "#closing-cta", "#footer-compact", "#footer-finale"]);
 
+function easeBetween(value: number, start: number, end: number) {
+  const progress = Math.min(1, Math.max(0, (value - start) / Math.max(1, end - start)));
+  return progress * progress * (3 - 2 * progress);
+}
+
 const STRANDS = Array.from({ length: 12 }, (_, index) => {
   const offset = index * 6;
   return `M ${250 + offset} -50 C ${280 + offset} 160 ${65 + offset} 140 ${80 + offset} 320
@@ -60,7 +65,7 @@ export default function ProcessLionJourney() {
   const list = useRef<HTMLOListElement>(null);
   const fill = useRef<HTMLDivElement>(null);
   const emblem = useRef<HTMLDivElement>(null);
-  const glass = useRef(0);
+  const finish = useRef({ glass: 0, gold: 0 });
   const manual = useRef<number | null>(null);
   const current = useRef(0);
   const redraw = useRef<() => void>(() => {});
@@ -75,6 +80,7 @@ export default function ProcessLionJourney() {
     if (!host || !timeline || !line) return;
 
     const nodes = [...timeline.querySelectorAll<HTMLElement>("[data-process-node]")];
+    const wide = window.matchMedia("(min-width: 768px)");
     let frame = 0;
     let visible = false;
     let positions: number[] = [];
@@ -87,14 +93,16 @@ export default function ProcessLionJourney() {
       const first = positions[0];
       const last = positions[positions.length - 1];
       const top = timeline.getBoundingClientRect().top;
-      const marker = innerHeight * .64 - top;
-      const span = Math.max(1, positions[1] - first);
-      const progressToElevate = (innerHeight * .51 - top - first) / span;
-      const formation = Math.min(1, Math.max(0, (progressToElevate - .24) / .62));
-      const finish = formation * formation * (3 - 2 * formation);
-      if (glass.current !== finish) {
-        glass.current = finish;
-        emblem.current?.style.setProperty("--emblem-glass", String(finish));
+      const marker = (wide.matches ? innerHeight * .64 : Math.min(innerHeight * .42, 320)) - top;
+      const elevate = positions[1];
+      const create = positions[2];
+      const glass = easeBetween(marker, first + (elevate - first) * .28, elevate);
+      const gold = easeBetween(marker, elevate + (create - elevate) * .18, create);
+      if (finish.current.glass !== glass || finish.current.gold !== gold) {
+        finish.current.glass = glass;
+        finish.current.gold = gold;
+        emblem.current?.style.setProperty("--emblem-glass", String(glass));
+        emblem.current?.style.setProperty("--emblem-gold", String(gold));
       }
       const selected = manual.current;
       const scrollProgress = (marker - first) / Math.max(1, last - first);
@@ -246,7 +254,7 @@ export default function ProcessLionJourney() {
             <div ref={fill} className={styles.progress} aria-hidden="true" />
             <div ref={emblem} className={styles.emblemRail} data-process-emblem-rail aria-hidden="true">
               <div className={styles.emblemSticky} data-process-emblem-sticky>
-                <ProcessEmblem progress={glass} />
+                <ProcessEmblem finish={finish} />
               </div>
             </div>
             <ol ref={list} className={styles.steps} role="list">

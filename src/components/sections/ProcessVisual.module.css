@@ -30,7 +30,6 @@
   inset: 8%;
   width: 84%;
   height: 84%;
-  fill: #f9d1c66c;
   fill-opacity: var(--emblem-glass, 0);
   stroke: #f6dbac;
   opacity: .84;
@@ -38,6 +37,9 @@
 }
 
 .outline:has(.renderer[data-ready="true"]) .fallback { opacity: 0; }
+.finishShade { stop-color: color-mix(in srgb, #903f6490, #835019 calc(var(--emblem-gold, 0) * 100%)); }
+.finishMidtone { stop-color: color-mix(in srgb, #efb4c294, #e8ba67 calc(var(--emblem-gold, 0) * 100%)); }
+.finishHighlight { stop-color: color-mix(in srgb, #fff4e8d0, #fff1bd calc(var(--emblem-gold, 0) * 100%)); }
 
 .filledMark {
   position: absolute;

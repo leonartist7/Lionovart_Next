@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import s from "./ProcessVisual.module.css";
 
@@ -15,7 +15,7 @@ const ARTWORK = [
   { primary: "growth.webp", secondary: "systems.webp" },
 ];
 
-function BlueprintRenderer({ progress }: { progress: () => number }) {
+function BlueprintRenderer({ readGlass, readGold }: { readGlass: () => number; readGold: () => number }) {
   const [ready, setReady] = useState(false);
   return (
     <div className={s.renderer} data-ready={ready}>
@@ -24,17 +24,20 @@ function BlueprintRenderer({ progress }: { progress: () => number }) {
         glow={.23} scan={.18} scanSpeed={.48}
         depth={.22} bevel={.10} scale={2.95} fov={48} cameraDistance={4.5}
         floatIntensity={.56} rotationIntensity={.95} floatSpeed={1.55}
-        orbit={false} zoom={false} autoRotate={false} yOffset={-.28} glassProgress={progress}
+        orbit={false} zoom={false} autoRotate={false} yOffset={-.28}
+        glassProgress={readGlass} goldProgress={readGold}
         onLoad={() => setReady(true)} onError={() => setReady(false)}
         style={{ width: "100%", height: "100%" }} />
     </div>
   );
 }
 
-export function ProcessEmblem({ progress }: { progress: RefObject<number> }) {
+export function ProcessEmblem({ finish }: { finish: RefObject<{ glass: number; gold: number }> }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const readProgress = useCallback(() => progress.current, [progress]);
+  const readGlass = useCallback(() => finish.current.glass, [finish]);
+  const readGold = useCallback(() => finish.current.gold, [finish]);
+  const gradient = useId();
 
   useEffect(() => {
     const node = ref.current;
@@ -50,13 +53,20 @@ export function ProcessEmblem({ progress }: { progress: RefObject<number> }) {
     <div ref={ref} className={s.blueprint} data-process-blueprint aria-hidden="true">
       <div className={s.outline}>
         <svg className={s.fallback} viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-          <g strokeWidth="3.2" strokeLinejoin="miter">
+          <defs>
+            <linearGradient id={gradient} x1="0%" y1="100%" x2="95%" y2="0%">
+              <stop className={s.finishShade} offset="0%" />
+              <stop className={s.finishMidtone} offset="50%" />
+              <stop className={s.finishHighlight} offset="89%" />
+            </linearGradient>
+          </defs>
+          <g fill={`url(#${gradient})`} strokeWidth="3.2" strokeLinejoin="miter">
             <path d="M84 92H192V357H270L321 432H84Z" />
             <path d="M192 92L330 299V151H428V432H320L192 241Z" />
             <path d="M328 79L360 98L378 79L397 98L428 79V138H328Z" />
           </g>
         </svg>
-        {running && <BlueprintRenderer progress={readProgress} />}
+        {running && <BlueprintRenderer readGlass={readGlass} readGold={readGold} />}
       </div>
       <img className={s.filledMark} src="/images/Icon.avif" width={512} height={512}
         data-process-filled-mark alt="" loading="lazy" decoding="async" draggable={false} />
