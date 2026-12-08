@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { useLenis } from "lenis/react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { emitExperienceCue } from "../experience/experience-cues";
@@ -56,7 +55,6 @@ function ProcessSilk({ inView, entered }: { inView: boolean; entered: boolean })
 
 export default function ProcessLionJourney() {
   const { locale } = useLanguage();
-  const lenis = useLenis();
   const { label, heading, steps } = PROCESS_TIMELINE_COPY[locale];
   const stages = PROCESS_FILM_COPY[locale].stages;
   const panel = useRef<HTMLDivElement>(null);
@@ -164,10 +162,12 @@ export default function ProcessLionJourney() {
   useEffect(() => {
     let frame = 0;
     let timer = 0;
+    let settle = 0;
     let target: HTMLElement | null = null;
     const stop = () => {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
+      clearInterval(settle);
       frame = 0;
       target = null;
       layout.disconnect();
@@ -180,8 +180,7 @@ export default function ProcessLionJourney() {
         const top = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight,
           scrollY + target.getBoundingClientRect().top - 64));
         if (Math.abs(scrollY - top) < 2) return;
-        if (lenis) lenis.scrollTo(top, { immediate: true, force: true, userData: { navigation: true } });
-        else window.scrollTo({ top, behavior: "instant" });
+        window.scrollTo({ top, behavior: "instant" });
       });
     };
     const layout = new ResizeObserver(align);
@@ -195,7 +194,9 @@ export default function ProcessLionJourney() {
       const story = document.getElementById("top");
       if (story) layout.observe(story);
       align();
-      timer = window.setTimeout(stop, 3500);
+      // A pinned-scene refresh can restore its earlier scroll position without resizing again.
+      settle = window.setInterval(align, 220);
+      timer = window.setTimeout(stop, 3000);
     };
 
     window.addEventListener("hashchange", land);
@@ -216,7 +217,7 @@ export default function ProcessLionJourney() {
       window.removeEventListener("pointerdown", stop);
       window.removeEventListener("keydown", stop);
     };
-  }, [lenis]);
+  }, []);
 
   return (
     <div className={styles.journey} data-process-journey data-nav-surface="dark">
