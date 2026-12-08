@@ -236,3 +236,26 @@
   .silk[data-motion="true"] path { stroke-dashoffset: 0; opacity: 1; }
   .silk path, .progress::after, .card, .number { transition: none !important; }
 }
+
+/* Blueprint-to-ecosystem: preserve the existing timeline and chapter anchors. */
+.visualSlot { min-width: 0; grid-column: 2; grid-row: 2; }
+.step { row-gap: .6rem; }
+.meta { grid-row: 1; grid-column: 1; }
+.card { grid-row: 1; grid-column: 2; min-width: 0; }
+.select { z-index: 1; background: transparent; border: 0; padding: 0; }
+@media (min-width: 768px) {
+  .panel { width: min(100%, 76rem); }
+  .steps { gap: clamp(1.2rem, 3vw, 2.5rem); }
+  .step { grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr); gap: clamp(.55rem, 2vw, 1.6rem); }
+  .meta, .step:nth-child(even) .meta { grid-row: 1; grid-column: 2; justify-self: center; flex-direction: row; }
+  .desktopDuration { display: none; }
+  .duration { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+  .card { grid-column: 3; padding: clamp(1rem, 2.4vw, 1.8rem); }
+  .visualSlot { grid-row: 1; grid-column: 1; }
+  .step:nth-child(even) .visualSlot { grid-column: 3; }
+  .step:nth-child(even) .card { grid-column: 1; }
+}
+@media (max-width: 767px) {
+  .steps { gap: 1.45rem; }
+  .visualSlot { grid-column: 2; grid-row: 2; }
+}

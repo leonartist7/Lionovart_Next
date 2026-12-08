@@ -1,0 +1,26 @@
+.visual{position:relative;isolation:isolate;width:100%;min-width:0;aspect-ratio:5/3;overflow:hidden;border:1px solid #f4cba330;border-radius:1rem;background:#210b13;pointer-events:none;transition:border-color .4s ease,filter .4s ease}
+.art{display:block;width:100%;height:100%}
+.visual[data-active=true]{border-color:#e8bc7980}
+.visual[data-active=false]{filter:saturate(.72)}
+.renderer{position:absolute;inset:10% 27% 10%;opacity:0;transition:opacity .4s ease;pointer-events:none}
+.renderer[data-ready=true]{opacity:1}
+.visual:has(.renderer[data-ready=true]) .blueprintMark{opacity:0}
+.blueprintMark{transition:opacity .4s ease}
+.scan{opacity:0;transform:translateY(50px)}
+.visual[data-motion=true] .scan{animation:scan 5s ease-in-out infinite}
+.guideBack,.guideFront,.browser,.phone,.contentTile,.launchLeft,.launchRight,.launchMark{transform-box:fill-box;transform-origin:center}
+.visual[data-motion=true] .guideBack{animation:guideBack .85s cubic-bezier(.16,1,.3,1) both}
+.visual[data-motion=true] .guideFront{animation:guideFront .85s .1s cubic-bezier(.16,1,.3,1) both}
+.visual[data-motion=true] .browser{animation:arrive .65s cubic-bezier(.16,1,.3,1) both}
+.visual[data-motion=true] .phone{animation:arrive .7s .13s cubic-bezier(.16,1,.3,1) both}
+.visual[data-motion=true] .contentTile{animation:arrive .7s .22s cubic-bezier(.16,1,.3,1) both}
+.visual[data-motion=true] .launchLeft{animation:launchLeft .8s cubic-bezier(.16,1,.3,1) both}
+.visual[data-motion=true] .launchRight{animation:launchRight .8s cubic-bezier(.16,1,.3,1) both}
+.visual[data-motion=true] .launchMark{animation:arrive .7s cubic-bezier(.16,1,.3,1) both}
+@keyframes scan{0%,100%{opacity:0;transform:translateY(42px)}15%{opacity:1}85%{opacity:1;transform:translateY(209px)}}
+@keyframes guideBack{from{transform:translate(28px,6px) rotate(0)}to{transform:translate(0) rotate(-5deg)}}
+@keyframes guideFront{from{transform:translate(-28px,0) rotate(0)}to{transform:translate(0) rotate(4deg)}}
+@keyframes arrive{from{transform:translateY(12px) scale(.94)}to{transform:none}}
+@keyframes launchLeft{from{transform:translateX(22px)}to{transform:none}}
+@keyframes launchRight{from{transform:translateX(-22px)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.visual,.blueprintMark,.renderer{transition:none}.visual *{animation:none!important}}
