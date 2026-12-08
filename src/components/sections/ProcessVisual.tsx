@@ -57,7 +57,7 @@ function Guidelines() {
   return <div className={s.guidelines}>
     <div className={s.spread}>
       <div className={s.cover}>
-        <span className={s.folio}>LIONOVART® / 01</span>
+        <span className={s.folio}>LIONOVART / 01</span>
         <Emblem className={s.coverMark}/>
         <strong>Brand<br/>identity.</strong>
         <span className={s.folio}>VISUAL STANDARDS</span>
