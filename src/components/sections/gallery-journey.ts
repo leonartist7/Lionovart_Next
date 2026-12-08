@@ -5,8 +5,10 @@ export const GALLERY_DEPTH_STEP = 1600;
 const ABOUT_REVEAL_SCREENS = 2;
 const LAST_PROJECT_TAIL = .22;
 export const GALLERY_MAX_PROJECTS = 10;
-const PROJECT_REVEAL_START = .68;
-const PROJECT_REVEAL_END = 1.28;
+const PROJECT_REVEAL_START = .64;
+const PROJECT_REVEAL_END = 1.24;
+const PROJECT_REVEAL_SPAN = PROJECT_REVEAL_END - PROJECT_REVEAL_START;
+const projectWipe = (advance: number) => smooth((advance - PROJECT_REVEAL_START) / PROJECT_REVEAL_SPAN);
 
 /** The last viewed service is the first exhibit, with no duplicate across the gallery. */
 export function galleryWithCarry<T extends { slug: string }>(projects: readonly T[], carry: T) {
@@ -23,37 +25,28 @@ export function galleryProgress(top: number, height: number, viewport: number) {
   return clamp(-top / galleryScrollSpan(height, viewport));
 }
 
-/** Shared depth curve for an exhibit approaching, holding, then passing the viewer. */
-export function galleryDepthPose(advance: number) {
-  const approach = smooth((advance + .16) / .16);
-  const hold = smooth(advance / .26);
-  const departure = clamp((advance - .26) / .70);
-  const forward = Math.expm1(2.6 * departure) / Math.expm1(2.6);
-  const z = -350 - 480 * (1 - approach) + 350 * hold + 900 * forward;
-  return { approach, z, forward };
-}
-/** One readable exhibit at a time; departure travels through the viewing plane. */
+/** The screen stays in place. The incoming image wipes over the outgoing image. */
 export function galleryCardPose(progress: number, index: number, count: number) {
-  const advance = galleryTravel(progress,count)/GALLERY_DEPTH_STEP-index;
-  const {approach,z,forward} = galleryDepthPose(advance);
+  const advance = galleryTravel(progress, count) / GALLERY_DEPTH_STEP - index;
   const finalProject = index === count - 1;
-  const arrive = index === 0 ? approach : smooth((advance + .30) / .42);
-  const leave = finalProject ? smooth((advance - .99) / .20) : smooth((advance - .85) / .43);
-  const opacity = arrive * (1 - leave);
+  const reveal = index === 0 ? 1 : projectWipe(advance + 1);
+  const opacity = finalProject ? 1 - smooth((advance - .88) / .31) : Number(advance < PROJECT_REVEAL_END);
   return {
-    advance, z: z - 450 * forward, forward, opacity, visible: opacity > .001,
-    dissolve: finalProject ? smooth((advance - .74) / .38) : 0,
-    caption: (index === 0 ? approach : smooth((advance - .12) / .15)) * (1 - smooth((advance - .59) / .24)),
+    reveal,
+    opacity,
+    visible: reveal > .001 && opacity > .001,
+    caption: (index === 0 ? 1 : smooth((advance - .08) / .15)) * (1 - smooth((advance - .52) / .18)),
     playing: advance >= (index === 0 ? 0 : -.47) && advance <= (finalProject ? 1.06 : PROJECT_REVEAL_END),
   };
 }
 
-/** The next two rings remain ahead of the exhibit, on the same vanishing point. */
-export function galleryRingPose(progress: number, index: number, count: number) {
-  const pose = galleryCardPose(progress, index, count);
-  const z = pose.advance < -.16 ? -830 + (pose.advance + .16) * GALLERY_DEPTH_STEP : pose.z;
-  const opacity = .45 * smooth((pose.advance + 2.25) / .65) * (1 - smooth((pose.advance - 1.02) / .19));
-  return { z, opacity, visible: opacity > .001 };
+/** A sixth-turn restores the regular hexagon's silhouette at every project. */
+export function galleryGlassTurn(travel: number, projectCount: number, layer: number) {
+  const from = Math.max(0, Math.min(projectCount - 1, Math.floor(travel - PROJECT_REVEAL_START)));
+  const lead = (travel - from - PROJECT_REVEAL_START) / PROJECT_REVEAL_SPAN;
+  const lag = layer * .082;
+  const turn = from === projectCount - 1 ? 0 : smooth((lead - lag) / (1 - lag));
+  return { rotation: (from + turn) * 60, tilt: Math.sin(Math.PI * turn) };
 }
 
 /** Fade the gallery controls as the final artwork departs. */
@@ -92,6 +85,6 @@ export function galleryNavigationEase(velocity: number, distance: number, durati
 export function galleryProjectReveal(travel: number, projectCount: number) {
   const from = Math.floor(travel - PROJECT_REVEAL_START);
   if (from < 0 || from >= projectCount - 1) return null;
-  const progress = clamp((travel - from - PROJECT_REVEAL_START) / (PROJECT_REVEAL_END - PROJECT_REVEAL_START));
+  const progress = projectWipe(travel - from);
   return progress > 0 && progress < 1 ? { from, to: from + 1, progress } : null;
 }

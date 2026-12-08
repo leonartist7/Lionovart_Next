@@ -1,5 +1,3 @@
-import { galleryProjectReveal } from '../gallery-journey';
-
 // Host lifecycle adapted from Lionovart's Rakbank reveal at a9e7806.
 // Renderer and shaders: ACTY ee8e36a, public/studio/hex (see its source index).
 type Media = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
@@ -10,7 +8,7 @@ type Pass = {
   draw(p: number, time: number, options: {angle: number}): boolean;
   dispose(): void;
 };
-type Kind = 'cards' | 'gallery' | 'project';
+type Kind = 'cards' | 'gallery';
 const entry = '/studio/hex/renderer.js';
 const paper = '#f7f4ef';
 const clamp = (p: number) => Math.max(0, Math.min(1, p));
@@ -87,7 +85,6 @@ export function createSceneReveal(root: HTMLElement) {
   let pass: Pass | null=null, layer: HTMLDivElement | null=null;
   let gpu: HTMLCanvasElement | null=null, still: HTMLCanvasElement | null=null;
   let held=false, timeout=0;
-  let pair: ReturnType<typeof galleryProjectReveal> = null;
   const darkRoom = roomTexture(false), lightRoom = roomTexture(true);
   let prepareA: ReturnType<typeof frameTexture> | null=null, prepareB: ReturnType<typeof frameTexture> | null=null;
   const videoFrames = new Map<HTMLVideoElement, number>();
@@ -98,10 +95,9 @@ export function createSceneReveal(root: HTMLElement) {
   const clear=()=>{
     generation++;cancelAnimationFrame(frame);frame=0;clearTimeout(timeout);timeout=0;stopVideo();
     layer?.remove();delete root.dataset.actyArtwork;
-    root.style.removeProperty('--acty-project-coverage');
     delete root.dataset.actyStageInk;
     if(pass && gpu)release(pass,gpu);
-    pass=null;gpu=null;still=null;layer=null;prepareA=null;prepareB=null;held=false;kind=null;pair=null;
+    pass=null;gpu=null;still=null;layer=null;prepareA=null;prepareB=null;held=false;kind=null;
   };
   const fail=()=>{clear();failed=true;};
   const schedule=()=>{if(kind && !frame)frame=requestAnimationFrame(draw);};
@@ -129,7 +125,6 @@ export function createSceneReveal(root: HTMLElement) {
     const hide = () => {
       layer!.hidden = true;
       delete root.dataset.actyArtwork;
-      root.style.removeProperty('--acty-project-coverage');
       clearTimeout(timeout);
       timeout = 0;
       stopVideo();
@@ -148,11 +143,8 @@ export function createSceneReveal(root: HTMLElement) {
         from = darkRoom(width, height);
         to = lightRoom(width, height);
       } else {
-        const findProject = (index: number) =>
-          root.querySelector<HTMLElement>(`[data-gallery-index="${index}"] [data-screening-media]`);
-        const outgoing = kind === 'project' && pair ? findProject(pair.from)
-          : root.querySelector<HTMLElement>('[data-persistent-card][data-position=center] [data-screening-media]');
-        const incoming = findProject(kind === 'project' && pair ? pair.to : 0);
+        const outgoing = root.querySelector<HTMLElement>('[data-persistent-card][data-position=center] [data-screening-media]');
+        const incoming = root.querySelector<HTMLElement>('[data-gallery-index="0"] [data-screening-media]');
         if (!outgoing || !incoming) { hide(); return; }
         box = incoming.getBoundingClientRect();
         from = mediaAt(outgoing);
@@ -171,7 +163,7 @@ export function createSceneReveal(root: HTMLElement) {
       });
       const first = fullStage ? from : prepareA(from, w, h);
       if (!to || !pass) {
-        // The native cards and project sequence stay visible during lazy load.
+        // The native cards stay visible during lazy load.
         if (kind !== 'gallery') { hide(); return; }
         if (!held || still.width !== w || still.height !== h) {
           still.width = w;
@@ -192,13 +184,6 @@ export function createSceneReveal(root: HTMLElement) {
       root.dataset.actyArtwork = kind;
       if (fullStage) root.dataset.actyStageInk = p >= .25 ? 'dark' : 'light';
       gpu.hidden=false;still.hidden=true;
-      if (pair) {
-        root.style.setProperty('--acty-project-coverage', String(opacity));
-        layer.dataset.fromProject = String(pair.from);
-        layer.dataset.toProject = String(pair.to);
-        layer.dataset.fromMedia = from instanceof HTMLVideoElement ? 'video' : 'image';
-        layer.dataset.toMedia = to instanceof HTMLVideoElement ? 'video' : 'image';
-      }
       layer.dataset.progress=p.toFixed(4);layer.dataset.backend=pass.backend;
       clearTimeout(timeout);timeout=0;
       track(from, to);
@@ -229,16 +214,14 @@ export function createSceneReveal(root: HTMLElement) {
   root.addEventListener('playing', schedule, true);
   root.addEventListener('load', schedule, true);
   return {
-    update(opening: number, doorway: number, travel: number, count: number) {
+    update(opening: number, doorway: number) {
       const next: Kind | null = opening > .51 && opening < .92 ? 'cards'
-        : doorway > .49 && doorway < .96 ? 'gallery'
-        : travel > .54 && travel < count - .70 && count > 1 ? 'project' : null;
+        : doorway > .49 && doorway < .96 ? 'gallery' : null;
       if(!next || reduced.matches || document.hidden){if(kind)clear();failed=false;return;}
       if(failed)return;
       if(next!==kind)start(next);
-      pair = next === 'project' ? galleryProjectReveal(travel, count) : null;
       p = next === 'cards' ? ease(clamp((opening - .54) / .34))
-        : next === 'gallery' ? ease(clamp((doorway - .62) / .28)) : pair?.progress ?? 0;
+        : ease(clamp((doorway - .62) / .28));
       schedule();
     },
     dispose() {
