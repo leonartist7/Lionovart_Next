@@ -250,6 +250,7 @@ export default function ProcessLionJourney() {
                     </div>
                     <div className={styles.card}>
                       <div className={styles.cardHeader}>
+                        <span className={styles.stepIndex} aria-hidden="true">{String(index + 1).padStart(2, "0")} / 04</span>
                         <h3 id={titleId}>{stage}</h3>
                         <span className={styles.duration}>{duration}</span>
                       </div>
