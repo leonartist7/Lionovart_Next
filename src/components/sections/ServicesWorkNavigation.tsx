@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom";
 import { motion, useMotionValue, useMotionValueEvent, useSpring, useTransform, type MotionStyle } from "framer-motion";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
-import { galleryEnding, galleryProgress } from "./gallery-journey";
+import { galleryDeparture, galleryProgress } from "./gallery-journey";
 import { usePinnedScene } from "./service-world/PinnedScene";
 import { STORY_STATIC_QUERY } from "./gallery-layout";
 import { serviceGalleryHandoff } from "./service-gallery-handoff";
@@ -64,7 +64,7 @@ export default function ServicesWorkNavigation({ services, activeIndex, onSelect
       }
       const progress = serviceGalleryHandoff(work.top, height).progress;
       const count = Number(sceneTarget?.querySelector("[data-gallery-stage]")?.getAttribute("data-gallery-rows")) || 10;
-      const departure = galleryEnding(galleryProgress(work.top, work.height, height), count).dock;
+      const departure = galleryDeparture(galleryProgress(work.top, work.height, height), count);
       handoff.set(progress);
       visibility.set(progress > 0 ? departure : serviceVisibility);
     };

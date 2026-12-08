@@ -1,7 +1,9 @@
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (n: number) => { const p = clamp(n); return p * p * (3 - 2 * p); };
 export const GALLERY_DEPTH_STEP = 1600;
-export const GALLERY_WALK_END = .76;
+// About overlaps the last viewport of the runway and reveals over one more.
+const ABOUT_REVEAL_SCREENS = 2;
+const LAST_PROJECT_TAIL = .22;
 export const GALLERY_MAX_PROJECTS = 10;
 const PROJECT_REVEAL_START = .68;
 const PROJECT_REVEAL_END = 1.28;
@@ -12,15 +14,16 @@ export function galleryWithCarry<T extends { slug: string }>(projects: readonly 
 }
 
 export function galleryTravel(progress: number, projectCount: number) {
-  const stops = Math.max(1, projectCount);
-  // Lenis already settles wheel input. The tunnel itself follows distance
-  // directly, including the final branded exhibit after the last artwork.
-  return clamp(progress) / GALLERY_WALK_END * (stops + .5) * GALLERY_DEPTH_STEP;
+  return clamp(progress) * (Math.max(1, projectCount) + LAST_PROJECT_TAIL) * GALLERY_DEPTH_STEP;
+}
+export function galleryScrollSpan(height: number, viewport: number) {
+  return Math.max(1, height - viewport * ABOUT_REVEAL_SCREENS);
 }
 export function galleryProgress(top: number, height: number, viewport: number) {
-  return clamp(-top / Math.max(1, height - viewport * .85));
+  return clamp(-top / galleryScrollSpan(height, viewport));
 }
-/** The same depth curve carries artwork and the final branded exhibit. */
+
+/** Shared depth curve for an exhibit approaching, holding, then passing the viewer. */
 export function galleryDepthPose(advance: number) {
   const approach = smooth((advance + .16) / .16);
   const hold = smooth(advance / .26);
@@ -53,36 +56,21 @@ export function galleryRingPose(progress: number, index: number, count: number) 
   return { z, opacity, visible: opacity > .001 };
 }
 
-/** The logo travels as the next exhibit; it clears before the partnership copy. */
-export function galleryEnding(progress: number, projectCount = 10) {
-  const advance=galleryTravel(progress,projectCount)/GALLERY_DEPTH_STEP-projectCount;
-  const depth=galleryDepthPose(advance);
-  const departure=1-smooth((advance+.36)/.54);
-  return {
-    advance, z:Math.min(200,depth.z),
-    core:depth.approach*(1-smooth((advance-.42)/.36)),
-    coreScale:.76,
-    logo:1-smooth((advance+.04)/.16),
-    title:smooth((advance-.12)/.14),
-    copy:smooth((advance-.26)/.16),
-    release:1-smooth((progress-.91)/.025),
-    markSettle:0, links:0,
-    header:departure,dock:departure,navigation:departure,
-  };
+/** Fade the gallery controls as the final artwork departs. */
+export function galleryDeparture(progress: number, projectCount: number) {
+  const advance = galleryTravel(progress, projectCount) / GALLERY_DEPTH_STEP - projectCount;
+  return 1 - smooth((advance + .36) / .54);
 }
 export function galleryProjectProgress(index: number, projectCount: number) {
-  // Land at a close, fully opaque view, rather than the distant entry plane.
-  const target = Math.max(0, Math.min(Math.max(1, projectCount) - 1, index)) + .26;
-  let low = 0, high = GALLERY_WALK_END;
-  for (let step = 0; step < 40; step++) {
-    const middle = (low + high) / 2;
-    if (galleryTravel(middle, projectCount) / GALLERY_DEPTH_STEP < target) low = middle;
-    else high = middle;
-  }
-  return (low + high) / 2;
+  const count = Math.max(1, projectCount);
+  // Land at a close, fully opaque view of the exhibit.
+  return (Math.max(0, Math.min(count - 1, index)) + .26) / (count + LAST_PROJECT_TAIL);
 }
 export function galleryRunwayScreens(projectCount: number) {
-  return Math.max(5.4, Math.max(1, projectCount) * 1.28 + 2.5);
+  const count = Math.max(1, projectCount);
+  // Keep the existing scroll distance per project and end the runway at About.
+  const screensPerProject = (Math.max(5.4, count * 1.28 + 2.5) - .85) * .76 / (count + .5);
+  return (count + LAST_PROJECT_TAIL) * screensPerProject + ABOUT_REVEAL_SCREENS;
 }
 
 export function galleryStepTarget(current: number, requested: number | null, direction: number, projectCount: number) {

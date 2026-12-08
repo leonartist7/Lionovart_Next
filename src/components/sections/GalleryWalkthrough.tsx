@@ -15,9 +15,8 @@ import { prepareScreeningPosters, ScreeningMedia } from './ScreeningMedia';
 import { GALLERY_SERVICE_LABELS, type GalleryWork } from './selected-work/gallery';
 import { galleryLayout, galleryRingDiameter, galleryRingCenterOffset } from './gallery-layout';
 import { doorwayTitleOpacity, serviceGalleryHandoff } from './service-gallery-handoff';
-import { galleryCardPose, galleryRingPose, galleryEnding, galleryProjectProgress, galleryProgress, galleryTravel, galleryRunwayScreens, galleryStepTarget, galleryNavigationDuration, galleryNavigationEase, GALLERY_DEPTH_STEP } from './gallery-journey';
+import { galleryCardPose, galleryRingPose, galleryDeparture, galleryProjectProgress, galleryProgress, galleryScrollSpan, galleryTravel, galleryRunwayScreens, galleryStepTarget, galleryNavigationDuration, galleryNavigationEase, GALLERY_DEPTH_STEP } from './gallery-journey';
 import styles from './GalleryWalkthrough.module.css';
-import { partnershipDiscLayout } from './partnership-layout';
 
 function WorkTags({ work }: { work: GalleryWork }) {
   const tr = usePublicCopy();
@@ -90,7 +89,7 @@ function GalleryRing({ index, count, progress, entry }: { index: number; count: 
   return <motion.div className={styles.portalRing} data-gallery-ring={index} aria-hidden="true" style={{transform,opacity,visibility}}/>;
 }
 
-/** Scroll moves the exhibits through one stationary viewport, then reveals the studio mark. */
+/** Scroll moves the exhibits through one stationary viewport, and hands off to the studio introduction. */
 export default function GalleryWalkthrough({ projects, servicesCurves }: {
   projects: readonly GalleryWork[]; servicesCurves: boolean;
 }) {
@@ -103,12 +102,12 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
   const entry = useMotionValue(0), arrivalProgress = useMotionValue(0);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const currentProject = useRef(0);
-  const readingAnchor = useRef<{ projectIndex: number; slug: string | null; ending: boolean; focus: boolean } | null>(null);
+  const readingAnchor = useRef<{ projectIndex: number; slug: string | null; focus: boolean } | null>(null);
   const navigation = useRef({ ticket: 0, target: null as number | null });
   const [requested, setRequested] = useState<number | null>(null);
   const [previewError, setPreviewError] = useState(false);
   const onSelect = (slug: string) => setSelectedSlug(current => current === slug ? null : slug);
-  const [projectIndex, setProjectIndex] = useState(0), [ending, setEnding] = useState(false), [walking, setWalking] = useState(true);
+  const [projectIndex, setProjectIndex] = useState(0), [walking, setWalking] = useState(true);
   const projectCount = Math.max(1, projects.length);
   const pinned = !!scene?.target;
   useEffect(() => {
@@ -118,23 +117,21 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
   }, [pinned, active, projectIndex, projects]);
   const sharedPortal = !!scene?.target?.closest('[data-world-mode="media"]');
   const titleOpacity = useTransform(() => doorwayTitleOpacity(arrivalProgress.get()));
-  const coreOpacity = useTransform(progress,p=>galleryEnding(p,projectCount).core);
-  const coreTransform = useTransform(progress,p=>`translate3d(0,0,${galleryEnding(p,projectCount).z}px) translate(-50%,-50%) scale(.76)`);
-  const headlineOpacity = useTransform(progress,p=>{const ending=galleryEnding(p,projectCount);return ending.title*ending.release;});
-  const logoOpacity = useTransform(progress,p=>galleryEnding(p,projectCount).logo);
-  const copyOpacity = useTransform(progress,p=>{const ending=galleryEnding(p,projectCount);return ending.copy*ending.release;});
-  const [finaleVisible,setFinaleVisible]=useState(false);
-  const navOpacity = useTransform(()=>galleryEnding(progress.get(),projectCount).navigation*entry.get());
-  const readingState=useRef({ending:false,finale:false,walking:true});
-  useMotionValueEvent(progress,'change',p=>{
-    const nextProject=Math.min(projectCount-1,Math.max(0,Math.floor(galleryTravel(p,projectCount)/GALLERY_DEPTH_STEP)));
-    const finale=galleryEnding(p,projectCount);
-    const next={ending:finale.title>.01,finale:finale.title>.5,walking:finale.navigation>.1};
-    if(currentProject.current!==nextProject){currentProject.current=nextProject;setProjectIndex(nextProject);setSelectedSlug(null);}
-    if(next.ending!==readingState.current.ending){setEnding(next.ending);if(next.ending)setSelectedSlug(null);}
-    if(next.finale!==readingState.current.finale)setFinaleVisible(next.finale);
-    if(next.walking!==readingState.current.walking)setWalking(next.walking);
-    readingState.current=next;
+  const navOpacity = useTransform(() => galleryDeparture(progress.get(), projectCount) * entry.get());
+  const canNavigate = useRef(true);
+  useMotionValueEvent(progress, 'change', p => {
+    const nextProject = Math.min(projectCount - 1, Math.max(0, Math.floor(galleryTravel(p, projectCount) / GALLERY_DEPTH_STEP)));
+    if (currentProject.current !== nextProject) {
+      currentProject.current = nextProject;
+      setProjectIndex(nextProject);
+      setSelectedSlug(null);
+    }
+    const next = galleryDeparture(p, projectCount) > .1;
+    if (next !== canNavigate.current) {
+      canNavigate.current = next;
+      setWalking(next);
+      if (!next) setSelectedSlug(null);
+    }
   });
   useEffect(() => {
     const anchor=runway.current,surface=stage.current;
@@ -147,7 +144,6 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
       const layout=galleryLayout(innerWidth,innerHeight,document.documentElement.clientWidth,rem);
       const captions=[...surface.querySelectorAll<HTMLElement>('[data-work-tags]')];
       const captionHeight=Math.max(layout.captionAllowance,...captions.map(node=>node.offsetHeight));
-      const disc=partnershipDiscLayout(document.documentElement.clientWidth,innerHeight,rem);
       // Complete all reads before any style write. No animated media box is observed.
       docTop=scrollY+box.top;runwayHeight=box.height;
       surface.style.setProperty('--gallery-ring-size',`${galleryRingDiameter(layout,captionHeight)}px`);
@@ -155,7 +151,6 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
       surface.style.setProperty('--gallery-caption-width',`${layout.captionWidth}px`);
       surface.style.setProperty('--gallery-panel-top',`${layout.panelTop}%`);
       surface.style.setProperty('--gallery-panel-width',`${layout.panelWidth}px`);
-      surface.style.setProperty('--partnership-disc-size',`${disc.diameter}px`);
       surface.dataset.galleryAxis=layout.vertical?'vertical':'horizontal';
       surface.dataset.galleryCompact=String(layout.compact);
       surface.dataset.geometryReads=String(++reads);
@@ -206,36 +201,34 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
       if (pinned && surface.dataset.chapterActive !== 'true') return;
       const cards = [...surface.querySelectorAll<HTMLElement>('[data-static-project]')];
       const visible = cards.find(card => { const box = card.getBoundingClientRect(); return box.bottom > innerHeight * .2 && box.top < innerHeight; });
-      const atEnding = pinned ? finaleVisible : !visible && (surface.querySelector('[data-partnership-static-mark]')?.getBoundingClientRect().top ?? Infinity) < innerHeight;
-      const index = pinned ? currentProject.current : Math.max(0, cards.indexOf(visible!));
+      if (!pinned && !visible) return;
+      const index = pinned ? currentProject.current : cards.indexOf(visible!);
       readingAnchor.current = { projectIndex: index, slug: selectedSlug ?? projects[index]?.slug ?? null,
-        ending: atEnding, focus: surface.contains(document.activeElement) };
+        focus: surface.contains(document.activeElement) };
     };
     window.addEventListener('lionovart:story-layout-will-change', remember);
     return () => window.removeEventListener('lionovart:story-layout-will-change', remember);
-  }, [pinned, finaleVisible, selectedSlug, projects, runway, stage]);
+  }, [pinned, selectedSlug, projects, runway, stage]);
 
   useEffect(() => {
     const remembered = readingAnchor.current;
     readingAnchor.current = null;
-    // A later-page anchor must not be mistaken for a gallery resize restore.
-    if (!remembered && location.hash && !['#selected-work', '#partnership'].includes(location.hash)) return;
-    // Geometry can move the gallery under a reader who was in another chapter.
-    // Only an explicit gallery bookmark or gallery anchor owns restoration.
-    if (!remembered && !['#selected-work', '#partnership'].includes(location.hash)) return;
+    // Only an explicit gallery bookmark or anchor owns restoration.
+    if (!remembered && location.hash !== '#selected-work') return;
     let frame = 0;
     const land = () => { frame = requestAnimationFrame(() => {
       const anchor = runway.current; if (!anchor) return;
       const box = anchor.getBoundingClientRect();
-      const offset = remembered && pinned ? (box.height - innerHeight * .85) * (remembered.ending ? .98 : galleryProjectProgress(remembered.projectIndex, projectCount)) : location.hash === '#partnership' && pinned ? (box.height - innerHeight * .85) * .98 : pinned && location.hash === '#selected-work' ? -innerHeight * .52 : 0;
-      const staticEnding = !pinned && (remembered?.ending || location.hash === '#partnership') ? stage.current?.querySelector('[data-partnership-static-mark], [data-gallery-ending]') : null;
+      const offset = pinned && remembered ? galleryScrollSpan(box.height, innerHeight) * galleryProjectProgress(remembered.projectIndex, projectCount)
+        : pinned ? -innerHeight * .52 : 0;
       const project = remembered?.slug ? [...(stage.current?.querySelectorAll<HTMLElement>('[data-static-project], [data-gallery-project]') ?? [])].find(node => (node.dataset.staticProject ?? node.dataset.galleryProject) === remembered.slug) : null;
-      const target = !pinned && project && !remembered?.ending ? scrollY + project.getBoundingClientRect().top - 6 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) : staticEnding ? scrollY + staticEnding.getBoundingClientRect().top - 96 : scrollY + box.top + offset;
+      const headingSpace = 6 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+      const target = !pinned && project ? scrollY + project.getBoundingClientRect().top - headingSpace : scrollY + box.top + offset;
       if (lenis) lenis.scrollTo(target, { immediate: true, force: true, userData: { navigation: true } });
       else window.scrollTo({ top: target, behavior: 'instant' });
       if (remembered?.focus) {
         frame = requestAnimationFrame(() => {
-          const equivalent = remembered.ending ? stage.current?.querySelector<HTMLButtonElement>('[data-partnership-action] button') : project?.matches('button') ? project : project?.querySelector<HTMLButtonElement>('button');
+          const equivalent = project?.matches('button') ? project : project?.querySelector<HTMLButtonElement>('button');
           if (equivalent && !equivalent.closest('[inert]')) equivalent.focus({ preventScroll: true });
         });
       }
@@ -288,41 +281,37 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
       if (ticket !== navigation.current.ticket) return;
       const anchor = runway.current; if (!anchor) return;
       const box = anchor.getBoundingClientRect();
-      const p = target >= projectCount ? .98 : galleryProjectProgress(target, projectCount);
-      const y = scrollY + box.top + p * (box.height - innerHeight * .85);
+      const about = target === projectCount ? document.getElementById('about') : null;
+      const y = about
+        ? scrollY + about.getBoundingClientRect().top - 64
+        : scrollY + box.top + galleryProjectProgress(target, projectCount) * galleryScrollSpan(box.height, innerHeight);
+      const finish = () => {
+        if (ticket !== navigation.current.ticket) return;
+        complete();
+        about?.focus({ preventScroll: true });
+      };
       const distance = y - scrollY;
       const duration = galleryNavigationDuration(distance, innerHeight);
       // Lenis exposes velocity in px/frame; carry it into the new curve in px/sec.
       const easing = galleryNavigationEase((lenis?.velocity ?? 0) * 60, distance, duration);
-      if (lenis) lenis.scrollTo(y, { duration, lerp: 0, easing, lock: false, userData: { navigation: true }, onComplete: complete });
-      else { window.scrollTo({ top: y, behavior: 'smooth' }); complete(); }
+      if (lenis) lenis.scrollTo(y, { duration, lerp: 0, easing, lock: false, userData: { navigation: true }, onComplete: finish });
+      else { window.scrollTo({ top: y, behavior: 'smooth' }); finish(); }
     }, () => {
       if (ticket !== navigation.current.ticket) return;
       complete(); setPreviewError(true);
     });
   };
 
-  const continueToResults = () => {
-    const target = document.getElementById('client-results') ?? document.getElementById('client-experience');
-    if (!target) return;
-    history.replaceState(null, '', `#${target.id}`);
-    const top = scrollY + target.getBoundingClientRect().top - 64;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (lenis) lenis.scrollTo(top, { duration: 1.1, immediate: reduced, userData: { navigation: true } });
-    else window.scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
-  };
-
   const galleryDock = scene?.galleryDock;
   const galleryNavigation = <motion.nav className={styles.navigation} data-gallery-navigation data-island-contained={!!galleryDock} aria-busy={requested !== null} style={{ opacity: navOpacity }} aria-label={fr ? 'Parcourir les projets' : 'Browse the gallery'} inert={!walking} aria-hidden={!walking}>
           <button type="button" onClick={() => move(-1)} disabled={(requested ?? projectIndex) === 0} aria-label={tr('Previous works')}><ArrowLeft className={styles.horizontalArrow} aria-hidden="true" /><ArrowUp className={styles.verticalArrow} aria-hidden="true" /></button>
           <span aria-live="polite">{String(projectIndex + 1).padStart(2, '0')} <i>/ {String(projectCount).padStart(2, '0')}</i></span>
-          <button type="button" onClick={() => move(1)} aria-label={(requested ?? projectIndex) >= projectCount - 1 ? tr('One partnership') : tr('Next works')}><ArrowRight className={styles.horizontalArrow} aria-hidden="true" /><ArrowDown className={styles.verticalArrow} aria-hidden="true" /></button>
+          <button type="button" onClick={() => move(1)} aria-label={(requested ?? projectIndex) >= projectCount - 1 ? (fr ? 'À propos du studio' : 'About the studio') : tr('Next works')}><ArrowRight className={styles.horizontalArrow} aria-hidden="true" /><ArrowDown className={styles.verticalArrow} aria-hidden="true" /></button>
         </motion.nav>;
 
   return <section id="selected-work" className={styles.section} data-gallery="compact" data-gallery-story data-nav-surface="light"
     data-scroll-title-skip data-curves={servicesCurves} aria-label={fr ? 'Nos réalisations' : 'Selected Work'}>
     <div ref={runway} className={styles.runway} data-gallery-runway style={{ '--gallery-runway': `${galleryRunwayScreens(projectCount) * 100}svh` } as CSSProperties}>
-      <span id="partnership" className={styles.partnershipAnchor} aria-hidden="true" />
       <ScenePortal><div ref={stage} className={styles.stage} data-scroll-title-skip data-dissolve-stage data-gallery-stage data-gallery-rows={projectCount} data-scene-chapter="work" data-walkthrough-pinned={pinned}
         onClick={() => { if (selectedSlug) setSelectedSlug(null); }}
         onKeyDown={event => { if (event.key === 'Escape' && selectedSlug) { setSelectedSlug(null); event.stopPropagation(); } }}>
@@ -340,11 +329,8 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
             {projects.map((work, index) =>
               <GalleryPanel key={work.slug} work={work} index={index} count={projectCount}
                 progress={progress} entry={entry} selected={selectedSlug === work.slug}
-                active={active && !ending} current={index === projectIndex} onSelect={onSelect} />)}
+                active={active} current={index === projectIndex} onSelect={onSelect} />)}
           </div>
-          <motion.div className={styles.redCore} data-gallery-red-core aria-hidden="true" style={{opacity:coreOpacity,transform:coreTransform}}>
-            <motion.img src="/images/lionovart-icon.svg" className={styles.discLogo} data-gallery-logo alt="" width={160} height={160} style={{opacity:logoOpacity}}/>
-          </motion.div>
         </div> : <div className={styles.staticGrid}>
           {projects.map(work => <button type="button" key={work.slug} data-static-project={work.slug} className={styles.staticProject} data-focused={selectedSlug === work.slug} data-dimmed={!!selectedSlug && selectedSlug !== work.slug}
             onClick={event => { event.stopPropagation(); event.currentTarget.focus({ preventScroll: true }); onSelect(work.slug); }} aria-label={`Focus work: ${work.name}`} aria-pressed={selectedSlug === work.slug}>
@@ -352,11 +338,6 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
             <span className={styles.projectCaption}><WorkTags work={work} /></span>
           </button>)}
         </div>}
-        {!pinned && <div className={styles.staticMark} data-partnership-static-mark><img src="/images/lionovart-icon.svg" alt="LIONOVART" width={160} height={160}/></div>}
-        <motion.div className={styles.ending} data-gallery-ending aria-hidden={pinned&&!finaleVisible}>
-          <motion.h2 style={{opacity:pinned?headlineOpacity:1}}>{locale==='en'?'One Partnership':tr('One partnership')}</motion.h2>
-          <motion.p style={{opacity:pinned?copyOpacity:1}}>{tr('Designing your legacy')}</motion.p>
-        </motion.div>
         {previewError && <motion.p className={styles.previewError} style={{ opacity: pinned ? navOpacity : 1 }} aria-hidden={pinned && !walking} role="status">{fr ? 'Aperçu indisponible. Réessayez.' : 'Preview unavailable. Please try again.'}</motion.p>}
         {pinned && (galleryDock ? createPortal(galleryNavigation, galleryDock) : galleryNavigation)}
       </div></ScenePortal>

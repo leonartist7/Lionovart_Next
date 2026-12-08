@@ -206,8 +206,6 @@
   .step:has(.select:hover) .card { border-color: #efb77591; }
 }
 
-.closingSurface { position: relative; background: #030407; scroll-margin-top: 0; }
-
 @media (min-width: 768px) {
   .track { --spine-x: 50%; }
   .steps { gap: clamp(.7rem, 1.5vw, 1.2rem); }

@@ -7,7 +7,7 @@ import LionJourney from "@/components/sections/lion-journey/LionJourney";
 import { WorkBrowseProvider } from "./selected-work/WorkBrowse";
 
 import AboutScene from "./AboutScene";
-import SeasonalCampaigns from "./services/SeasonalCampaigns";
+import ClosingCTA from "./ClosingCTA";
 import ServicesSwitcher from "@/components/sections/ServicesSwitcher";
 import SelectedWork from "@/components/sections/SelectedWork";
 import ProcessExperience from "@/components/sections/ProcessExperience";
@@ -46,14 +46,13 @@ export function PageBuilder() {
         </ServiceWorld>
         </WorkBrowseProvider>
         <AboutScene />
-        <SeasonalCampaigns compact />
-
-
-        {/* Personal introduction -> Brands Elevated/results -> Process. */}
+        <ProcessExperience />
         <div id="client-experience">
           <NovaSection id="testimonials"><Testimonials /></NovaSection>
         </div>
-        <ProcessExperience />
+        <div id="closing-studio" className="relative bg-[#030407]" data-nav-surface="dark" data-nova-section="closing-cta">
+          <ClosingCTA workShowcase />
+        </div>
       </div>
     </TrailAttractionProvider>
   );

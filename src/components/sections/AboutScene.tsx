@@ -12,7 +12,7 @@ export default function AboutScene() {
     const node = section.current;
     if (!node) return;
     const preference = matchMedia('(prefers-reduced-motion: reduce), (max-height:560px)');
-    let frame = 0, landingFrame = 0, landed = false;
+    let frame = 0;
     const sync = () => {
       frame = 0;
       const animated = !preference.matches && document.querySelector<HTMLElement>('[data-service-world]')?.dataset.storyStatic === 'false';
@@ -40,29 +40,16 @@ export default function AboutScene() {
       node.inert = p < .03;
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
-    const land = (event?: Event) => {
-      if (event?.type === 'hashchange') landed = false;
-      if (landed || location.hash !== '#about' || document.documentElement.dataset.splashComplete !== 'true') return;
-      cancelAnimationFrame(landingFrame);
-      landingFrame = requestAnimationFrame(() => { landingFrame = requestAnimationFrame(() => {
-        landed = true;
-        window.scrollTo({ top:scrollY + node.getBoundingClientRect().top - 64, behavior:'instant' });
-        schedule();
-      }); });
-    };
     window.addEventListener('scroll', schedule, { passive:true });
     window.addEventListener('resize', schedule);
     window.addEventListener(SHAPE_PREVIEW_EVENT, schedule);
     window.addEventListener('lionovart:story-layout', schedule);
-    window.addEventListener('hashchange', land);
-    window.addEventListener('lionovart:splash-complete', land);
-    window.addEventListener('lionovart:story-layout', land);
-    preference.addEventListener('change', schedule); sync(); land();
-    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(landingFrame); window.removeEventListener('hashchange', land); window.removeEventListener('lionovart:splash-complete', land); window.removeEventListener('lionovart:story-layout', land); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); window.removeEventListener(SHAPE_PREVIEW_EVENT, schedule); window.removeEventListener('lionovart:story-layout', schedule); preference.removeEventListener('change', schedule); node.inert=false; };
+    preference.addEventListener('change', schedule); sync();
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); window.removeEventListener(SHAPE_PREVIEW_EVENT, schedule); window.removeEventListener('lionovart:story-layout', schedule); preference.removeEventListener('change', schedule); node.inert=false; };
   }, []);
-  return <section ref={section} id="about" className={styles.aboutRunway} data-about-runway
+  return <section ref={section} id="about" tabIndex={-1} aria-labelledby="about-partnership-heading" className={styles.aboutRunway} data-about-runway
     data-nova-section="about" data-nav-surface="light" data-scroll-title-skip>
-    <div className={styles.aboutStage} data-about-stage>
+    <div id="partnership" className={styles.aboutStage} data-about-stage>
       <ThermalBackdrop scene="about" />
       <CompactIntroduction embedded />
     </div>

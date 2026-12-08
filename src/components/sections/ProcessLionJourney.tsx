@@ -4,13 +4,11 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { emitExperienceCue } from "../experience/experience-cues";
-import ClosingCTA from "./ClosingCTA";
-import { ClosingRevealContext } from "./ClosingRibbonOrnament";
 import { PROCESS_FILM_COPY } from "./process-video-copy";
 import { PROCESS_TIMELINE_COPY } from "./process-timeline-copy";
 import styles from "./ProcessLionJourney.module.css";
 
-const CHAPTER_LINKS = new Set(["#process", "#closing-studio", "#closing-cta", "#footer-compact", "#footer-finale"]);
+const CHAPTER_LINKS = new Set(["#about", "#partnership", "#process", "#closing-studio", "#closing-cta", "#footer-compact", "#footer-finale"]);
 
 const STRANDS = Array.from({ length: 12 }, (_, index) => {
   const offset = index * 6;
@@ -164,6 +162,7 @@ export default function ProcessLionJourney() {
     let timer = 0;
     let settle = 0;
     let target: HTMLElement | null = null;
+    let landingHash = "";
     const stop = () => {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
@@ -176,7 +175,7 @@ export default function ProcessLionJourney() {
       if (!target || frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        if (!target || `#${target.id}` !== location.hash) return;
+        if (!target || landingHash !== location.hash) return;
         const top = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight,
           scrollY + target.getBoundingClientRect().top - 64));
         if (Math.abs(scrollY - top) < 2) return;
@@ -187,7 +186,8 @@ export default function ProcessLionJourney() {
     const land = () => {
       stop();
       if (!CHAPTER_LINKS.has(location.hash) || document.documentElement.dataset.splashComplete !== "true") return;
-      target = document.getElementById(location.hash.slice(1));
+      landingHash = location.hash;
+      target = document.getElementById(landingHash === "#partnership" ? "about" : landingHash.slice(1));
       if (!target) return;
 
       // The pinned scenes above this chapter can resize after the intro releases.
@@ -260,9 +260,6 @@ export default function ProcessLionJourney() {
           </div>
         </div>
       </section>
-      <div id="closing-studio" className={styles.closingSurface} data-nova-section="closing-cta">
-        <ClosingRevealContext.Provider value={1}><ClosingCTA workShowcase /></ClosingRevealContext.Provider>
-      </div>
     </div>
   );
 }
