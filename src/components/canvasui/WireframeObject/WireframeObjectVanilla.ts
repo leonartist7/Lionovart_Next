@@ -1,5 +1,6 @@
 import { getCanvasPixelRatio, createCanvasResizeObserver } from "../canvas-viewport";
 import { resolveOptions } from "../options";
+import { createGlassFinish } from "./glass-finish";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -15,6 +16,8 @@ export interface WireframeObjectOptions {
   lineWidth?: number;
   /** Overall opacity of the drawing (0 to 1). */
   opacity?: number;
+  /** Optional scroll clock for a continuous transition from wireframe to glass. */
+  glassProgress?: (() => number) | null;
   /** Fold angle in degrees above which an edge counts as a crease and is drawn. Silhouettes are always drawn. */
   creaseAngle?: number;
   /** Opacity of the dashed lines hidden behind the surface (0 hides them). */
@@ -88,6 +91,7 @@ const DEFAULTS: Required<WireframeObjectOptions> = {
   lineColor: "",
   lineWidth: 1,
   opacity: 1,
+  glassProgress: null,
   creaseAngle: 30,
   hiddenLines: 0.22,
   topology: 0.1,
@@ -1240,6 +1244,10 @@ export function createWireframeObject(
     generateMipmaps: false,
   });
 
+  // Keep the glass on the same renderer, camera and geometry as the wireframe.
+  const glass = config.glassProgress && createGlassFinish(renderer, camera, scene, sceneTarget);
+  let glassMesh: THREE.Mesh | null = null;
+
   const uniforms = {
     uModel: { value: new THREE.Matrix4() },
     uView: { value: new THREE.Matrix4() },
@@ -1374,6 +1382,11 @@ export function createWireframeObject(
       if (!mesh) continue;
       modelRoot.remove(mesh);
     }
+    if (glassMesh) {
+      modelRoot.remove(glassMesh);
+      glassMesh.geometry.dispose();
+      glassMesh = null;
+    }
     prepassMesh?.geometry.dispose();
     visibleLines?.geometry.dispose();
     prepassMesh = null;
@@ -1438,6 +1451,13 @@ export function createWireframeObject(
     visibleLines.frustumCulled = false;
     visibleLines.renderOrder = 2;
     modelRoot.add(prepassMesh, hiddenLines, visibleLines);
+    if (glass) {
+      const surface = prepassGeometry.toNonIndexed();
+      surface.computeVertexNormals();
+      glassMesh = new THREE.Mesh(surface, glass.material);
+      glassMesh.renderOrder = .5;
+      modelRoot.add(glassMesh);
+    }
     applyFit();
     buildNodes();
   }
@@ -1577,6 +1597,7 @@ export function createWireframeObject(
     camera.aspect = width / height;
     camera.fov = fitFov(config.fov, camera.aspect);
     camera.updateProjectionMatrix();
+    glass?.resize();
   }
 
   let themeColor: [number, number, number, number] = [0.1, 0.1, 0.1, 1];
@@ -1683,6 +1704,14 @@ export function createWireframeObject(
     if (nodeMesh) nodeMesh.visible = config.nodes && config.nodeSize > 0;
     if (hiddenLines) hiddenLines.visible = config.hiddenLines > 0;
 
+    if (glass && glassMesh) {
+      const finish = THREE.MathUtils.clamp(config.glassProgress?.() ?? 0, 0, 1);
+      glassMesh.visible = finish > .002;
+      glass.backdrop.visible = glassMesh.visible;
+      glass.material.opacity = finish;
+      uniforms.uOpacity.value *= 1 - .83 * finish;
+    }
+
     renderer.setRenderTarget(sceneTarget);
     renderer.setClearColor(0x000000, 0);
     renderer.clear(true, true, false);
@@ -1773,6 +1802,7 @@ export function createWireframeObject(
       hiddenLineMaterial.dispose();
       visibleLineMaterial.dispose();
       nodeMaterial.dispose();
+      glass?.dispose();
       compositeMaterial.dispose();
       compositeGeometry.dispose();
       sceneTarget.dispose();

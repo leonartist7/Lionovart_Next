@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import s from "./ProcessVisual.module.css";
 
@@ -15,25 +15,26 @@ const ARTWORK = [
   { primary: "growth.webp", secondary: "systems.webp" },
 ];
 
-function BlueprintRenderer() {
+function BlueprintRenderer({ progress }: { progress: () => number }) {
   const [ready, setReady] = useState(false);
   return (
     <div className={s.renderer} data-ready={ready}>
       <Wireframe src={GEOMETRY} lineColor="#fff0db" nodeColor="#efb65d"
         lineWidth={1.3} hiddenLines={.24} topology={.18} nodes nodeSize={1.8}
         glow={.23} scan={.18} scanSpeed={.48}
-        depth={.22} bevel={.10} scale={3.25} fov={48} cameraDistance={4.5}
+        depth={.22} bevel={.10} scale={2.95} fov={48} cameraDistance={4.5}
         floatIntensity={.56} rotationIntensity={.95} floatSpeed={1.55}
-        orbit={false} zoom={false} autoRotate={false} yOffset={-.28}
+        orbit={false} zoom={false} autoRotate={false} yOffset={-.28} glassProgress={progress}
         onLoad={() => setReady(true)} onError={() => setReady(false)}
         style={{ width: "100%", height: "100%" }} />
     </div>
   );
 }
 
-function Blueprint() {
+export function ProcessEmblem({ progress }: { progress: RefObject<number> }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const readProgress = useCallback(() => progress.current, [progress]);
 
   useEffect(() => {
     const node = ref.current;
@@ -46,16 +47,16 @@ function Blueprint() {
 
   const { running } = useDecorativeMotion(visible);
   return (
-    <div ref={ref} className={s.blueprint} data-process-blueprint>
+    <div ref={ref} className={s.blueprint} data-process-blueprint aria-hidden="true">
       <div className={s.outline}>
         <svg className={s.fallback} viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-          <g fill="none" stroke="#f6dbac" strokeWidth="2.6" strokeLinejoin="miter">
+          <g strokeWidth="3.2" strokeLinejoin="miter">
             <path d="M84 92H192V357H270L321 432H84Z" />
             <path d="M192 92L330 299V151H428V432H320L192 241Z" />
             <path d="M328 79L360 98L378 79L397 98L428 79V138H328Z" />
           </g>
         </svg>
-        {running && <BlueprintRenderer />}
+        {running && <BlueprintRenderer progress={readProgress} />}
       </div>
       <img className={s.filledMark} src="/images/Icon.avif" width={512} height={512}
         data-process-filled-mark alt="" loading="lazy" decoding="async" draggable={false} />
@@ -65,18 +66,17 @@ function Blueprint() {
 
 export default function ProcessVisual({ index }: { index: number }) {
   const art = ARTWORK[index];
+  if (!art) return null;
   return (
     <div className={s.visual} data-process-visual={index} aria-hidden="true">
-      {art ? (
-        <div className={s.imageStage} data-stage={index} data-paired={!!art.secondary}>
-          <img className={s.primary} src={GALLERY + art.primary} width={1672} height={941}
-            data-process-image="primary" alt="" loading="lazy" decoding="async" draggable={false} />
-          {art.secondary && (
-            <img className={s.secondary} src={GALLERY + art.secondary} width={1672} height={941}
-              data-process-image="secondary" alt="" loading="lazy" decoding="async" draggable={false} />
-          )}
-        </div>
-      ) : <Blueprint />}
+      <div className={s.imageStage} data-stage={index} data-paired={!!art.secondary}>
+        <img className={s.primary} src={GALLERY + art.primary} width={1672} height={941}
+          data-process-image="primary" alt="" loading="lazy" decoding="async" draggable={false} />
+        {art.secondary && (
+          <img className={s.secondary} src={GALLERY + art.secondary} width={1672} height={941}
+            data-process-image="secondary" alt="" loading="lazy" decoding="async" draggable={false} />
+        )}
+      </div>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { emitExperienceCue } from "../experience/experience-cues";
 import { PROCESS_FILM_COPY } from "./process-video-copy";
 import { PROCESS_TIMELINE_COPY } from "./process-timeline-copy";
 import styles from "./ProcessLionJourney.module.css";
-import ProcessVisual from "./ProcessVisual";
+import ProcessVisual, { ProcessEmblem } from "./ProcessVisual";
 
 const CHAPTER_LINKS = new Set(["#about", "#partnership", "#process", "#closing-studio", "#closing-cta", "#footer-compact", "#footer-finale"]);
 
@@ -59,6 +59,8 @@ export default function ProcessLionJourney() {
   const panel = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const fill = useRef<HTMLDivElement>(null);
+  const emblem = useRef<HTMLDivElement>(null);
+  const glass = useRef(0);
   const manual = useRef<number | null>(null);
   const current = useRef(0);
   const redraw = useRef<() => void>(() => {});
@@ -84,7 +86,16 @@ export default function ProcessLionJourney() {
 
       const first = positions[0];
       const last = positions[positions.length - 1];
-      const marker = innerHeight * .64 - timeline.getBoundingClientRect().top;
+      const top = timeline.getBoundingClientRect().top;
+      const marker = innerHeight * .64 - top;
+      const span = Math.max(1, positions[1] - first);
+      const progressToElevate = (innerHeight * .51 - top - first) / span;
+      const formation = Math.min(1, Math.max(0, (progressToElevate - .24) / .62));
+      const finish = formation * formation * (3 - 2 * formation);
+      if (glass.current !== finish) {
+        glass.current = finish;
+        emblem.current?.style.setProperty("--emblem-glass", String(finish));
+      }
       const selected = manual.current;
       const scrollProgress = (marker - first) / Math.max(1, last - first);
       const progress = selected === null
@@ -233,6 +244,11 @@ export default function ProcessLionJourney() {
           </header>
           <div className={styles.track}>
             <div ref={fill} className={styles.progress} aria-hidden="true" />
+            <div ref={emblem} className={styles.emblemRail} data-process-emblem-rail aria-hidden="true">
+              <div className={styles.emblemSticky} data-process-emblem-sticky>
+                <ProcessEmblem progress={glass} />
+              </div>
+            </div>
             <ol ref={list} className={styles.steps} role="list">
               {stages.map((stage, index) => {
                 const state = active === index ? "current" : active > index ? "passed" : "future";
@@ -245,9 +261,11 @@ export default function ProcessLionJourney() {
                       <span className={styles.desktopDuration}>{duration}</span>
                       <span className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
                     </span>
-                    <div className={styles.visualSlot}>
-                      <ProcessVisual index={index} />
-                    </div>
+                    {index > 0 && (
+                      <div className={styles.visualSlot}>
+                        <ProcessVisual index={index} />
+                      </div>
+                    )}
                     <div className={styles.card}>
                       <div className={styles.cardHeader}>
                         <h3 id={titleId}>{stage}</h3>

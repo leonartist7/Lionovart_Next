@@ -8,12 +8,12 @@
 
 .blueprint {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 1;
 }
 
 .outline {
   position: absolute;
-  inset: -2% 16% -2% 0;
+  inset: 0;
 }
 
 .renderer {
@@ -30,7 +30,10 @@
   inset: 8%;
   width: 84%;
   height: 84%;
-  opacity: .8;
+  fill: #f9d1c66c;
+  fill-opacity: var(--emblem-glass, 0);
+  stroke: #f6dbac;
+  opacity: .84;
   transition: opacity .4s ease;
 }
 
@@ -38,9 +41,10 @@
 
 .filledMark {
   position: absolute;
-  top: 4%;
-  right: 2%;
-  width: 19%;
+  top: 5%;
+  right: 0;
+  width: 20%;
+  opacity: calc(1 - var(--emblem-glass, 0));
   height: auto;
   clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
 }
@@ -69,7 +73,6 @@
 .imageStage[data-stage="3"] .secondary { grid-column: 1 / 6; }
 
 @media (max-width: 767px) {
-  .filledMark { top: 5%; right: 1%; }
   .secondary { grid-column: 7 / -1; }
   .imageStage[data-stage="3"] .secondary { grid-column: 1 / 7; }
 }
