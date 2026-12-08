@@ -32,9 +32,9 @@
 .signature {
   max-width: 20ch;
   margin: 0;
-  font: 600 clamp(1.65rem, 2.8vw, 2.75rem)/1.04 var(--font-clash-display), sans-serif;
-  letter-spacing: -.022em;
-  word-spacing: .045em;
+  font: italic 400 clamp(1.55rem, 2.7vw, 2.65rem)/1.14 var(--font-playfair-display), Georgia, serif;
+  font-synthesis: none;
+  letter-spacing: -.02em;
   text-wrap: balance;
 }
 
@@ -117,13 +117,12 @@
 .backTop { flex: none; gap: .32rem; font-size: .75rem; white-space: nowrap; }
 
 .markMask {
-  --mark-size: 16.65vw;
   display: flex;
   justify-content: center;
+  container-type: inline-size;
   overflow: clip;
   margin-top: clamp(.5rem, 1.65vw, 1.5rem);
-  height: calc(var(--mark-size) * .70);
-  padding-top: calc(var(--mark-size) * .035);
+  padding-block: clamp(.25rem, .7vw, .75rem) clamp(.5rem, 1.45vw, 1.5rem);
 }
 
 .wordmark {
@@ -131,7 +130,8 @@
   flex: none;
   align-items: start;
   margin: 0;
-  font: 700 var(--mark-size)/.89 var(--font-clash-display), sans-serif;
+  font: 700 15.25vw/1.03 var(--font-clash-display), sans-serif;
+  font-size: 15.25cqi;
   letter-spacing: -.04em;
   user-select: none;
   transform: translateY(var(--parallax-y, 0%));
@@ -139,7 +139,7 @@
 .letter { display: block; opacity: 1; }
 .letter > span {
   display: block;
-  background: linear-gradient(180deg, #fff 10%, #ffffffed 48%, #ffe8ecdc 65%, #e9b0baac 77%, #d32b4d61 91%, #20040a0a 100%);
+  background: linear-gradient(180deg, #fff8f1db 8%, #fff3efba 43%, #ffe6eb85 70%, #ffd1db4d 91%, #ffc0cf24 100%);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
