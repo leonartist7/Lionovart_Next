@@ -220,9 +220,9 @@ export default function ProcessLionJourney() {
   }, []);
 
   return (
-    <div className={styles.journey} data-process-journey data-nav-surface="dark">
+    <div className={styles.journey} data-process-journey data-nav-surface="light">
       <section id="process" data-nova-section="process" className={styles.process}
-        aria-labelledby="process-heading" data-scroll-title-skip data-art-directed="dark">
+        aria-labelledby="process-heading" data-scroll-title-skip data-art-directed="light">
         <div ref={panel} className={styles.panel}>
           <ProcessSilk inView={inView} entered={entered} />
           <header className={styles.intro}>
