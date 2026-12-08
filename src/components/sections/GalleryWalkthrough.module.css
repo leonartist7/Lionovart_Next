@@ -11,6 +11,8 @@
 .screen { position: absolute; inset: 0; container-type: size; }
 .stage[data-walkthrough-pinned=true] .panel :global([data-screening-media]) {
   --screen-frame-ratio: 1.45454545;
+  overflow: hidden;
+  contain: paint;
   animation: none;
 }
 .stage[data-walkthrough-pinned=true][data-gallery-axis=vertical] .panel :global([data-screening-media]) {
