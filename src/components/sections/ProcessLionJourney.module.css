@@ -117,7 +117,6 @@
 .step {
   --step-text: #e2bac0;
   --step-title: #f5dbe0;
-  --step-glass: #40202bd9;
   position: relative;
   display: grid;
   grid-template-columns: 2.25rem minmax(0, 1fr);
@@ -127,12 +126,10 @@
 .step[data-state="passed"] {
   --step-text: #efd1d4;
   --step-title: #fbe8e9;
-  --step-glass: #49232cdd;
 }
 .step[data-state="current"] {
   --step-text: #fff0e8;
   --step-title: #fff9f0;
-  --step-glass: #663039ef;
 }
 
 .meta { display: flex; align-items: center; gap: .75rem; }
@@ -171,13 +168,9 @@
 
 .card {
   padding: clamp(.85rem, 2vw, 1.3rem);
-  border: 1px solid #ffded72b;
-  border-radius: .875rem;
-  background: linear-gradient(155deg, #ffffff0f, transparent 73%), var(--step-glass);
   color: var(--step-text);
-  transition: border-color 220ms ease, background-color 220ms ease, color 220ms ease;
+  transition: color 220ms ease;
 }
-.step[data-state="current"] .card { border-color: #efb77566; }
 .cardHeader { display: flex; align-items: baseline; flex-wrap: wrap; gap: .22rem .7rem; }
 .card h3 {
   margin: 0;
@@ -203,7 +196,7 @@
 }
 .select:focus-visible { outline: 2px solid #ffe3a2; outline-offset: 3px; }
 @media (hover: hover) {
-  .step:has(.select:hover) .card { border-color: #efb77591; }
+  .step:has(.select:hover) .card h3 { color: #ffe3a2; }
 }
 
 @media (min-width: 768px) {
@@ -236,3 +229,33 @@
   .silk[data-motion="true"] path { stroke-dashoffset: 0; opacity: 1; }
   .silk path, .progress::after, .card, .number { transition: none !important; }
 }
+
+/* Blueprint-to-ecosystem: preserve the existing timeline and chapter anchors. */
+.visualSlot { min-width: 0; grid-column: 2; grid-row: 2; }
+.step { row-gap: .6rem; }
+.meta { grid-row: 1; grid-column: 1; }
+.card { grid-row: 1; grid-column: 2; min-width: 0; }
+.select { z-index: 1; background: transparent; border: 0; padding: 0; }
+@media (min-width: 768px) {
+  .panel { width: min(100%, 76rem); }
+  .steps { gap: clamp(1.2rem, 3vw, 2.5rem); }
+  .step { grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr); gap: clamp(.55rem, 2vw, 1.6rem); }
+  .meta, .step:nth-child(even) .meta { grid-row: 1; grid-column: 2; justify-self: center; flex-direction: row; }
+  .desktopDuration { display: none; }
+  .duration { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+  .card { grid-column: 3; padding: clamp(1rem, 2.4vw, 1.8rem); }
+  .visualSlot { grid-row: 1; grid-column: 1; }
+  .step:nth-child(even) .visualSlot { grid-column: 3; }
+  .step:nth-child(even) .card { grid-column: 1; }
+}
+@media (max-width: 767px) {
+  .steps { gap: 1.45rem; }
+  .visualSlot { grid-column: 2; grid-row: 2; }
+}
+
+/* Keep the prior image-led alternating timeline; give the artworks breathing room. */
+.panel{width:min(100%,80rem)}
+.visualSlot{align-self:center}
+.card{position:relative}
+.select{position:absolute;inset:0}
+@media(min-width:768px){.steps{gap:clamp(1.4rem,3vw,2.7rem)}.card{padding:clamp(1rem,2.4vw,1.8rem)}}

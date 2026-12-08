@@ -1,0 +1,79 @@
+.visual {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.blueprint {
+  position: relative;
+  aspect-ratio: 16 / 9;
+}
+
+.outline {
+  position: absolute;
+  inset: -2% 16% -2% 0;
+}
+
+.renderer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .4s ease;
+}
+
+.renderer[data-ready="true"] { opacity: 1; }
+
+.fallback {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+  opacity: .8;
+  transition: opacity .4s ease;
+}
+
+.outline:has(.renderer[data-ready="true"]) .fallback { opacity: 0; }
+
+.filledMark {
+  position: absolute;
+  top: 4%;
+  right: 2%;
+  width: 19%;
+  height: auto;
+  clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
+}
+
+.imageStage {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+}
+.primary, .secondary {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .28rem;
+}
+.primary { grid-column: 1 / -1; grid-row: 1; }
+.imageStage[data-paired="true"] .primary { grid-column: 1 / 11; }
+.secondary {
+  grid-column: 8 / -1;
+  grid-row: 2;
+  z-index: 1;
+  margin-top: -6%;
+  box-shadow: 0 .45rem 1.4rem #0a030750;
+}
+.imageStage[data-stage="3"] .primary { grid-column: 3 / -1; }
+.imageStage[data-stage="3"] .secondary { grid-column: 1 / 6; }
+
+@media (max-width: 767px) {
+  .filledMark { top: 5%; right: 1%; }
+  .secondary { grid-column: 7 / -1; }
+  .imageStage[data-stage="3"] .secondary { grid-column: 1 / 7; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .renderer, .fallback { transition: none; }
+}

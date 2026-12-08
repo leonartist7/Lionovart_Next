@@ -7,6 +7,7 @@ import { emitExperienceCue } from "../experience/experience-cues";
 import { PROCESS_FILM_COPY } from "./process-video-copy";
 import { PROCESS_TIMELINE_COPY } from "./process-timeline-copy";
 import styles from "./ProcessLionJourney.module.css";
+import ProcessVisual from "./ProcessVisual";
 
 const CHAPTER_LINKS = new Set(["#about", "#partnership", "#process", "#closing-studio", "#closing-cta", "#footer-compact", "#footer-finale"]);
 
@@ -105,6 +106,7 @@ export default function ProcessLionJourney() {
     const schedule = () => {
       if (visible && !frame) frame = requestAnimationFrame(paint);
     };
+    const onScroll = () => { manual.current = null; schedule(); };
     const measure = () => {
       const top = timeline.getBoundingClientRect().top;
       positions = nodes.map((node) => {
@@ -120,13 +122,13 @@ export default function ProcessLionJourney() {
       setInView(visible);
       if (visible) {
         measure();
-        window.addEventListener("scroll", schedule, { passive: true });
+        window.addEventListener("scroll", onScroll, { passive: true });
         window.addEventListener("resize", measure);
         document.addEventListener("visibilitychange", schedule);
       } else {
         manual.current = null;
         initialized = false;
-        window.removeEventListener("scroll", schedule);
+        window.removeEventListener("scroll", onScroll);
         window.removeEventListener("resize", measure);
         document.removeEventListener("visibilitychange", schedule);
       }
@@ -150,7 +152,7 @@ export default function ProcessLionJourney() {
       visibility.disconnect();
       arrival.disconnect();
       resize.disconnect();
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", measure);
       document.removeEventListener("visibilitychange", schedule);
       redraw.current = () => {};
@@ -243,6 +245,9 @@ export default function ProcessLionJourney() {
                       <span className={styles.desktopDuration}>{duration}</span>
                       <span className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
                     </span>
+                    <div className={styles.visualSlot}>
+                      <ProcessVisual index={index} />
+                    </div>
                     <div className={styles.card}>
                       <div className={styles.cardHeader}>
                         <h3 id={titleId}>{stage}</h3>
