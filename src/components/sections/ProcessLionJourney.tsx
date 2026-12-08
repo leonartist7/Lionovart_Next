@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useLenis } from "lenis/react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { emitExperienceCue } from "../experience/experience-cues";
@@ -9,6 +10,8 @@ import { ClosingRevealContext } from "./ClosingRibbonOrnament";
 import { PROCESS_FILM_COPY } from "./process-video-copy";
 import { PROCESS_TIMELINE_COPY } from "./process-timeline-copy";
 import styles from "./ProcessLionJourney.module.css";
+
+const CHAPTER_LINKS = new Set(["#process", "#closing-studio", "#closing-cta", "#footer-compact", "#footer-finale"]);
 
 const STRANDS = Array.from({ length: 12 }, (_, index) => {
   const offset = index * 6;
@@ -53,6 +56,7 @@ function ProcessSilk({ inView, entered }: { inView: boolean; entered: boolean })
 
 export default function ProcessLionJourney() {
   const { locale } = useLanguage();
+  const lenis = useLenis();
   const { label, heading, steps } = PROCESS_TIMELINE_COPY[locale];
   const stages = PROCESS_FILM_COPY[locale].stages;
   const panel = useRef<HTMLDivElement>(null);
@@ -158,30 +162,62 @@ export default function ProcessLionJourney() {
   }, []);
 
   useEffect(() => {
-    let frame = 0, landed = false;
-    const land = (event?: Event) => {
-      if (event?.type === 'hashchange') landed = false;
-      if (landed || !['#process', '#closing-studio', '#closing-cta'].includes(location.hash)
-        || document.documentElement.dataset.splashComplete !== 'true') return;
+    let frame = 0;
+    let timer = 0;
+    let target: HTMLElement | null = null;
+    const stop = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => {
-        const target = document.getElementById(location.hash.slice(1));
-        if (!target) return;
-        landed = true;
-        window.scrollTo({ top: scrollY + target.getBoundingClientRect().top - 64, behavior:'instant' });
-      }); });
+      clearTimeout(timer);
+      frame = 0;
+      target = null;
+      layout.disconnect();
     };
-    window.addEventListener('hashchange', land);
-    window.addEventListener('lionovart:splash-complete', land);
-    window.addEventListener('lionovart:story-layout', land);
+    const align = () => {
+      if (!target || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!target || `#${target.id}` !== location.hash) return;
+        const top = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight,
+          scrollY + target.getBoundingClientRect().top - 64));
+        if (Math.abs(scrollY - top) < 2) return;
+        if (lenis) lenis.scrollTo(top, { immediate: true, force: true, userData: { navigation: true } });
+        else window.scrollTo({ top, behavior: "instant" });
+      });
+    };
+    const layout = new ResizeObserver(align);
+    const land = () => {
+      stop();
+      if (!CHAPTER_LINKS.has(location.hash) || document.documentElement.dataset.splashComplete !== "true") return;
+      target = document.getElementById(location.hash.slice(1));
+      if (!target) return;
+
+      // The pinned scenes above this chapter can resize after the intro releases.
+      const story = document.getElementById("top");
+      if (story) layout.observe(story);
+      align();
+      timer = window.setTimeout(stop, 3500);
+    };
+
+    window.addEventListener("hashchange", land);
+    window.addEventListener("lionovart:splash-complete", land);
+    window.addEventListener("lionovart:story-layout", align);
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchstart", stop, { passive: true });
+    window.addEventListener("pointerdown", stop);
+    window.addEventListener("keydown", stop);
     land();
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('hashchange', land);
-      window.removeEventListener('lionovart:splash-complete', land);
-      window.removeEventListener('lionovart:story-layout', land);
+      stop();
+      window.removeEventListener("hashchange", land);
+      window.removeEventListener("lionovart:splash-complete", land);
+      window.removeEventListener("lionovart:story-layout", align);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("pointerdown", stop);
+      window.removeEventListener("keydown", stop);
     };
-  }, []);
+  }, [lenis]);
+
   return (
     <div className={styles.journey} data-process-journey data-nav-surface="dark">
       <section id="process" data-nova-section="process" className={styles.process}
