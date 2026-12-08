@@ -6,7 +6,7 @@
 .header h2 { margin: 0; font: 400 clamp(2rem,4.5vw,4.5rem)/1 var(--font-clash-display),sans-serif; letter-spacing: -.04em; }
 .header p { margin: 0; color: #88765d; font: italic 400 clamp(1rem,1.5vw,1.5rem)/1.4 var(--font-playfair-display),Georgia,serif; }
 .corridor { z-index:1; position: absolute; inset: 0; pointer-events: none; opacity: var(--gallery-arrival-media,1); }
-.panel, .glassSweep { position: absolute; left: 50%; top: var(--gallery-panel-top,40%); width: var(--gallery-panel-width,min(44vw,40rem)); aspect-ratio: 16/11; transform: translate(-50%, -50%); }
+.panel { position: absolute; left: 50%; top: var(--gallery-panel-top,40%); width: var(--gallery-panel-width,min(44vw,40rem)); aspect-ratio: 16/11; transform: translate(-50%, -50%); }
 .project { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: .25rem; background: transparent; color: #554b3e; cursor: pointer; pointer-events: auto; }
 .screen { position: absolute; inset: 0; container-type: size; }
 .stage[data-walkthrough-pinned=true] .panel :global([data-screening-media]) {
@@ -56,7 +56,7 @@
 
 /* Phones use a taller artwork frame and less perspective in the glass. */
 .verticalArrow { display: none; }
-.stage[data-gallery-axis=vertical] :is(.panel, .glassSweep) { aspect-ratio: 16/12; }
+.stage[data-gallery-axis=vertical] .panel { aspect-ratio: 16/12; }
 .stage[data-walkthrough-pinned=true][data-gallery-axis=vertical] .horizontalArrow { display: none; }
 .stage[data-walkthrough-pinned=true][data-gallery-axis=vertical] .verticalArrow { display: block; }
 .stage[data-walkthrough-pinned=true][data-gallery-compact=true] .header { gap: .35rem; }
@@ -100,24 +100,25 @@
 .glassRing[data-gallery-ring="2"] { width: min(calc(var(--gallery-ring-size, 72vw) * .80), 77vw, 76svh); opacity: .21; }
 .glassHighlight { stroke: #fffdf6; opacity: .76; transform: scale(1.005); transform-origin: center; }
 
-.glassSweep { overflow: clip; z-index: 2; border-radius: .25rem; pointer-events: none; }
-.glassEdge {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 10%;
-  background: linear-gradient(90deg, transparent, #eac39528 37%, #fffbef9c 50%, #fff8f044 57%, transparent);
-  backdrop-filter: blur(1.25px) saturate(1.1) brightness(1.04);
-  mask-image: linear-gradient(90deg, transparent, #000 32%, #000 66%, transparent);
-}
 @media (width <= 1024px) {
   .glassTunnel { --glass-yaw: 5deg; }
   .glassRing[data-gallery-ring="2"] { opacity: .13; }
-  .glassEdge { backdrop-filter: blur(.75px) saturate(1.06); }
+}
+.ambientRoom {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 39%, #fffdf6aa 4%, transparent 58%),
+    radial-gradient(ellipse 66% 57% at 16% 12%, color-mix(in srgb, var(--work-primary, #c8a07b) 68%, transparent), transparent 88%),
+    radial-gradient(ellipse 60% 68% at 101% 50%, color-mix(in srgb, var(--work-secondary, #bba099) 71%, transparent), transparent 89%),
+    radial-gradient(ellipse 82% 46% at 50% 107%, color-mix(in srgb, var(--work-primary, #c8a07b) 76%, transparent), transparent 98%),
+    linear-gradient(148deg, #f8f2e9, color-mix(in srgb, var(--work-secondary, #bba099) 38%, #f7f4ef) 72%, #f6f1e7);
 }
 
 .header p { font-size:clamp(1.25rem,2.5vw,2.5rem); line-height:1.15; }
 .stage[data-walkthrough-pinned=true] .header h2 { max-width:18ch; }
-@media (prefers-reduced-motion: reduce) { .glassTunnel, .glassSweep { display: none; } }
+@media (prefers-reduced-motion: reduce) { .glassTunnel { display: none; } }
 
 
 .exhibits { position: absolute; z-index: 1; inset: 0; }
@@ -133,7 +134,7 @@
 .navigation[data-island-contained="true"] button {
   color: #594127;
   border-color: #fff9;
-  background: linear-gradient(153deg, #fffdf568, #fff9ed1f);
+  background: linear-gradient(153deg, #fffdf586, color-mix(in srgb, var(--work-secondary, #ecd9c5) 25%, #fff9ed20));
   box-shadow: inset 0 1px #fff9;
   flex: 0 0 44px;
 }

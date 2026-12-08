@@ -31,7 +31,7 @@ function link(gl, stages) {
 /** A two-scene compositor. The caller owns playback, input, and the rendering clock. */
 export async function createHexRenderer(canvas, {
   webgl1 = false, mobile = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false,
-  preserveDrawingBuffer = false, fit = 'stretch', steadyFraming = false, onError, onRestore
+  preserveDrawingBuffer = false, fit = 'stretch', steadyFraming = false, softEdges = false, onError, onRestore
 } = {}) {
   const bank = await loadBank();
   const attributes = {antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer};
@@ -39,7 +39,7 @@ export async function createHexRenderer(canvas, {
   const backend = gl ? 'webgl2' : 'webgl1';
   gl ??= canvas.getContext('webgl', attributes);
   if (!gl) throw new Error('This device could not open a WebGL context.');
-  const stages = assembleStages(bank, {webgl1: backend === 'webgl1', mobile, steadyFraming});
+  const stages = assembleStages(bank, {webgl1: backend === 'webgl1', mobile, steadyFraming, softEdges});
   const slots = [createMediaSlot(), createMediaSlot()];
   let program, buffer, uniforms, maxTextureSize, viewportLimit;
   let textures = [], disposed = false, paused = false;

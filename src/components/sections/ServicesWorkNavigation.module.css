@@ -35,6 +35,12 @@
     radial-gradient(ellipse 54% 9% at 77% 100%, #fff7dca6, transparent);
   mask-image: linear-gradient(#000 0%, transparent 24%, transparent 76%, #000 100%);
 }
+/* The transparent gallery controls pick up the gallery's moving light. */
+.frame[data-browse-mode="work"] .pill {
+  background: linear-gradient(178deg, #fffdf477, #fffdf634 35%, #fffdf61c 69%, color-mix(in srgb, var(--work-secondary, #ecd9c5) 32%, #fffdf326));
+  border-color: #fffdf6ae;
+  box-shadow: 0 .28rem 1rem #4c342743, inset 0 1px 1px #fffef7d0, inset 0 -1px 2px color-mix(in srgb, var(--work-primary, #b88d64) 38%, transparent);
+}
 .serviceControls, .workLayer { position: absolute; inset: .28rem; }
 .serviceControls { display: flex; align-items: stretch; gap: .125rem; }
 .serviceButton {

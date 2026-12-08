@@ -14,7 +14,8 @@ import { prepareScreeningPosters, ScreeningMedia } from './ScreeningMedia';
 import { GALLERY_SERVICE_LABELS, type GalleryWork } from './selected-work/gallery';
 import { galleryLayout, galleryRingDiameter } from './gallery-layout';
 import { doorwayTitleOpacity, serviceGalleryHandoff } from './service-gallery-handoff';
-import { galleryCardPose, galleryGlassTurn, galleryProjectReveal, galleryDeparture, galleryProjectProgress, galleryProgress, galleryScrollSpan, galleryTravel, galleryRunwayScreens, galleryStepTarget, galleryNavigationDuration, galleryNavigationEase, GALLERY_DEPTH_STEP } from './gallery-journey';
+import { galleryCardPose, galleryGlassTurn, galleryDeparture, galleryProjectProgress, galleryProgress, galleryScrollSpan, galleryTravel, galleryRunwayScreens, galleryStepTarget, galleryNavigationDuration, galleryNavigationEase, GALLERY_DEPTH_STEP } from './gallery-journey';
+import { syncGalleryLighting } from './gallery-palette';
 import styles from './GalleryWalkthrough.module.css';
 
 function WorkTags({ work }: { work: GalleryWork }) {
@@ -40,10 +41,9 @@ function GalleryPanel({ work, index, count, progress, entry, active, current, se
   const constrained = useSyncExternalStore(subscribeCapacity, constrainedCapacity, serverCapacity);
   const conservePlayback = reduce || saveData || constrained;
   const pose = useTransform(progress, p => galleryCardPose(p, index, count));
-  const opacity = useTransform(pose, p => p.opacity);
+  const opacity = useTransform(pose, p => p.opacity * p.reveal);
   const visibility = useTransform(pose, p => p.visible ? 'visible' : 'hidden');
   const caption = useTransform(() => pose.get().caption * entry.get());
-  const clipPath = useTransform(pose, p => p.reveal >= 1 ? 'none' : `inset(0 0 0 ${100 * (1 - p.reveal)}%)`);
   const [readable, setReadable] = useState(() => pose.get().caption > .5);
   const wasReadable=useRef(readable);
   const [playing, setPlaying] = useState(() => pose.get().playing);
@@ -60,9 +60,9 @@ function GalleryPanel({ work, index, count, progress, entry, active, current, se
     style={{ opacity, visibility, zIndex: index + 1 }} inert={!interactive} aria-hidden={!interactive}>
     <button type="button" className={styles.project} onClick={event => { event.stopPropagation(); event.currentTarget.focus({ preventScroll: true }); onSelect(work.slug); }}
       aria-label={`Focus work: ${work.name}`} aria-pressed={selected}>
-      <motion.div className={styles.screen} data-gallery-artwork style={{ clipPath }}>
+      <div className={styles.screen} data-gallery-artwork>
         <ScreeningMedia asset={work} active={active && playing && (!conservePlayback || current)} retainFrame label={false} />
-      </motion.div>
+      </div>
       <motion.span className={styles.projectCaption} style={{ opacity: caption }}><WorkTags work={work} /></motion.span>
     </button>
   </motion.div>;
@@ -91,19 +91,6 @@ function GalleryRing({ layer, count, travel }: { layer: number; count: number; t
       <polygon points={HEXAGON} stroke={`url(#${tint})`} strokeWidth="1.55" vectorEffect="non-scaling-stroke" />
       <polygon points={HEXAGON} className={styles.glassHighlight} strokeWidth=".65" vectorEffect="non-scaling-stroke" />
     </motion.svg>
-  );
-}
-
-function GalleryGlassSweep({ travel, count }: { travel: MotionValue<number>; count: number }) {
-  const wipe = useTransform(travel, value => galleryProjectReveal(value, count)?.progress ?? 0);
-  const visibility = useTransform(wipe, value => value > .002 && value < .998 ? 'visible' : 'hidden');
-  const opacity = useTransform(wipe, value => Math.sin(value * Math.PI) * .78);
-  // The pane is 10% as wide as the artwork. Use its own width as the translation unit.
-  const transform = useTransform(wipe, value => `translateX(${(1 - value) * 1000 - 50}%)`);
-  return (
-    <div className={styles.glassSweep} aria-hidden="true">
-      <motion.div className={styles.glassEdge} data-gallery-glass-sweep style={{ transform, opacity, visibility }} />
-    </div>
   );
 }
 
@@ -136,6 +123,13 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
   }, [pinned, active, projectIndex, projects]);
   const sharedPortal = !!scene?.target?.closest('[data-world-mode="media"]');
   const titleOpacity = useTransform(() => doorwayTitleOpacity(arrivalProgress.get()));
+  const roomOpacity = useTransform(arrivalProgress, [.48, 1], [0, 1]);
+  const dockHost = scene?.galleryDock?.closest<HTMLElement>('[data-services-work-navigation]') ?? null;
+  useEffect(() => {
+    const surface = stage.current;
+    if (!pinned || !surface) return;
+    return syncGalleryLighting(surface, dockHost, travel, projectCount);
+  }, [pinned, stage, dockHost, travel, projectCount]);
   const navOpacity = useTransform(() => galleryDeparture(progress.get(), projectCount) * entry.get());
   const canNavigate = useRef(true);
   useMotionValueEvent(progress, 'change', p => {
@@ -337,18 +331,20 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
           <p>{fr ? 'Entrez dans l’univers' : 'Step inside'}</p>
           <h2 id="selected-work-heading">{fr ? 'de nos réalisations' : 'our selected work'}</h2>
         </motion.header>}
-        {pinned ? <div className={styles.corridor} data-gallery-corridor>
-          <motion.div className={styles.glassTunnel} aria-hidden="true" style={{ opacity: navOpacity }}>
-            {[2, 1, 0].map(layer => <GalleryRing key={layer} layer={layer} count={projectCount} travel={travel} />)}
-          </motion.div>
-          <div className={styles.exhibits}>
-            {projects.map((work, index) =>
-              <GalleryPanel key={work.slug} work={work} index={index} count={projectCount}
-                progress={progress} entry={entry} selected={selectedSlug === work.slug}
-                active={active} current={index === projectIndex} onSelect={onSelect} />)}
+        {pinned ? <>
+          <motion.div className={styles.ambientRoom} data-gallery-lighting aria-hidden="true" style={{ opacity: roomOpacity }} />
+          <div className={styles.corridor} data-gallery-corridor>
+            <motion.div className={styles.glassTunnel} aria-hidden="true" style={{ opacity: navOpacity }}>
+              {[2, 1, 0].map(layer => <GalleryRing key={layer} layer={layer} count={projectCount} travel={travel} />)}
+            </motion.div>
+            <div className={styles.exhibits}>
+              {projects.map((work, index) =>
+                <GalleryPanel key={work.slug} work={work} index={index} count={projectCount}
+                  progress={progress} entry={entry} selected={selectedSlug === work.slug}
+                  active={active} current={index === projectIndex} onSelect={onSelect} />)}
+            </div>
           </div>
-          <GalleryGlassSweep travel={travel} count={projectCount} />
-        </div> : <div className={styles.staticGrid}>
+        </> : <div className={styles.staticGrid}>
           {projects.map(work => <button type="button" key={work.slug} data-static-project={work.slug} className={styles.staticProject} data-focused={selectedSlug === work.slug} data-dimmed={!!selectedSlug && selectedSlug !== work.slug}
             onClick={event => { event.stopPropagation(); event.currentTarget.focus({ preventScroll: true }); onSelect(work.slug); }} aria-label={`Focus work: ${work.name}`} aria-pressed={selectedSlug === work.slug}>
             <div className={styles.screen}><ScreeningMedia asset={work} active={false} label={false} /></div>

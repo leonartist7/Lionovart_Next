@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { galleryProgress, galleryTravel, GALLERY_DEPTH_STEP } from '../gallery-journey';
 import { galleryLayout } from '../gallery-layout';
 import { cardHandoff } from '../card-handoff';
 import { chapterOpacity } from '../chapter-dissolve';
@@ -51,6 +52,7 @@ export default function PinnedScene({ children, environment }: { children: React
     let dirty = true, reads = 0;
     let exitBounds: { top: number; height: number } | null = null;
     let galleryBounds: { top: number; height: number } | null = null;
+    let galleryCount = 0;
     let media: HTMLElement | null = null;
     let gatherOffset = 0;
     const bounds = new Map<Chapter, { top: number; bottom: number }>();
@@ -64,6 +66,7 @@ export default function PinnedScene({ children, environment }: { children: React
       exitBounds = exit ? { top: y + exit.top, height: exit.height } : null;
       const gallery = root?.querySelector<HTMLElement>('[data-gallery-runway]')?.getBoundingClientRect();
       galleryBounds = gallery ? { top: y + gallery.top, height: gallery.height } : null;
+      galleryCount = Number(target.querySelector<HTMLElement>('[data-gallery-stage]')?.dataset.galleryRows) || 0;
       bounds.clear();
       for (const chapter of chapters.current) {
         const box = chapter.anchor.getBoundingClientRect();
@@ -131,7 +134,10 @@ export default function PinnedScene({ children, environment }: { children: React
           activeStates.set(surface, playing); onActive(playing);
         }
       }
-      reveal.update(opening?.progress ?? 0, handoff?.progress ?? 0);
+      const travel = galleryBounds && galleryCount > 1
+        ? galleryTravel(galleryProgress(galleryBounds.top - y, galleryBounds.height, innerHeight), galleryCount) / GALLERY_DEPTH_STEP
+        : 0;
+      reveal.update(opening?.progress ?? 0, handoff?.progress ?? 0, travel, galleryCount);
       if (targetRef.current) targetRef.current.dataset.activeChapter = current;
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };

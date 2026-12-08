@@ -23,7 +23,7 @@ export function loadBank() {
   return sourcePromise;
 }
 
-export function assembleStages(bank, {webgl1 = false, mobile = false, steadyFraming = false} = {}) {
+export function assembleStages(bank, {webgl1 = false, mobile = false, steadyFraming = false, softEdges = false} = {}) {
   const parts = bank.split('{@}');
   const modules = new Map();
   for (let i = 1; i < parts.length; i += 2) modules.set(parts[i], parts[i + 1]);
@@ -38,11 +38,30 @@ export function assembleStages(bank, {webgl1 = false, mobile = false, steadyFram
   const [vertexBody, originalFragment] = bodies.split('#!SHADER: Fragment');
   // The gallery uses the original glass-cell displacement with a locked
   // camera. Keep the two global lens moves in the unmodified default build.
-  const fragmentBody = steadyFraming
+  const framedFragment = steadyFraming
     ? originalFragment
         .replace(' + cubicIn(clamp(uTransition, 0.0, 1.0)) * 1.0', '')
         .replace(' + cubicOut(1.0-clamp(uTransition, 0.0, 1.0)) * 0.05', '')
     : originalFragment;
+  // Soften the glass boundary and sample across the seam only while it is visible.
+  // Leave the original stages byte-identical for the entrance transitions.
+  const fragmentBody = softEdges
+    ? framedFragment
+        .replace('max(resolution.y, resolution.x)/120.0', 'clamp(max(resolution.y, resolution.x) / 118.0, 4.5, 9.0)')
+        .replace('float aa = 5. / resolution.y;', 'float aa = 8. / resolution.y;')
+        .replace('0.0, 1.0, inclination, 1.0));', '0.0, 1.0, inclination, 1.0), 2.25 / resolution.y);')
+        .replace('vec3 color = mix(color1, color2, cut);', `
+          float edgeBlur = 1.0 - smoothstep(0.06, 0.48, abs(cut - 0.5));
+          if (edgeBlur > 0.01) {
+              vec2 spread = vec2(1.35, 0.9) / resolution;
+              vec3 blur1 = (texture2D(tMap1, fromUV - spread).rgb + texture2D(tMap1, fromUV + spread).rgb) * 0.5;
+              vec3 blur2 = (texture2D(tMap2, toUV - spread).rgb + texture2D(tMap2, toUV + spread).rgb) * 0.5;
+              color1 = mix(color1, blur1, edgeBlur * 0.5);
+              color2 = mix(color2, blur2, edgeBlur * 0.5);
+          }
+          vec3 color = mix(color1, color2, cut);
+        `)
+    : framedFragment;
   const shared = declarations.replace(/^#!.*$/gm, '');
   const precision = 'precision highp float;\nprecision highp int;\n';
   if (webgl1) {
