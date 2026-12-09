@@ -44,37 +44,51 @@ const FINISH_FRAGMENT = `
   }
 `;
 
-/** Refractive glass and flowing gold share a surface, lighting and camera. */
-export function createGlassFinish(
-  renderer: THREE.WebGLRenderer,
-  camera: THREE.PerspectiveCamera,
-  scene: THREE.Scene,
-  drawing: THREE.WebGLRenderTarget,
-) {
-  const lighting = document.createElement("canvas");
-  lighting.width = 256;
-  lighting.height = 128;
-  const light = lighting.getContext("2d");
-  if (light) {
-    const ambient = light.createLinearGradient(0, 0, 0, lighting.height);
-    ambient.addColorStop(0, "#eee3db");
-    ambient.addColorStop(.31, "#8f655e");
-    ambient.addColorStop(.65, "#31131f");
-    ambient.addColorStop(1, "#120b13");
-    light.fillStyle = ambient;
-    light.fillRect(0, 0, 256, 128);
-    light.fillStyle = "#fff4db";
-    light.fillRect(25, 28, 12, 72);
-    light.fillRect(124, 13, 69, 13);
-    light.fillStyle = "#ffd2d4";
-    light.fillRect(208, 43, 16, 54);
+const SURFACE_VERTEX = `
+  uniform vec2 uFinishBounds;
+  varying vec2 vFinishPosition;
+  varying vec3 vSurfaceNormal;
+  varying vec3 vSurfaceView;
+  void main() {
+    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+    vFinishPosition = vec2(position.x, position.y - uFinishBounds.x) / uFinishBounds.y;
+    vSurfaceNormal = normalMatrix * normal;
+    vSurfaceView = -viewPosition.xyz;
+    gl_Position = projectionMatrix * viewPosition;
   }
-  const environment = new THREE.CanvasTexture(lighting);
-  environment.colorSpace = THREE.SRGBColorSpace;
-  environment.mapping = THREE.EquirectangularReflectionMapping;
-  scene.environment = environment;
-  renderer.transmissionResolutionScale = .65;
+`;
 
+const SURFACE_FRAGMENT = `
+  ${FINISH_FRAGMENT}
+  uniform sampler2D uStudio;
+  varying vec3 vSurfaceNormal;
+  varying vec3 vSurfaceView;
+
+  void main() {
+    vec3 n = normalize(vSurfaceNormal);
+    vec3 viewDir = normalize(vSurfaceView);
+    float rim = pow(1.0 - clamp(dot(n, viewDir), 0.0, 1.0), 2.0);
+    float height = vFinishPosition.y + vFinishPosition.x * .21 + sin(vFinishPosition.x * 9.5) * .05;
+    float glass = risingFinish(uGlassFill, height, .29);
+    if (glass <= .002) discard;
+    float gold = risingFinish(uGoldFill, height, .28);
+
+    // Refract the small studio gradient directly. This needs no framebuffer copy.
+    vec3 ray = refract(-viewDir, n, 1.0 / 1.52);
+    vec2 studioUv = vec2(.5 + vFinishPosition.x * .7, .68 - vFinishPosition.y * .57)
+      + ray.xy * .43;
+    vec3 throughGlass = texture2D(uStudio, studioUv).rgb;
+    float lightBand = studioBand(studioUv.x - studioUv.y * .68, .18, .045, .12);
+    vec3 rose = throughGlass * vec3(.80, .57, .66)
+      + vec3(.39, .17, .13) * lightBand + rim * vec3(.49, .31, .29);
+    vec3 goldColor = rose;
+    if (uGoldFill > 0.0) goldColor = polishedGold(n, viewDir, rim);
+    gl_FragColor = vec4(mix(rose, goldColor, gold), mix(.68 + .27 * rim, 1.0, gold) * glass);
+  }
+`;
+
+/** Refractive glass and flowing gold share one pass and one surface. */
+export function createGlassFinish() {
   const background = document.createElement("canvas");
   background.width = 64;
   background.height = 64;
@@ -90,44 +104,27 @@ export function createGlassFinish(
     paint.fillRect(0, 0, 64, 64);
   }
   const studio = new THREE.CanvasTexture(background);
-  studio.colorSpace = THREE.SRGBColorSpace;
-  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({
-    map: studio, depthWrite: false, toneMapped: false,
-  }));
-  backdrop.position.z = -12;
-  backdrop.frustumCulled = false;
-  backdrop.renderOrder = -1;
-  backdrop.onBeforeRender = (target) => {
-    // Three's light pass may sample the card. The transparent canvas never shows it.
-    const pass = target.getRenderTarget();
-    backdrop.material.colorWrite = pass !== null && pass !== drawing;
+  studio.generateMipmaps = false;
+  studio.minFilter = THREE.LinearFilter;
+  const uniforms = {
+    uFinishBounds: { value: new THREE.Vector2(0, 1) },
+    uGlassFill: { value: 0 },
+    uGoldFill: { value: 0 },
+    uFinishTime: { value: 0 },
+    uStudioAim: { value: new THREE.Vector2() },
+    uGoldTint: { value: new THREE.Color("#e8c37a") },
+    uStudio: { value: studio },
   };
-  backdrop.visible = false;
-  camera.add(backdrop);
-
-  const material = new THREE.MeshPhysicalMaterial({
-    color: "#fff2f8",
-    transmission: 1,
-    thickness: 1.1,
-    ior: 1.56,
-    roughness: .12,
-    dispersion: .5,
-    clearcoat: .94,
-    clearcoatRoughness: .06,
-    attenuationColor: "#ffc4d8",
-    attenuationDistance: 3.8,
-    envMapIntensity: 2,
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: SURFACE_VERTEX,
+    fragmentShader: SURFACE_FRAGMENT,
+    toneMapped: false,
     transparent: true,
     depthWrite: false,
   });
 
-  const finishBounds = { value: new THREE.Vector2(0, 1) };
-  const glassFill = { value: 0 };
-  const goldFill = { value: 0 };
-  const time = { value: 0 };
-  const aim = { value: new THREE.Vector2() };
   const aimTarget = new THREE.Vector2();
-
   const pointer = (event: PointerEvent) => {
     if (event.pointerType === "touch") return;
     aimTarget.set(.17 * (event.clientX / window.innerWidth * 2 - 1),
@@ -137,68 +134,22 @@ export function createGlassFinish(
   window.addEventListener("pointermove", pointer, { passive: true });
   window.addEventListener("blur", resetAim);
 
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, {
-      uFinishBounds: finishBounds, uGlassFill: glassFill, uGoldFill: goldFill,
-      uFinishTime: time, uStudioAim: aim, uGoldTint: { value: new THREE.Color("#e8c37a") },
-    });
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", `
-      #include <common>
-      uniform vec2 uFinishBounds;
-      varying vec2 vFinishPosition;
-    `).replace("#include <begin_vertex>", `
-      #include <begin_vertex>
-      vFinishPosition = vec2(position.x, position.y - uFinishBounds.x) / uFinishBounds.y;
-    `);
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
-      #include <common>
-      ${FINISH_FRAGMENT}
-    `).replace("#include <opaque_fragment>", `
-      vec3 finishNormal = normalize(normal);
-      vec3 finishView = normalize(vViewPosition);
-      float rim = pow(1.0 - clamp(dot(finishNormal, finishView), 0.0, 1.0), 2.0);
-      float height = vFinishPosition.y + vFinishPosition.x * .21
-        + sin(vFinishPosition.x * 9.5) * .05;
-      float glass = risingFinish(uGlassFill, height, .29);
-      float gold = risingFinish(uGoldFill, height, .28);
-      outgoingLight += vec3(.035, .016, .025) + rim * vec3(.59, .40, .37);
-      if (uGoldFill > 0.0) {
-        outgoingLight = mix(outgoingLight, polishedGold(finishNormal, finishView, rim), gold);
-      }
-      diffuseColor.a *= glass;
-      #ifdef USE_TRANSMISSION
-        material.transmissionAlpha = mix(material.transmissionAlpha, 1.0, gold);
-      #endif
-      #include <opaque_fragment>
-    `);
-  };
-
   return {
     material,
-    backdrop,
     setBounds(min: number, max: number) {
-      finishBounds.value.set(min, Math.max(max - min, 1e-4));
+      uniforms.uFinishBounds.value.set(min, Math.max(max - min, 1e-4));
     },
     update(glass: number, gold: number, elapsed: number, delta: number) {
-      glassFill.value = glass;
-      goldFill.value = gold;
-      time.value = elapsed;
-      aim.value.lerp(aimTarget, 1 - Math.exp(-delta * 3.5));
-    },
-    resize() {
-      const height = 24 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-      backdrop.scale.set(height * camera.aspect, height, 1);
+      uniforms.uGlassFill.value = glass;
+      uniforms.uGoldFill.value = gold;
+      uniforms.uFinishTime.value = elapsed;
+      uniforms.uStudioAim.value.lerp(aimTarget, 1 - Math.exp(-delta * 3.5));
     },
     dispose() {
       window.removeEventListener("pointermove", pointer);
       window.removeEventListener("blur", resetAim);
-      camera.remove(backdrop);
-      scene.environment = null;
-      backdrop.geometry.dispose();
-      backdrop.material.dispose();
       material.dispose();
       studio.dispose();
-      environment.dispose();
     },
   };
 }

@@ -15,7 +15,9 @@ const ARTWORK = [
   { primary: "growth.webp", secondary: "systems.webp" },
 ];
 
-function BlueprintRenderer({ readGlass, readGold }: { readGlass: () => number; readGold: () => number }) {
+function BlueprintRenderer({ readDraw, readGlass, readGold }: {
+  readDraw: () => number; readGlass: () => number; readGold: () => number;
+}) {
   const [ready, setReady] = useState(false);
   return (
     <div className={s.renderer} data-ready={ready}>
@@ -23,18 +25,19 @@ function BlueprintRenderer({ readGlass, readGold }: { readGlass: () => number; r
         lineWidth={1.6} hiddenLines={.26} topology={.19} nodes nodeSize={1.8}
         glow={.27} scan={.18} scanSpeed={.48}
         depth={.22} bevel={.10} scale={2.95} fov={48} cameraDistance={4.5}
-        floatIntensity={.56} rotationIntensity={.95} floatSpeed={1.55}
+        floatIntensity={.36} rotationIntensity={.55} floatSpeed={1.55}
         orbit={false} zoom={false} autoRotate={false} yOffset={-.28}
-        glassProgress={readGlass} goldProgress={readGold}
+        drawProgress={readDraw} glassProgress={readGlass} goldProgress={readGold}
         onLoad={() => setReady(true)} onError={() => setReady(false)}
         style={{ width: "100%", height: "100%" }} />
     </div>
   );
 }
 
-export function ProcessEmblem({ finish }: { finish: RefObject<{ glass: number; gold: number }> }) {
+export function ProcessEmblem({ finish }: { finish: RefObject<{ draw: number; glass: number; gold: number }> }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const readDraw = useCallback(() => finish.current.draw, [finish]);
   const readGlass = useCallback(() => finish.current.glass, [finish]);
   const readGold = useCallback(() => finish.current.gold, [finish]);
   const gradient = useId();
@@ -61,12 +64,12 @@ export function ProcessEmblem({ finish }: { finish: RefObject<{ glass: number; g
             </linearGradient>
           </defs>
           <g fill={`url(#${gradient})`} strokeWidth="5" strokeLinejoin="miter">
-            <path d="M84 92H192V357H270L321 432H84Z" />
-            <path d="M192 92L330 299V151H428V432H320L192 241Z" />
-            <path d="M328 79L360 98L378 79L397 98L428 79V138H328Z" />
+            <path pathLength="1" d="M84 92H192V357H270L321 432H84Z" />
+            <path pathLength="1" d="M192 92L330 299V151H428V432H320L192 241Z" />
+            <path pathLength="1" d="M328 79L360 98L378 79L397 98L428 79V138H328Z" />
           </g>
         </svg>
-        {running && <BlueprintRenderer readGlass={readGlass} readGold={readGold} />}
+        {running && <BlueprintRenderer readDraw={readDraw} readGlass={readGlass} readGold={readGold} />}
       </div>
     </div>
   );

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { emitExperienceCue } from "../experience/experience-cues";
 import { PROCESS_FILM_COPY } from "./process-video-copy";
 import { PROCESS_TIMELINE_COPY } from "./process-timeline-copy";
@@ -23,21 +22,12 @@ const STRANDS = Array.from({ length: 12 }, (_, index) => {
     C ${205 + offset} 825 ${50 + offset} 755 ${47 + offset} 1060`;
 });
 
-function ProcessSilk({ inView, entered }: { inView: boolean; entered: boolean }) {
+function ProcessSilk() {
   const tint = useId();
-  const svg = useRef<SVGSVGElement>(null);
-  const { available, running } = useDecorativeMotion(inView);
-
-  useEffect(() => {
-    if (!available) return;
-    svg.current?.querySelectorAll("path").forEach((path) => {
-      path.style.setProperty("--exact-len", `${path.getTotalLength()}`);
-    });
-  }, [available]);
 
   return (
-    <div className={styles.silk} data-motion={available} data-drawn={entered} data-breathing={running} aria-hidden="true">
-      <svg ref={svg} viewBox="0 0 380 1000" preserveAspectRatio="none" focusable="false">
+    <div className={styles.silk} aria-hidden="true">
+      <svg viewBox="0 0 380 1000" preserveAspectRatio="none" focusable="false">
         <defs>
           <linearGradient id={tint} x1="0" y1="0" x2="0" y2="1000" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#fb7185" stopOpacity="0" />
@@ -47,8 +37,8 @@ function ProcessSilk({ inView, entered }: { inView: boolean; entered: boolean })
             <stop offset="1" stopColor="#fb7185" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {STRANDS.map((path, index) => (
-          <path key={path} d={path} style={{ "--strand-index": index } as CSSProperties}
+        {STRANDS.map((path) => (
+          <path key={path} d={path}
             fill="none" stroke={`url(#${tint})`} strokeWidth="1.15"
             strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         ))}
@@ -64,18 +54,22 @@ export default function ProcessLionJourney() {
   const panel = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const rail = useRef<HTMLDivElement>(null);
-  const finish = useRef({ glass: 0, gold: 0 });
+  const emblem = useRef<HTMLDivElement>(null);
+  const trace = useRef<HTMLDivElement>(null);
+  const remaining = useRef<HTMLDivElement>(null);
+  const finish = useRef({ draw: 0, glass: 0, gold: 0 });
   const current = useRef(0);
   const selectStep = useRef<(index: number) => void>(() => {});
   const [active, setActive] = useState(0);
-  const [inView, setInView] = useState(false);
-  const [entered, setEntered] = useState(false);
 
   useEffect(() => {
     const host = panel.current;
     const timeline = list.current;
     const track = rail.current;
-    if (!host || !timeline || !track) return;
+    const mark = emblem.current;
+    const passedLine = trace.current;
+    const remainingLine = remaining.current;
+    if (!host || !timeline || !track || !mark || !passedLine || !remainingLine) return;
 
     const nodes = [...timeline.querySelectorAll<HTMLElement>("[data-process-node]")];
     const wide = window.matchMedia("(min-width: 768px)");
@@ -85,6 +79,8 @@ export default function ProcessLionJourney() {
     let positions: number[] = [];
     let markerOrigin = 0;
     let markerDrift = 0;
+    let clearance = 0;
+    let lastMarker = -1;
     let initialized = false;
 
     const paint = () => {
@@ -96,17 +92,26 @@ export default function ProcessLionJourney() {
       const scrolled = markerOrigin - timeline.getBoundingClientRect().top - first;
       const travel = Math.max(0, Math.min(1, scrolled / Math.max(1, distance - markerDrift)));
       const marker = first + distance * travel;
-      track.style.setProperty("--emblem-y", `${marker}px`);
-      track.style.setProperty("--emblem-settle", String(easeBetween(marker, first, elevate)));
+      if (marker !== lastMarker) {
+        lastMarker = marker;
+        mark.style.transform = `translate3d(0,${marker}px,0)`;
+        passedLine.style.transform = `scaleY(${Math.max(0, (marker - first - clearance) / distance)})`;
+        remainingLine.style.transform = `scaleY(${Math.max(0, (last - marker - clearance) / distance)})`;
+      }
 
       // Each finish begins at its milestone and develops as the emblem continues down the rail.
+      const draw = reduced.matches ? 1 : easeBetween(scrolled, 0, (elevate - first) * .68);
       const glass = easeBetween(marker, elevate, elevate + (create - elevate) * .70);
       const gold = easeBetween(marker, create, create + (last - create) * .72);
+      if (finish.current.draw !== draw) {
+        finish.current.draw = draw;
+        mark.style.setProperty("--emblem-draw", String(draw));
+      }
       if (finish.current.glass !== glass || finish.current.gold !== gold) {
         finish.current.glass = glass;
         finish.current.gold = gold;
-        track.style.setProperty("--emblem-glass", String(glass));
-        track.style.setProperty("--emblem-gold", String(gold));
+        mark.style.setProperty("--emblem-glass", String(glass));
+        mark.style.setProperty("--emblem-gold", String(gold));
       }
       const next = marker >= last ? 3 : marker >= create ? 2 : marker >= elevate ? 1 : 0;
 
@@ -130,13 +135,14 @@ export default function ProcessLionJourney() {
       const distance = positions[3] - positions[0];
       markerOrigin = wide.matches ? innerHeight * .54 : Math.min(innerHeight * .39, 300);
       markerDrift = Math.min(distance * .24, wide.matches ? innerHeight * .18 : Math.min(innerHeight * .17, 128));
+      clearance = mark.offsetHeight * .40;
+      lastMarker = -1;
       track.style.setProperty("--spine-top", `${positions[0]}px`);
       track.style.setProperty("--spine-end", `${positions[3]}px`);
       schedule();
     };
     const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      setInView(visible);
       if (visible) {
         measure();
         window.addEventListener("scroll", schedule, { passive: true });
@@ -149,14 +155,8 @@ export default function ProcessLionJourney() {
         document.removeEventListener("visibilitychange", schedule);
       }
     });
-    const arrival = new IntersectionObserver(([entry]) => {
-      if (entry.intersectionRatio < .12) return;
-      setEntered(true);
-      arrival.disconnect();
-    }, { threshold: .12 });
     const resize = new ResizeObserver(measure);
     visibility.observe(host);
-    arrival.observe(host);
     resize.observe(timeline);
     nodes.forEach((node) => {
       if (node.parentElement) resize.observe(node.parentElement);
@@ -173,7 +173,6 @@ export default function ProcessLionJourney() {
     return () => {
       cancelAnimationFrame(frame);
       visibility.disconnect();
-      arrival.disconnect();
       resize.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", measure);
@@ -249,7 +248,7 @@ export default function ProcessLionJourney() {
       <section id="process" data-nova-section="process" className={styles.process}
         aria-labelledby="process-heading" data-scroll-title-skip data-art-directed="light">
         <div ref={panel} className={styles.panel}>
-          <ProcessSilk inView={inView} entered={entered} />
+          <ProcessSilk />
           <header className={styles.intro}>
             <p className={styles.eyebrow}>{label}</p>
             <h2 id="process-heading" className={styles.heading}>{heading}</h2>
@@ -257,9 +256,10 @@ export default function ProcessLionJourney() {
           <div className={styles.track}>
             <div ref={rail} className={styles.emblemRail} data-process-emblem-rail aria-hidden="true">
               <div className={styles.spine}>
-                <div className={styles.spineTrace} />
+                <div ref={trace} className={styles.spineTrace} />
+                <div ref={remaining} className={styles.spineRemaining} />
               </div>
-              <div className={styles.emblemMarker} data-process-emblem-marker>
+              <div ref={emblem} className={styles.emblemMarker} data-process-emblem-marker>
                 <ProcessEmblem finish={finish} />
               </div>
             </div>

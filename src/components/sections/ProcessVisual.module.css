@@ -37,6 +37,10 @@
 }
 
 .outline:has(.renderer[data-ready="true"]) .fallback { opacity: 0; }
+.fallback path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--emblem-draw, 0));
+}
 .finishShade { stop-color: color-mix(in srgb, #903f6490, #835019 calc(var(--emblem-gold, 0) * 100%)); }
 .finishMidtone { stop-color: color-mix(in srgb, #efb4c294, #e8ba67 calc(var(--emblem-gold, 0) * 100%)); }
 .finishHighlight { stop-color: color-mix(in srgb, #fff4e8d0, #fff1bd calc(var(--emblem-gold, 0) * 100%)); }
@@ -71,4 +75,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .renderer, .fallback { transition: none; }
+  .fallback path { stroke-dashoffset: 0; }
 }

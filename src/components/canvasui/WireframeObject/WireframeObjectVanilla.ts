@@ -16,6 +16,8 @@ export interface WireframeObjectOptions {
   lineWidth?: number;
   /** Overall opacity of the drawing (0 to 1). */
   opacity?: number;
+  /** Progress of the bottom-to-top construction of the wireframe (0 to 1). */
+  drawProgress?: (() => number) | null;
   /** Optional scroll clock for a continuous transition from wireframe to glass. */
   glassProgress?: (() => number) | null;
   /** Optional scroll clock for the same surface taking on a polished gold finish. */
@@ -93,6 +95,7 @@ const DEFAULTS: Required<WireframeObjectOptions> = {
   lineColor: "",
   lineWidth: 1,
   opacity: 1,
+  drawProgress: null,
   glassProgress: null,
   goldProgress: null,
   creaseAngle: 30,
@@ -192,6 +195,7 @@ out float vWeight;
 out float vWidth;
 out float vScan;
 out float vFade;
+out float vDrawHeight;
 
 void collapse() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -202,6 +206,7 @@ void collapse() {
   vWidth = 0.0;
   vScan = 0.0;
   vFade = 0.0;
+  vDrawHeight = 0.0;
 }
 
 void main() {
@@ -218,6 +223,7 @@ void main() {
 
   vec3 objPos = mix(iStart, iEnd, aCorner.x);
   float yNorm = (objPos.y - uBoundsY.x) / max(uBoundsY.y - uBoundsY.x, 1e-5);
+  vDrawHeight = yNorm * 0.88 + 0.06 + objPos.x / max(uBoundsY.y - uBoundsY.x, 1e-5) * 0.08;
   float scanD = (yNorm - uScanPos) / ${SCAN_WIDTH.toFixed(3)};
   float scan = uScan * exp(-scanD * scanD);
   float structural = 1.0 - step(0.99995, iCrease);
@@ -272,6 +278,7 @@ uniform float uGlowRadius;
 uniform float uOpacity;
 uniform float uHidden;
 uniform float uDash;
+uniform float uDraw;
 
 in vec2 vLocalW;
 in float vW;
@@ -280,10 +287,13 @@ in float vWeight;
 in float vWidth;
 in float vScan;
 in float vFade;
+in float vDrawHeight;
 
 out vec4 outColor;
 
 void main() {
+  float draw = uDraw >= 1.0 ? 1.0 : 1.0 - smoothstep(uDraw - 0.075, uDraw, vDrawHeight);
+  if (draw < 0.002) discard;
   vec2 local = vLocalW / vW;
   float along = local.x;
   vec2 q = vec2(along - clamp(along, 0.0, vLen), local.y);
@@ -303,7 +313,7 @@ void main() {
       : 0.0;
     alpha = max(line, halo) * (1.0 + vScan * 0.5);
   }
-  alpha = clamp(alpha * vWeight * vFade * uOpacity * uLineColor.a, 0.0, 1.0);
+  alpha = clamp(alpha * vWeight * vFade * uOpacity * uLineColor.a * draw, 0.0, 1.0);
   if (alpha < 0.002) discard;
   vec3 color = mix(uLineColor.rgb, uAccent.rgb, clamp(vScan * 0.9, 0.0, 1.0));
   outColor = vec4(color * alpha, alpha);
@@ -333,6 +343,7 @@ out float vW;
 out float vRadius;
 out float vScan;
 out float vFade;
+out float vDrawHeight;
 
 void main() {
   vec4 v = uView * uModel * vec4(iCenter, 1.0);
@@ -345,9 +356,11 @@ void main() {
     vRadius = 0.0;
     vScan = 0.0;
     vFade = 0.0;
+    vDrawHeight = 0.0;
     return;
   }
   float yNorm = (iCenter.y - uBoundsY.x) / max(uBoundsY.y - uBoundsY.x, 1e-5);
+  vDrawHeight = yNorm * 0.88 + 0.06 + iCenter.x / max(uBoundsY.y - uBoundsY.x, 1e-5) * 0.08;
   float scanD = (yNorm - uScanPos) / ${SCAN_WIDTH.toFixed(3)};
   float scan = uScan * exp(-scanD * scanD);
   float radius = uNodeSize * mix(0.8, 1.2, clamp(iWeight, 0.0, 1.0)) * (1.0 + scan * 0.6);
@@ -367,16 +380,20 @@ precision highp float;
 uniform vec4 uAccent;
 uniform float uGlow;
 uniform float uOpacity;
+uniform float uDraw;
 
 in vec2 vOffsetW;
 in float vW;
 in float vRadius;
 in float vScan;
 in float vFade;
+in float vDrawHeight;
 
 out vec4 outColor;
 
 void main() {
+  float draw = uDraw >= 1.0 ? 1.0 : 1.0 - smoothstep(uDraw - 0.075, uDraw, vDrawHeight);
+  if (draw < 0.002) discard;
   float d = length(vOffsetW / vW);
   float core = 1.0 - smoothstep(vRadius - 0.75, vRadius + 0.75, d);
   float haloR = vRadius * (1.0 + 2.0 * uGlow) + 0.5;
@@ -384,7 +401,7 @@ void main() {
   float halo = fall * fall * uGlow * (0.5 + vScan * 0.35);
   float hot = (1.0 - smoothstep(0.0, vRadius, d)) * 0.35 * core;
   vec3 color = mix(uAccent.rgb, vec3(1.0), hot);
-  float alpha = clamp(max(core, halo) * vFade * uOpacity * uAccent.a, 0.0, 1.0);
+  float alpha = clamp(max(core, halo) * vFade * uOpacity * uAccent.a * draw, 0.0, 1.0);
   if (alpha < 0.002) discard;
   outColor = vec4(color * alpha, alpha);
 }`;
@@ -1248,7 +1265,7 @@ export function createWireframeObject(
   });
 
   // Keep the glass on the same renderer, camera and geometry as the wireframe.
-  const glass = config.glassProgress && createGlassFinish(renderer, camera, scene, sceneTarget);
+  const glass = config.glassProgress && createGlassFinish();
   let glassMesh: THREE.Mesh | null = null;
 
   const uniforms = {
@@ -1272,6 +1289,7 @@ export function createWireframeObject(
     uRadius: { value: 1 },
     uDepthFade: { value: 0 },
     uOpacity: { value: 1 },
+    uDraw: { value: 1 },
     uDash: { value: 6 },
     uNodeSize: { value: 2 },
   };
@@ -1592,7 +1610,8 @@ export function createWireframeObject(
   function resize() {
     const width = Math.max(canvas.clientWidth, 1);
     const height = Math.max(canvas.clientHeight, 1);
-    pixelRatio = getCanvasPixelRatio(canvas, renderer.getContext());
+    const displayRatio = getCanvasPixelRatio(canvas, renderer.getContext());
+    pixelRatio = config.drawProgress ? Math.min(1.5, displayRatio) : displayRatio;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -1601,7 +1620,6 @@ export function createWireframeObject(
     camera.aspect = width / height;
     camera.fov = fitFov(config.fov, camera.aspect);
     camera.updateProjectionMatrix();
-    glass?.resize();
   }
 
   let themeColor: [number, number, number, number] = [0.1, 0.1, 0.1, 1];
@@ -1617,7 +1635,7 @@ export function createWireframeObject(
   const viewCenter = new THREE.Vector3();
 
   function updateUniforms(now: number) {
-    readThemeColor(now);
+    if (!config.lineColor) readThemeColor(now);
     const lineColor = config.lineColor
       ? cssColor(config.lineColor, themeColor)
       : themeColor;
@@ -1647,6 +1665,7 @@ export function createWireframeObject(
     );
     uniforms.uTopology.value = Math.min(Math.max(config.topology, 0), 1);
     uniforms.uOpacity.value = Math.min(Math.max(config.opacity, 0), 1);
+    uniforms.uDraw.value = reducedMotion ? 1 : THREE.MathUtils.clamp(config.drawProgress?.() ?? 1, 0, 1);
     uniforms.uDepthFade.value = Math.min(Math.max(config.depthFade, 0), 1);
     uniforms.uDash.value = 6 * pixelRatio;
     uniforms.uNodeSize.value = config.nodes ? Math.max(config.nodeSize, 0) * pixelRatio : 0;
@@ -1679,6 +1698,7 @@ export function createWireframeObject(
   let elapsed = Math.random() * 100;
   let scanClock = 0;
 
+  let hasRendered = false;
   function tick(time: number) {
     if (!inView || !pageVisible) {
       lastTime = 0;
@@ -1687,7 +1707,7 @@ export function createWireframeObject(
     }
     const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
     lastTime = time;
-    controls.update();
+    if (config.orbit || config.zoom || config.autoRotate) controls.update();
 
     if (!reducedMotion) {
       elapsed += delta * config.floatSpeed;
@@ -1713,22 +1733,29 @@ export function createWireframeObject(
       const finish = THREE.MathUtils.clamp(config.glassProgress?.() ?? 0, 0, 1);
       const gold = THREE.MathUtils.clamp(config.goldProgress?.() ?? 0, 0, 1);
       glassMesh.visible = finish > 0;
-      glass.backdrop.visible = glassMesh.visible;
       glass.update(finish, gold, elapsed, delta);
       uniforms.uOpacity.value *= 1 - finish * (.87 + .13 * gold);
       showWire = finish < 1 || gold < 1;
     }
-    if (visibleLines) visibleLines.visible = showWire;
-    if (hiddenLines) hiddenLines.visible &&= showWire;
-    if (nodeMesh) nodeMesh.visible &&= showWire;
+    const drawWire = showWire && uniforms.uDraw.value > 0;
+    if (visibleLines) visibleLines.visible = drawWire;
+    if (hiddenLines) hiddenLines.visible &&= drawWire;
+    if (nodeMesh) nodeMesh.visible &&= drawWire;
+    if (prepassMesh) prepassMesh.visible = drawWire;
+    if (glass && glassMesh?.visible) glass.material.depthWrite = !drawWire;
 
-    renderer.setRenderTarget(sceneTarget);
-    renderer.setClearColor(0x000000, 0);
+    const hasContent = Boolean((wire && drawWire) || glassMesh?.visible || config.background);
+    if (!hasContent && !hasRendered) return;
+    hasRendered = hasContent;
+    const hasBackground = Boolean(config.background);
+    renderer.setRenderTarget(hasBackground ? sceneTarget : null);
     renderer.clear(true, true, false);
     renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.clear(true, true, false);
-    renderer.render(compositeScene, compositeCamera);
+    if (hasBackground) {
+      renderer.setRenderTarget(null);
+      renderer.clear(true, true, false);
+      renderer.render(compositeScene, compositeCamera);
+    }
   }
 
   function startLoop() {
