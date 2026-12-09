@@ -63,12 +63,10 @@ export default function ProcessLionJourney() {
   const stages = PROCESS_FILM_COPY[locale].stages;
   const panel = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
-  const fill = useRef<HTMLDivElement>(null);
-  const emblem = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
   const finish = useRef({ glass: 0, gold: 0 });
-  const manual = useRef<number | null>(null);
   const current = useRef(0);
-  const redraw = useRef<() => void>(() => {});
+  const selectStep = useRef<(index: number) => void>(() => {});
   const [active, setActive] = useState(0);
   const [inView, setInView] = useState(false);
   const [entered, setEntered] = useState(false);
@@ -76,44 +74,41 @@ export default function ProcessLionJourney() {
   useEffect(() => {
     const host = panel.current;
     const timeline = list.current;
-    const line = fill.current;
-    if (!host || !timeline || !line) return;
+    const track = rail.current;
+    if (!host || !timeline || !track) return;
 
     const nodes = [...timeline.querySelectorAll<HTMLElement>("[data-process-node]")];
     const wide = window.matchMedia("(min-width: 768px)");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let visible = false;
     let positions: number[] = [];
+    let markerOrigin = 0;
+    let markerDrift = 0;
     let initialized = false;
 
     const paint = () => {
       frame = 0;
-      if (!visible || document.hidden || positions.length === 0) return;
+      if (!visible || document.hidden || positions.length < 4) return;
 
-      const first = positions[0];
-      const last = positions[positions.length - 1];
-      const top = timeline.getBoundingClientRect().top;
-      const marker = (wide.matches ? innerHeight * .64 : Math.min(innerHeight * .42, 320)) - top;
-      const elevate = positions[1];
-      const create = positions[2];
-      const glass = easeBetween(marker, first + (elevate - first) * .28, elevate);
-      const gold = easeBetween(marker, elevate + (create - elevate) * .18, create);
+      const [first, elevate, create, last] = positions;
+      const distance = last - first;
+      const scrolled = markerOrigin - timeline.getBoundingClientRect().top - first;
+      const travel = Math.max(0, Math.min(1, scrolled / Math.max(1, distance - markerDrift)));
+      const marker = first + distance * travel;
+      track.style.setProperty("--emblem-y", `${marker}px`);
+      track.style.setProperty("--emblem-settle", String(easeBetween(marker, first, elevate)));
+
+      // Each finish begins at its milestone and develops as the emblem continues down the rail.
+      const glass = easeBetween(marker, elevate, elevate + (create - elevate) * .70);
+      const gold = easeBetween(marker, create, create + (last - create) * .72);
       if (finish.current.glass !== glass || finish.current.gold !== gold) {
         finish.current.glass = glass;
         finish.current.gold = gold;
-        emblem.current?.style.setProperty("--emblem-glass", String(glass));
-        emblem.current?.style.setProperty("--emblem-gold", String(gold));
+        track.style.setProperty("--emblem-glass", String(glass));
+        track.style.setProperty("--emblem-gold", String(gold));
       }
-      const selected = manual.current;
-      const scrollProgress = (marker - first) / Math.max(1, last - first);
-      const progress = selected === null
-        ? scrollProgress
-        : (positions[selected] - first) / Math.max(1, last - first);
-      line.style.setProperty("--process-progress", String(Math.max(.12, Math.min(1, progress))));
-      line.dataset.manual = String(selected !== null);
-      const next = selected ?? (marker >= last
-        ? positions.length - 1
-        : Math.max(0, positions.findIndex((position) => marker < position) - 1));
+      const next = marker >= last ? 3 : marker >= create ? 2 : marker >= elevate ? 1 : 0;
 
       if (current.current !== next) {
         current.current = next;
@@ -125,15 +120,18 @@ export default function ProcessLionJourney() {
     const schedule = () => {
       if (visible && !frame) frame = requestAnimationFrame(paint);
     };
-    const onScroll = () => { manual.current = null; schedule(); };
     const measure = () => {
       const top = timeline.getBoundingClientRect().top;
       positions = nodes.map((node) => {
         const rect = node.getBoundingClientRect();
         return rect.top + rect.height / 2 - top;
       });
-      line.style.setProperty("--spine-top", `${positions[0]}px`);
-      line.style.setProperty("--spine-bottom", `${timeline.offsetHeight - positions[positions.length - 1]}px`);
+      if (positions.length < 4) return;
+      const distance = positions[3] - positions[0];
+      markerOrigin = wide.matches ? innerHeight * .54 : Math.min(innerHeight * .39, 300);
+      markerDrift = Math.min(distance * .24, wide.matches ? innerHeight * .18 : Math.min(innerHeight * .17, 128));
+      track.style.setProperty("--spine-top", `${positions[0]}px`);
+      track.style.setProperty("--spine-end", `${positions[3]}px`);
       schedule();
     };
     const visibility = new IntersectionObserver(([entry]) => {
@@ -141,13 +139,12 @@ export default function ProcessLionJourney() {
       setInView(visible);
       if (visible) {
         measure();
-        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("scroll", schedule, { passive: true });
         window.addEventListener("resize", measure);
         document.addEventListener("visibilitychange", schedule);
       } else {
-        manual.current = null;
         initialized = false;
-        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("scroll", schedule);
         window.removeEventListener("resize", measure);
         document.removeEventListener("visibilitychange", schedule);
       }
@@ -164,17 +161,24 @@ export default function ProcessLionJourney() {
     nodes.forEach((node) => {
       if (node.parentElement) resize.observe(node.parentElement);
     });
-    redraw.current = schedule;
+    selectStep.current = (index) => {
+      const position = positions[index];
+      if (position === undefined) return;
+      const fraction = (position - positions[0]) / Math.max(1, positions[3] - positions[0]);
+      const pin = markerOrigin + markerDrift * fraction;
+      const top = timeline.getBoundingClientRect().top + position - pin + 1;
+      window.scrollBy({ top, behavior: reduced.matches ? "instant" : "smooth" });
+    };
 
     return () => {
       cancelAnimationFrame(frame);
       visibility.disconnect();
       arrival.disconnect();
       resize.disconnect();
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", measure);
       document.removeEventListener("visibilitychange", schedule);
-      redraw.current = () => {};
+      selectStep.current = () => {};
     };
   }, []);
 
@@ -251,9 +255,11 @@ export default function ProcessLionJourney() {
             <h2 id="process-heading" className={styles.heading}>{heading}</h2>
           </header>
           <div className={styles.track}>
-            <div ref={fill} className={styles.progress} aria-hidden="true" />
-            <div ref={emblem} className={styles.emblemRail} data-process-emblem-rail aria-hidden="true">
-              <div className={styles.emblemSticky} data-process-emblem-sticky>
+            <div ref={rail} className={styles.emblemRail} data-process-emblem-rail aria-hidden="true">
+              <div className={styles.spine}>
+                <div className={styles.spineTrace} />
+              </div>
+              <div className={styles.emblemMarker} data-process-emblem-marker>
                 <ProcessEmblem finish={finish} />
               </div>
             </div>
@@ -265,10 +271,6 @@ export default function ProcessLionJourney() {
                 return (
                   <li key={stage} className={styles.step} data-process-step data-state={state}>
                     <span className={styles.node} data-process-node aria-hidden="true" />
-                    <span className={styles.meta} aria-hidden="true">
-                      <span className={styles.desktopDuration}>{duration}</span>
-                      <span className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
-                    </span>
                     {index > 0 && (
                       <div className={styles.visualSlot}>
                         <ProcessVisual index={index} />
@@ -282,7 +284,7 @@ export default function ProcessLionJourney() {
                       <p>{description}</p>
                       <button type="button" className={styles.select} aria-labelledby={titleId}
                         aria-current={state === "current" ? "step" : undefined}
-                        onClick={() => { manual.current = index; redraw.current(); }} />
+                        onClick={() => selectStep.current(index)} />
                     </div>
                   </li>
                 );

@@ -20,8 +20,8 @@ function BlueprintRenderer({ readGlass, readGold }: { readGlass: () => number; r
   return (
     <div className={s.renderer} data-ready={ready}>
       <Wireframe src={GEOMETRY} lineColor="#fff0db" nodeColor="#efb65d"
-        lineWidth={1.3} hiddenLines={.24} topology={.18} nodes nodeSize={1.8}
-        glow={.23} scan={.18} scanSpeed={.48}
+        lineWidth={1.6} hiddenLines={.26} topology={.19} nodes nodeSize={1.8}
+        glow={.27} scan={.18} scanSpeed={.48}
         depth={.22} bevel={.10} scale={2.95} fov={48} cameraDistance={4.5}
         floatIntensity={.56} rotationIntensity={.95} floatSpeed={1.55}
         orbit={false} zoom={false} autoRotate={false} yOffset={-.28}
@@ -60,7 +60,7 @@ export function ProcessEmblem({ finish }: { finish: RefObject<{ glass: number; g
               <stop className={s.finishHighlight} offset="89%" />
             </linearGradient>
           </defs>
-          <g fill={`url(#${gradient})`} strokeWidth="3.2" strokeLinejoin="miter">
+          <g fill={`url(#${gradient})`} strokeWidth="5" strokeLinejoin="miter">
             <path d="M84 92H192V357H270L321 432H84Z" />
             <path d="M192 92L330 299V151H428V432H320L192 241Z" />
             <path d="M328 79L360 98L378 79L397 98L428 79V138H328Z" />
@@ -68,8 +68,6 @@ export function ProcessEmblem({ finish }: { finish: RefObject<{ glass: number; g
         </svg>
         {running && <BlueprintRenderer readGlass={readGlass} readGold={readGold} />}
       </div>
-      <img className={s.filledMark} src="/images/Icon.avif" width={512} height={512}
-        data-process-filled-mark alt="" loading="lazy" decoding="async" draggable={false} />
     </div>
   );
 }

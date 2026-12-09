@@ -32,7 +32,7 @@
   height: 84%;
   fill-opacity: var(--emblem-glass, 0);
   stroke: #f6dbac;
-  opacity: .84;
+  opacity: .94;
   transition: opacity .4s ease;
 }
 
@@ -40,16 +40,6 @@
 .finishShade { stop-color: color-mix(in srgb, #903f6490, #835019 calc(var(--emblem-gold, 0) * 100%)); }
 .finishMidtone { stop-color: color-mix(in srgb, #efb4c294, #e8ba67 calc(var(--emblem-gold, 0) * 100%)); }
 .finishHighlight { stop-color: color-mix(in srgb, #fff4e8d0, #fff1bd calc(var(--emblem-gold, 0) * 100%)); }
-
-.filledMark {
-  position: absolute;
-  top: 5%;
-  right: 0;
-  width: 20%;
-  opacity: calc(1 - var(--emblem-glass, 0));
-  height: auto;
-  clip-path: polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0 50%);
-}
 
 .imageStage {
   display: grid;
