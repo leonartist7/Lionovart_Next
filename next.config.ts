@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { wgslTurbopackRule } from "@vgpu/wgsl/next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
@@ -11,9 +12,11 @@ const nextConfig: NextConfig = {
   // this repository so builds never walk outside the workspace sandbox.
   turbopack: {
     root: process.cwd(),
+    rules: { "*.wgsl": wgslTurbopackRule() },
   },
   // Local low-disk verification can keep development caching in memory.
   webpack: (config, { dev }) => {
+    config.module.rules.push({ test: /\.wgsl$/, use: ["@vgpu/wgsl/loader-webpack"] });
     if (process.env.LIONOVART_DISABLE_WEBPACK_CACHE === "1") config.cache = dev ? { type: "memory" } : false;
     return config;
   },

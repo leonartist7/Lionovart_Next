@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import s from "./ProcessVisual.module.css";
+import GlassSculpture from "./glass-sculpture/GlassSculpture";
 
 const Wireframe = dynamic(() => import("../canvasui/WireframeObject/WireframeObject"), { ssr: false });
 const GEOMETRY = "/images/process/monogram-geometry.svg";
@@ -83,6 +84,7 @@ export default function ProcessVisual({ index }: { index: number }) {
       <div className={s.imageStage} data-stage={index} data-paired={!!art.secondary}>
         <img className={s.primary} src={GALLERY + art.primary} width={1672} height={941}
           data-process-image="primary" alt="" loading="lazy" decoding="async" draggable={false} />
+        {index === 1 && <GlassSculpture />}
         {art.secondary && (
           <img className={s.secondary} src={GALLERY + art.secondary} width={1672} height={941}
             data-process-image="secondary" alt="" loading="lazy" decoding="async" draggable={false} />
