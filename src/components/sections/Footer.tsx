@@ -121,7 +121,7 @@ function CompactFooter({ year }: { year: number }) {
               <p className={styles.signature}>{copy.tagline}</p>
               <div className={styles.contacts}>
                 <a className={styles.contact} href={`mailto:${CONTACT_EMAIL}`}>
-                  {copy.email} <ArrowUpRight size={13} aria-hidden="true" />
+                  {CONTACT_EMAIL} <ArrowUpRight size={13} aria-hidden="true" />
                 </a>
                 <a className={styles.contact} href={getWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
                   WhatsApp <ArrowUpRight size={13} aria-hidden="true" />
@@ -145,35 +145,28 @@ function CompactFooter({ year }: { year: number }) {
                   <li><a href="#closing-cta">{copy.contact}</a></li>
                 </ul>
               </div>
-              <div className={`${styles.navGroup} ${styles.legal}`}>
-                <h2>{copy.columns[2]}</h2>
-                <ul role="list">
-                  <li><Link href="/privacy">{t.footer.privacy}</Link></li>
-                  <li><Link href="/terms">{t.footer.terms}</Link></li>
-                </ul>
-              </div>
             </nav>
           </div>
           <div className={styles.utility}>
             <p className={styles.statement}>{copy.statement}</p>
-            <div className={styles.credentials}>
-              <p>{copy.location}</p>
-              <div className={styles.utilityLinks}>
-                <p>&copy; {year} LIONOVART. {t.footer.copyright}</p>
-                <a href="#top" className={styles.backTop} onClick={(event) => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  const target = document.getElementById("top");
-                  target?.focus({ preventScroll: true });
-                  if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
-                  const immediate = matchMedia("(prefers-reduced-motion: reduce)").matches;
-                  if (lenis) lenis.scrollTo(0, { immediate, userData: { navigation: true } });
-                  else window.scrollTo({ top: 0, behavior: immediate ? "instant" : "smooth" });
-                }}>
-                  {copy.top} <ArrowUp size={13} aria-hidden="true" />
-                </a>
-              </div>
+            <div className={styles.meta}>
+              <ul className={styles.policyLinks} role="list">
+                <li><Link href="/privacy">{t.footer.privacy}</Link></li>
+                <li><Link href="/terms">{t.footer.terms}</Link></li>
+              </ul>
+              <p>&copy; {year} LIONOVART. {t.footer.copyright}</p>
             </div>
+            <a href="#top" className={styles.backTop} onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              document.getElementById("top")?.focus({ preventScroll: true });
+              if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+              const immediate = matchMedia("(prefers-reduced-motion: reduce)").matches;
+              if (lenis) lenis.scrollTo(0, { immediate, userData: { navigation: true } });
+              else window.scrollTo({ top: 0, behavior: immediate ? "instant" : "smooth" });
+            }}>
+              {copy.top} <span className={styles.backTopIcon}><ArrowUp size={15} aria-hidden="true" /></span>
+            </a>
           </div>
         </div>
         <div ref={mask} className={styles.markMask} data-wordmark-revealed={revealed} data-wordmark-settled={wordmarkSettled}>
