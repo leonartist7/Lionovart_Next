@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
 import { useLenis } from "lenis/react";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
@@ -15,20 +16,31 @@ import styles from "./Footer.module.css";
 
 export type FooterVariant = "standard" | "curtain" | "compact";
 
+const FooterFlare = dynamic(() => import("./footer-flare/FooterFlare"), { ssr: false });
+
 function CompactFooter({ year }: { year: number }) {
   const { locale, t } = useLanguage();
   const copy = FOOTER_COPY[locale];
   const lenis = useLenis();
   const footer = useRef<HTMLElement>(null);
   const mask = useRef<HTMLDivElement>(null);
+  const wordmark = useRef<HTMLParagraphElement>(null);
   const [lined, setLined] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const { available } = useDecorativeMotion(false);
+  const [markInView, setMarkInView] = useState(false);
+  const { available, running } = useDecorativeMotion(markInView);
 
   useEffect(() => {
     const host = footer.current;
     const mark = mask.current;
     if (!host || !mark || !available) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const frame = requestAnimationFrame(() => {
+        setLined(true);
+        setRevealed(true);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
 
     const hairline = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
@@ -50,6 +62,7 @@ function CompactFooter({ year }: { year: number }) {
     const observer = new IntersectionObserver(([entry]) => {
       const wasVisible = visible;
       visible = entry.isIntersecting;
+      if (visible !== wasVisible) setMarkInView(visible);
       if (entry.intersectionRatio >= .12) setRevealed(true);
       if (visible && !wasVisible) {
         window.addEventListener("scroll", schedule, { passive: true });
@@ -139,13 +152,16 @@ function CompactFooter({ year }: { year: number }) {
           </div>
         </div>
         <div ref={mask} className={styles.markMask} data-wordmark-revealed={revealed}>
-          <p className={styles.wordmark} aria-label="LIONOVART">
-            {[..."LIONOVART"].map((char, index) => (
-              <span key={index} className={styles.letter} aria-hidden="true" style={{ "--char-idx": index } as CSSProperties}>
-                <span>{char}</span>
-              </span>
-            ))}
-          </p>
+          <div className={styles.markArtwork}>
+            <p ref={wordmark} className={styles.wordmark} aria-label="LIONOVART">
+              {[..."LIONOVART"].map((char, index) => (
+                <span key={index} className={styles.letter} aria-hidden="true" style={{ "--char-idx": index } as CSSProperties}>
+                  <span>{char}</span>
+                </span>
+              ))}
+            </p>
+            {revealed && running && <FooterFlare wordmark={wordmark} />}
+          </div>
         </div>
       </div>
     </footer>

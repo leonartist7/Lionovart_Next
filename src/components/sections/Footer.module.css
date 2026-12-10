@@ -125,7 +125,14 @@
   padding-block: clamp(.25rem, .7vw, .75rem) clamp(.5rem, 1.45vw, 1.5rem);
 }
 
+.markArtwork {
+  position: relative;
+  flex: none;
+  transform: translateY(var(--parallax-y, 0%));
+}
+
 .wordmark {
+  position: relative;
   display: flex;
   flex: none;
   align-items: start;
@@ -134,7 +141,6 @@
   font-size: 15.25cqi;
   letter-spacing: -.04em;
   user-select: none;
-  transform: translateY(var(--parallax-y, 0%));
 }
 .letter { display: block; opacity: 1; }
 .letter > span {
@@ -150,9 +156,22 @@
 }
 .compact[data-motion="true"] .markMask[data-wordmark-revealed="false"] .letter { transform: translateY(112%); opacity: 0; }
 
+.flare {
+  position: absolute;
+  inset: -18% -3% -10%;
+  width: 106%;
+  height: 128%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity .65s ease;
+}
+.flare[data-flare-state="ready"] { opacity: .76; }
+
 @media (hover: hover) and (pointer: fine) {
   .compact[data-motion="true"] .letter > span { transition: transform 300ms ease, filter 300ms ease; }
   .compact[data-motion="true"] .letter:hover > span { transform: translateY(-4%); filter: brightness(1.15); }
+  .compact .markArtwork:has(.flare[data-flare-state="ready"]) .letter:hover > span { transform: none; }
 }
 
 @media (max-width: 767px) {
@@ -174,6 +193,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .compact .utility::before, .compact .letter { transform: none !important; opacity: 1 !important; }
-  .wordmark { transform: none; }
+  .markArtwork { transform: none; }
   .utility::before, .letter, .letter > span, .contact, .navGroup a, .backTop { transition: none !important; }
 }

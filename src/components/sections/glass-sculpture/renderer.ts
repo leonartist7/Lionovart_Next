@@ -52,7 +52,7 @@ export function createRenderer(
     };
     void context.lost.then(fail);
     browserCleanups.push(context.onError(fail));
-    const output = surface(context, canvas, { dpr: [1, 1.5] });
+    const output = surface(context, canvas, { dpr: [1, 1.5], alphaMode: 'premultiplied' });
     const scene = createScene(context, output, controls);
     browserCleanups.push(() => scene.destroy());
     await scene.prepare(output);

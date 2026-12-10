@@ -2,7 +2,6 @@ import {
   effect,
   sampler,
   target,
-  type Effect,
   type Frame,
   type Gpu,
   type Surface,

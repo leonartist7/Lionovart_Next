@@ -57,6 +57,7 @@
     "@types/react-dom": "^19",
     "@types/three": "^0.185.4",
     "@types/ws": "^8.18.1",
+    "@webgpu/types": "0.1.74",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
     "shadcn": "^4.1.0",

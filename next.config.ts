@@ -16,8 +16,8 @@ const nextConfig: NextConfig = {
   },
   // Local low-disk verification can keep development caching in memory.
   webpack: (config, { dev }) => {
-    config.module.rules.push({ test: /\.wgsl$/, use: ["@vgpu/wgsl/loader-webpack"] });
     if (process.env.LIONOVART_DISABLE_WEBPACK_CACHE === "1") config.cache = dev ? { type: "memory" } : false;
+    config.module.rules.push({ test: /\.wgsl$/, loader: "@vgpu/wgsl/loader-webpack" });
     return config;
   },
   images: {

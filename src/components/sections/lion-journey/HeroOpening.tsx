@@ -8,6 +8,7 @@ import journeyStyles from './LionJourney.module.css';
 import { useLanguage } from "@/contexts/LanguageContext";
 import HeroTop from "../HeroTop";
 import WhatWeDo from "../WhatWeDo";
+import GlassSculpture from "../glass-sculpture/GlassSculpture";
 import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
 import { useLionJourney } from "./LionJourney";
 
@@ -90,6 +91,7 @@ export default function HeroOpening() {
           aria-labelledby="opening-statement-title"
           style={{ opacity: readingFlow ? 1 : statementOpacity, y: readingFlow ? 0 : statementY }}>
           <div>
+            <GlassSculpture active={readingFlow || chapterOwner === "statement"} />
             <p>{fr ? "Pour mener le changement," : "To lead today,"}</p>
             <h2 id="opening-statement-title">{fr ? "L’innovation n’est pas une option." : "Innovation isn’t optional."}{" "}
               <span>{fr ? "C’est une nécessité." : "It’s a necessity."}</span>

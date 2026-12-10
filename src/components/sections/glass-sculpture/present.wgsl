@@ -15,12 +15,14 @@ fn aces(color: vec3f) -> vec3f {
 
 @fragment
 fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
-  let scene = textureSampleLevel(scene_texture, linear_sampler, uv, 0.0).rgb;
+  let scene = textureSampleLevel(scene_texture, linear_sampler, uv, 0.0);
   let bloom = textureSampleLevel(bloom_texture, linear_sampler, uv, 0.0).rgb;
-  var color = aces((scene + bloom * params.bloom_strength) * 1.05);
+  let coverage = scene.a;
+  if (coverage <= 0.0) { return vec4f(0.0); }
+  var color = aces((scene.rgb / coverage + bloom * params.bloom_strength) * 1.05);
   let centered = uv - 0.5;
   color *= 1.0 - dot(centered, centered) * 0.7;
   let noise = fract(sin(dot(uv * 1000.0 + params.time, vec2f(12.9898, 78.233))) * 43758.5453) - 0.5;
   color += noise * 0.012 * step(0.001, params.time);
-  return vec4f(pow(clamp(color, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 1.05)), 1.0);
+  return vec4f(pow(clamp(color, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 1.05)) * coverage, coverage);
 }

@@ -1,6 +1,6 @@
 export const DEFAULT_YAW = 0.9;
 export const DEFAULT_PITCH = 0.28;
-export const DEFAULT_RADIUS = 3.6;
+export const DEFAULT_RADIUS = 3.05;
 
 const MIN_PITCH = -0.2;
 const MAX_PITCH = 1.15;

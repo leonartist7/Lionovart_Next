@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
-import styles from "../ProcessVisual.module.css";
+import styles from "./GlassSculpture.module.css";
 
-export default function GlassSculpture() {
+export default function GlassSculpture({ active }: { active: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(false);
-  const { running } = useDecorativeMotion(visible);
+  const { running } = useDecorativeMotion(active && visible);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -27,7 +27,7 @@ export default function GlassSculpture() {
       const { createRenderer } = await import("./renderer");
       if (cancelled) return;
       renderer = createRenderer(node, {
-        shape: "gyroid", glass: "rose", light: "golden", dispersion: true,
+        shape: "knot", glass: "clear", light: "golden", dispersion: true,
         spin: true, renderScale: matchMedia("(pointer: coarse)").matches ? 0.5 : 0.75,
       }, () => { if (!cancelled) node.dataset.ready = "true"; }, hide);
       await renderer.ready;
@@ -40,5 +40,9 @@ export default function GlassSculpture() {
     };
   }, [running]);
 
-  return <canvas ref={ref} className={styles.sculpture} aria-hidden="true" />;
+  return (
+    <div className={styles.object} aria-hidden="true">
+      <canvas ref={ref} className={styles.canvas} />
+    </div>
+  );
 }
