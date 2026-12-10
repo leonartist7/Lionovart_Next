@@ -22,6 +22,7 @@ import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { useLanguage } from "@/contexts/LanguageContext";
 import styles from "./AdaptiveNavbar.module.css";
 import { usePreviewShape } from "@/components/ui/ShapePreview";
+import { WordmarkHexFloatToggle } from "@/components/ui/hex-float/HexFloatPreview";
 import { cyclePreviewShape } from "@/lib/shape-preview";
 import { ExperienceSoundToggle } from "@/components/experience/ScrollExperience";
 import { hrefForTitle } from "@/lib/service-routes";
@@ -398,7 +399,7 @@ export default function AdaptiveNavbar({ lightweightMenu = false, sectionFallbac
           <div className="relative mx-auto flex w-full items-center justify-between px-5 py-3 sm:px-8 xl:px-12 xl:py-4">
             {shapeControl ? <div data-nav-logo className={styles.wordmark}>
               <LogoBadge control />
-              <Link href="/" aria-label="LIONOVART home">LIONOVART</Link>
+              <WordmarkHexFloatToggle />
             </div> : <Link href="/" aria-label="LIONOVART home" data-nav-logo className={styles.wordmark}>
               <LogoBadge control={false} />
               <span>LIONOVART</span>

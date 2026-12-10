@@ -4,6 +4,7 @@ import { PageBuilder } from "@/components/sections/PageBuilder";
 import FounderOfferBanner from "@/components/sections/FounderOfferBanner";
 import ScrollExperience from "@/components/experience/ScrollExperience";
 import ShapePreview from "@/components/ui/ShapePreview";
+import HexFloatPreview from "@/components/ui/hex-float/HexFloatPreview";
 import ReviewChapterLanding, { type ReviewChapter } from "./ReviewChapterLanding";
 
 export default function Homepage({ reviewChapter }: { reviewChapter?: ReviewChapter }) {
@@ -19,6 +20,7 @@ export default function Homepage({ reviewChapter }: { reviewChapter?: ReviewChap
       </main>
       <Footer variant="compact" />
       <ShapePreview />
+      <HexFloatPreview />
       {reviewChapter && <ReviewChapterLanding chapter={reviewChapter} />}
     </>
   );
