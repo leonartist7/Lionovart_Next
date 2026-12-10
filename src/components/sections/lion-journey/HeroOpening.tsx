@@ -23,8 +23,8 @@ export default function HeroOpening() {
   const heroOpacity = useTransform(statementProgress, [0, .04, .31], [1, 1, 0]);
   const heroY = useTransform(statementProgress, [0, .31], ["0svh", "-12svh"]);
   const statementOpacity = useTransform(statementProgress, [.12, .43, .76, .98], [0, 1, 1, 0]);
-  const statementY = useTransform(statementProgress, [.12, .43, .76, 1], ["20svh", "0svh", "0svh", "-13svh"]);
-  const filmOpacity = useTransform(statementProgress, [.94, 1], [0, 1]);
+  const statementY = useTransform(statementProgress, [.12, .43, .76, 1], ["16svh", "-5svh", "-7svh", "-14svh"]);
+  const filmOpacity = useTransform(statementProgress, [.45, .78], [0, 1]);
   useMotionValueEvent(statementProgress, "change", p => setChapterOwner(chapter(p)));
   useMotionValueEvent(heroOpacity, "change", opacity => {
     // Notify after the authored fade reaches an endpoint as well as on scroll.

@@ -393,3 +393,7 @@
 }
 .card[data-flow=true] .benefitPaper { display:none; }
 .card[data-flow=true] .detailWell { background:var(--opening-card-white,var(--site-surface-light)); }
+
+/* The ribbon shares the reveal cover's transform and never intercepts input. */
+.cardSeam:has(.glassRibbon) { aspect-ratio: 300 / 48; }
+.glassRibbon { display: block; width: 100%; height: 100%; overflow: hidden; }

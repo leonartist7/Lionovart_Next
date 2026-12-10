@@ -65,7 +65,7 @@
 }
 .hero:global(.lion-hero) .action { width: min(100%, 28rem); margin: clamp(.85rem, 1.9svh, 1.2rem) auto 0; }
 .hero .action :global(.hero-capsule-interior) {
-  background: linear-gradient(174deg, var(--accent-top), var(--accent-mid) 60%, var(--accent-base));
+  background: #ab1632;
 }
 .hero .action :global(.hero-capsule-trigger) { color: var(--accent-ink); }
 .hero .action :global(.hero-invitation:has(.hero-capsule:not(.hero-capsule-open))) {
@@ -104,8 +104,6 @@
   .hero .action :global(.hero-capsule:not(.hero-capsule-open)) { transition: none; }
   .hero .action :global(.hero-invitation:hover .hero-capsule:not(.hero-capsule-open)) { scale: 1; translate: none; }
 }
-.proof { width: min(100%, 40rem); }
-.hero .proof :global(.trust-placement) { min-height: 0; padding: .5rem 0; }
 @media (max-width: 47.99rem) {
   .hero:global(.lion-hero) {
     align-content: start;
@@ -122,10 +120,6 @@
   .hero:global(.lion-hero) {
     padding-block-start: calc(var(--hero-nav-clearance, 6.25rem) + max(clamp(.65rem, 3.2svh, 1.375rem), env(safe-area-inset-top)));
   }
-}
-@media (max-width: 23rem) {
-  .hero .proof :global(.opening-proof) { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: .35rem; }
-  .hero .proof :global([data-client-experience-rating]) { grid-column: 1 / -1; grid-row: 1; }
 }
 
 .canvasRipple {

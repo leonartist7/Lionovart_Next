@@ -15,3 +15,8 @@
   .title { font-size: 10px; }
   .rating { gap: 4px; }
 }
+
+.proof[data-compact] .laurel,
+.proof[data-compact] .stars,
+.proof[data-compact] .title { display: none; }
+.proof[data-compact] { padding-block: .2rem; }

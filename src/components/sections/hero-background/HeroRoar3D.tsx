@@ -32,7 +32,7 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
   const host=root.current,canvas=surface.current;if(!host||!canvas)return;
   const fine=matchMedia("(hover: hover) and (pointer: fine)"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let disposed=false,visible=false,ready=false,loading=false,failed=false,frame=0,last=0,lastPaint=0,generation=0;
-  let timer=0, goldTime=0, glintElapsed=0;
+  let goldTime=0, glintElapsed=0;
   let splashComplete=document.documentElement.dataset.splashComplete==="true" || !document.querySelector('[data-intro="true"]');
   let profile=roarProfile(quality,innerWidth,fine.matches),tilt={x:0,y:0},target={x:0,y:0};
   let lastPose: {x:number;y:number} | null = null;
@@ -42,8 +42,8 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
   const allowed=()=>visible&&!document.hidden&&!openingLayer?.hasAttribute("inert")&&!chapter?.hasAttribute("inert");
   const goldAllowed=()=>liquidGold && !reduced.matches && !saveData && allowed();
   const stop=()=>{
-   cancelAnimationFrame(frame);window.clearTimeout(timer);
-   frame=timer=last=lastPaint=0;
+   cancelAnimationFrame(frame);
+   frame=last=lastPaint=0;
    host.dataset.animationActive="false";
    host.dataset.goldMotion="paused";
   };
@@ -54,14 +54,13 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
    const animateGold = ready && goldAllowed();
    const sweepInProgress = animateGold && splashComplete && glintElapsed < GLINT_DURATION;
    if((tracking||sweepInProgress)&&lastPaint&&now-lastPaint<1000/60-1){frame=requestAnimationFrame(paint);return;}
-   // The deliberately slower idle reflections are outside the pointer-frame budget.
    if (ready && tracking && lastPaint && !retryAt) {
     missedFrames = now - lastPaint > 28 ? missedFrames + 1 : 0;
     if (missedFrames >= 3) retryAt = now + 12000;
    }
    lastPaint=now;
    const seconds=last?(now-last)/1000:1/60;last=now;
-   if (animateGold) goldTime += Math.min(.09, seconds);
+   if (sweepInProgress) goldTime += Math.min(.09, seconds);
    if (sweepInProgress) glintElapsed += Math.min(.05, seconds);
    host.dataset.goldMotion = animateGold ? "running" : "paused";
    tilt=reduced.matches||!fine.matches||profile==="mobile"?{x:0,y:0}:dampTilt(tilt,target,seconds,responseMs);
@@ -93,11 +92,9 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
    if(!ready){host.style.setProperty("--roar-x",`${tilt.x*180/Math.PI}deg`);host.style.setProperty("--roar-y",`${tilt.y*180/Math.PI}deg`);}
    host.dataset.tiltX=String(tilt.x*180/Math.PI);host.dataset.tiltY=String(tilt.y*180/Math.PI);
    if(sweepInProgress||(!reduced.matches&&fine.matches&&profile==="desktop"&&!settled))frame=requestAnimationFrame(paint);
-   else if (animateGold) timer=window.setTimeout(wake, 42);
    else stop();
   };
   const wake=()=>{
-   window.clearTimeout(timer); timer=0;
    if(allowed()&&!frame){host.dataset.animationActive="true";frame=requestAnimationFrame(paint);}
   };
   const finishSplash=()=>{splashComplete=true;wake();};

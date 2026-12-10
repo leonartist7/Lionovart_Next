@@ -12,12 +12,12 @@ const FACES = [
 ];
 const ASSETS = "https://res.cloudinary.com/dgio9uutc/image/upload/";
 
-export default function HeroClientProof({ linked = true }: { linked?: boolean }) {
+export default function HeroClientProof({ linked = true, compact = false }: { linked?: boolean; compact?: boolean }) {
   const { t } = useLanguage();
   const title = t.hero.badges.experience;
   const Tag = linked ? "a" : "div";
   return (
-    <Tag data-client-experience-rating className={styles.proof} href={linked ? "#client-experience" : undefined} aria-label={title.join(" ")}>
+    <Tag data-client-experience-rating className={styles.proof} data-compact={compact || undefined} href={linked ? "#client-experience" : undefined} aria-label={title.join(" ")}>
       <img className={styles.laurel} src={`${ASSETS}v1787020265/Laurel-L_vxtg55.webp`} alt="" width={52} height={130} />
       <span className={styles.rating}>
         <span className={styles.stars} aria-hidden="true">

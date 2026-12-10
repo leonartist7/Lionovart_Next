@@ -154,6 +154,7 @@ function Pane({
   const registerSlot = useCallback((node: HTMLDivElement | null) => registerCardSlot?.(i, node), [registerCardSlot, i]);
   const splitP = useLocalProgress(flip, HANDOFF_START, HANDOFF_END);
   const cardP = splitP;
+  const reduceForRibbon = reducedMotion ? undefined : flip;
 
   // The split-apart translate/tilt — driven straight off scroll, so it
   // scrubs forward and backward with the gesture instead of playing once.
@@ -228,7 +229,7 @@ function Pane({
           <div className={styles.integratedFace} data-imagine-card={i}>
             <BenefitCard item={IMAGINE_BENEFITS[i]} index={i} artwork={card.image}
               code={card.code} serviceTitle={card.title} accent={card.accent} enabled={interactive}
-              foregroundCode={foregroundCode} />
+              foregroundCode={foregroundCode} ribbonProgress={reducedMotion ? undefined : flip} />
           </div>
           {/* Hover reflections stay on the rim, off the shared paper. */}
           {armed ? (
@@ -395,26 +396,17 @@ export default function DisciplineSplit3D({
     const height = reduce ? filmFrame.stageHeight : geometry.height;
     return `translateY(${offset + (filmFrame.stageHeight + height) / 2 + 18}px)`;
   });
-  // Let taller phones show more of the film without crowding the invitation.
-  // The settled card and proof assembly moves as one, with the short-screen
-  // second beat reserved for viewports that cannot fit both legibly.
-  const phonePeekLift = Math.min(45, Math.max(0, (viewportHeight - 700) * .25));
-  const tallPhonePeekLift = Math.min(8, Math.max(0, (viewportHeight - 720) * .065));
-  const basePeekY = shortScreen
-    ? isDesktop && !isTablet ? "55svh" : isDesktop ? "59svh" : "51svh"
-    : isDesktop ? isTablet && viewportWidth < 1024 ? "51svh" : "61svh"
-      : isTablet ? "61svh" : `${70 - phonePeekLift / viewportHeight * 100 - tallPhonePeekLift}svh`;
-  // Raising the parked film must not raise its initial peek over the hero.
-  // Project the source frame at the opening scale and keep its top below
-  // the viewport; the shared hero overflow adds the same clearance on top.
-  const clearHero = filmFrame
-    ? (viewportHeight * .59 + 24 - .82 * (filmFrame.filmOffset - filmFrame.height / 2)) / viewportHeight * 100
-    : 110;
-  const peekY = `${Math.max(Number.parseFloat(basePeekY) + (viewportWidth < 920 ? 19 : 22), clearHero)}svh`;
+  // During the statement, the top of the poster enters the lower quarter.
+  // Use measured film geometry so both portrait and landscape posters land there.
+  const posterTop = isDesktop ? .71 : .77;
+  const peekOffset = filmFrame
+    ? (posterTop - .5) * viewportHeight - .82 * (filmFrame.filmOffset - filmFrame.height / 2)
+    : viewportHeight * .56;
+  const peekY = `${100 * peekOffset / viewportHeight}svh`;
   const settledY = veryShort ? "-8svh" : shortScreen ? isDesktop ? "-5svh" : "-6svh" : isTablet ? "-2svh" : "2svh";
   // Settle early, then hold the complete film before any crop separates.
-  const entranceY = useTransform(openingProgress, [0, .30], [peekY, settledY]);
-  const entranceScale = useTransform(openingProgress, [0, .30], [.82, 1]);
+  const entranceY = useTransform(openingProgress, [0, .24], [peekY, settledY]);
+  const entranceScale = useTransform(openingProgress, [0, .24], [.82, 1]);
   // The video-to-card handoff belongs to this section.  Keeping it local means
   // the cards always reveal as the visitor scrolls through WHAT WE BUILD.
 

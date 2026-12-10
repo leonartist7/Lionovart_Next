@@ -1,16 +1,16 @@
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useLionJourney } from "./lion-journey/LionJourney";
-import OpeningProof from "./OpeningProof";
+import HeroClientProof from "./HeroClientProof";
 import HeroTrustLine from "./HeroTrustLine";
 
-export default function TrustPlacement({ slot }: { slot: "hero" | "video" }) {
+export default function TrustPlacement({ slot }: { slot: "video" }) {
   const { t } = useLanguage();
   const journey = useLionJourney();
-  const laurels = slot === "hero";
-  return <div ref={slot === "video" ? journey?.proof : undefined} className="trust-placement" data-trust-slot={slot} data-trust-content={laurels ? "laurels" : "brands"}>
+  return <div ref={journey?.proof} className="trust-placement" data-trust-slot={slot}>
     <div className="trust-placement-content">
-      {laurels ? <OpeningProof standalone={false} /> : <HeroTrustLine text={t.hero.trustLine} />}
+      <HeroClientProof linked={false} compact />
+      <HeroTrustLine text={t.hero.trustLine} />
     </div>
   </div>;
 }

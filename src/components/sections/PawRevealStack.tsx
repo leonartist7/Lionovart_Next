@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { motion, useAnimation } from "framer-motion";
+import { motion, useAnimation, type MotionValue } from "framer-motion";
 import Image from "next/image";
 import { Check, Minus, Plus } from "lucide-react";
 import { useLenis } from "lenis/react";
@@ -10,6 +10,7 @@ import { usePublicCopy } from "@/hooks/usePublicCopy";
 import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
 import { useLionJourney } from "./lion-journey/LionJourney";
 import styles from "./PawRevealStack.module.css";
+import GlassRibbon from "./GlassRibbon";
 
 const PAW_IMAGE = "https://res.cloudinary.com/dgio9uutc/image/upload/f_auto,q_auto,w_320/v1775085187/Untitled_design_4_muu53f.png";
 const CARD_SEAM_IMAGE = "https://res.cloudinary.com/dgio9uutc/image/upload/f_webp,q_auto,w_1200/v1791532132/sepW_1_put7gh.avif";
@@ -20,9 +21,9 @@ const BENEFITS = IMAGINE_BENEFITS;
 function artworkSource(source: string, width: number) {
   return source.includes("res.cloudinary.com/") ? source.replace("/image/upload/", `/image/upload/f_auto,q_auto,c_limit,w_${width}/`) : source;
 }
-export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, enabled = true, flow = false, foregroundCode = false }: {
+export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, enabled = true, flow = false, foregroundCode = false, ribbonProgress }: {
   item: typeof BENEFITS[number]; index: number; artwork?: string; code?: string;
-  serviceTitle?: string; accent?: string; enabled?: boolean; flow?: boolean; foregroundCode?: boolean;
+  serviceTitle?: string; accent?: string; enabled?: boolean; flow?: boolean; foregroundCode?: boolean; ribbonProgress?: MotionValue<number>;
 }) {
   const integrated = !!artwork;
   const tr = usePublicCopy();
@@ -140,7 +141,8 @@ export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, 
       </div>
       <motion.div className={styles.seamCarrier} animate={cover} aria-hidden="true">
         <div className={styles.cardSeam} data-card-seam>
-          <Image src={CARD_SEAM_IMAGE} alt="" fill sizes="(max-width: 999px) 90vw, (max-width: 2000px) 30vw, 560px" />
+          {artwork ? <GlassRibbon index={index} artwork={artworkSource(artwork, 480)} progress={ribbonProgress} /> :
+            <Image src={CARD_SEAM_IMAGE} alt="" fill sizes="(max-width: 999px) 90vw, (max-width: 2000px) 30vw, 560px" />}
         </div>
       </motion.div>
     </div>

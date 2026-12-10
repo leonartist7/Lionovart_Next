@@ -142,7 +142,7 @@ export default function FounderOfferBanner() {
 
   return (
     <aside
-      className={`relative z-[60] flex h-10 w-full shrink-0 items-center overflow-hidden bg-brand-red text-white transition-[opacity,transform] duration-500 ease-out motion-reduce:transform-none motion-reduce:transition-none ${
+      className={`relative z-[60] flex h-10 w-full shrink-0 items-center overflow-hidden border-b border-white/10 bg-[#100e11] text-[#ded6d0] transition-[opacity,transform] duration-500 ease-out motion-reduce:transform-none motion-reduce:transition-none ${
         isRevealed
           ? "translate-y-0 opacity-100 delay-100"
           : "pointer-events-none -translate-y-2 opacity-0"
@@ -151,10 +151,6 @@ export default function FounderOfferBanner() {
       aria-hidden={!isRevealed}
       data-founder-market={market}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,transparent_15%,rgba(255,255,255,0.10)_50%,transparent_85%)]"
-      />
       <button
         type="button"
         onClick={focusOffer}
@@ -162,17 +158,17 @@ export default function FounderOfferBanner() {
         className="group relative flex h-full w-full items-center justify-center px-3 font-clash text-[9px] font-semibold uppercase tracking-[0.08em] min-[390px]:text-[10px] min-[390px]:tracking-[0.11em] lg:text-[10px] lg:tracking-[0.13em] xl:text-[11px] xl:tracking-[0.16em]"
       >
         <span className="block max-w-full truncate lg:hidden">
-          {copy.marketMobile} <span className="mx-1 text-[#f0c917]">·</span> {copy.mobile}
-          <span className="ml-1.5 whitespace-nowrap">
+          {copy.marketMobile} <span className="mx-1 text-white/40">·</span> {copy.mobile}
+          <span className="ml-1.5 whitespace-nowrap text-[#ff8494]">
             <span className="hidden min-[390px]:inline">{copy.cta} </span>→
           </span>
         </span>
         <span className="hidden items-center lg:flex">
           <span>{copy.market}</span>
-          <span className="mx-2.5 text-[#f0c917]">·</span>
+          <span className="mx-2.5 text-white/40">·</span>
           <span>{copy.desktop}</span>
-          <span className="mx-2.5 text-[#f0c917]">·</span>
-          <span className="whitespace-nowrap underline decoration-white/40 underline-offset-4 transition-[text-underline-offset,decoration-color] group-hover:decoration-white group-hover:underline-offset-[6px]">
+          <span className="mx-2.5 text-white/40">·</span>
+          <span className="whitespace-nowrap text-[#ff8494] underline decoration-current underline-offset-4 transition-[text-underline-offset,decoration-color] group-hover:decoration-white group-hover:underline-offset-[6px]">
             {copy.cta} →
           </span>
         </span>
