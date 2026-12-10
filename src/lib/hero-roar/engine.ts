@@ -20,9 +20,14 @@ export class RoarEngine {
  private lost=()=>{if(!this.disposed)this.onError();};
  constructor(private host:HTMLElement,private onError:()=>void,private backTilt=3){}
  async init(quality:RoarQuality,forceWebGL=false,liquidGold=false){
-  const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown | null> } }).gpu;
+  const gpu = navigator.gpu;
   const adapter = !forceWebGL && gpu ? await gpu.requestAdapter().catch(() => null) : null;
   if (this.disposed) return;
+  const info = adapter?.info;
+  const softwareAdapter = info && (("isFallbackAdapter" in info && info.isFallbackAdapter)
+    || /swiftshader|llvmpipe|software/i.test(`${info.architecture} ${info.description}`));
+  // Keep the static gold poster when only a software GPU is available.
+  if (softwareAdapter) throw new Error("ROAR requires hardware acceleration");
   for (const fallback of adapter ? [false, true] : [true]) {
    const canvas=document.createElement("canvas");
    if (fallback && !canvas.getContext("webgl2", { alpha: true, antialias: true })) {

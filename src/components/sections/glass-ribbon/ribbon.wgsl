@@ -1,3 +1,4 @@
+// Source for public/images/materials/champagne-ribbon.png, baked with vgpu at 1800 x 96.
 // Elliptical cross-section of a continuous ribbon under two studio softboxes.
 // The artwork layer supplies transmitted colour; this pass adds rim reflections.
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
