@@ -1,5 +1,4 @@
 "use client";
-import ThermalBackdrop from "@/components/ui/ThermalBackdrop";
 import { usePreviewShape } from "@/components/ui/ShapePreview";
 import { useEffect, useRef } from "react";
 import HeroCanvasRipple from "./HeroCanvasRipple";
@@ -25,7 +24,6 @@ export default function HeroTop() {
   const { t, locale } = useLanguage();
   return (
     <section ref={mounted} className={`lion-hero ${styles.hero}`} aria-labelledby="hero-heading" data-theme="red" data-finish="crimson">
-      <ThermalBackdrop scene="hero" />
       <HeroMatrix className={styles.matrix} theme="red" shape={shape} />
       <HeroCanvasRipple />
       <div className={`lion-content ${styles.layout}`}>

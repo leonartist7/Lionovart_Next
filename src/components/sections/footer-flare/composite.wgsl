@@ -90,5 +90,7 @@ fn resolveDarkColor(radiance: vec3f) -> vec3f {
   let logoCoverage = max(scene, max(rimSample, rimBlur));
   let grainMask = beamGate * (1.0 - smoothstep(0.02, 0.3, logoCoverage)) * edgeMask;
   let grained = clamp(composed + vec3f(grain * params.filmGrain * grainMask), vec3f(0.0), vec3f(1.0));
-  return vec4f(grained, 1.0);
+  // Keep the unlit canvas transparent, including inside the wordmark's stacking context.
+  let alpha = max(grained.r, max(grained.g, grained.b));
+  return vec4f(grained, alpha);
 }

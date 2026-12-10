@@ -29,10 +29,10 @@ export async function rasterizeLogo(
   const metrics = ctx.measureText("LIONOVART");
   const baseline = textBox.top - outputBox.top
     + (textBox.height + metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
-  const origin = textBox.left - outputBox.left;
   for (const letter of Array.from(wordmark.children)) {
     if (!(letter instanceof HTMLElement)) continue;
-    ctx.strokeText(letter.textContent ?? "", origin + letter.offsetLeft, baseline);
+    const left = letter.getBoundingClientRect().left - outputBox.left;
+    ctx.strokeText(letter.textContent ?? "", left, baseline);
   }
   return raster;
 }

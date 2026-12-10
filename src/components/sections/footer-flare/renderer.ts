@@ -227,7 +227,7 @@ export function createRenderer({
     void gpu.lost.then(fail);
     const output = surface(gpu, canvas, {
       autoResize: false,
-      alphaMode: "opaque",
+      alphaMode: "premultiplied",
       format: "bgra8unorm",
     });
     pipeline = new FlarePipeline(gpu, output);

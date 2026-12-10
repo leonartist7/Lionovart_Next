@@ -1,5 +1,4 @@
 'use client';
-import ThermalBackdrop from "@/components/ui/ThermalBackdrop";
 import { cardHandoff } from '../card-handoff';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -149,7 +148,7 @@ export default function ServiceWorld({ children, mediaFirst = false }: { childre
   }, [reduced, attempt, mediaFirst]);
 
   return <WorldContext.Provider value={context}><div ref={host} className={`${styles.world} ${foundation.foundation}`} data-service-world data-world-ready={ready} data-world-mode={mediaFirst ? "media" : "models"}>
-    <PinnedScene environment={<><div className={styles.environment} data-world-environment aria-hidden="true">{mediaFirst && <AtelierLight />}<div className={styles.architecture}>{!mediaFirst && <><i /><i /><i /><i /></>}</div><ThermalBackdrop scene="world" /></div>
+    <PinnedScene environment={<><div className={styles.environment} data-world-environment aria-hidden="true">{mediaFirst && <AtelierLight />}<div className={styles.architecture}>{!mediaFirst && <><i /><i /><i /><i /></>}</div></div>
     <canvas key={`${attempt}-${reduced}`} ref={canvas} className={styles.canvas} aria-hidden="true" /></>}>
     {children}
     {mediaFirst && <ServicePortal />}

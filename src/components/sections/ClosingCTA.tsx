@@ -1,6 +1,5 @@
 "use client";
 
-import ThermalBackdrop from "@/components/ui/ThermalBackdrop";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 
 import { useContext, useMemo, useRef, useSyncExternalStore, type Ref } from "react";
@@ -68,7 +67,6 @@ function CompactClosing({ words, onStart, ringRef, chapterInJourney }: { words: 
 
   return (
     <section id="closing-cta" ref={sectionRef} className={styles.section} data-art-directed="dark" data-scroll-title-skip>
-      <ThermalBackdrop scene="closing" />
       <div ref={ringRef} className={styles.copy} data-closing-copy>
         {!chapterInJourney && <p className={`${styles.accent} ${locale === "ja" || locale === "ko" ? "font-body" : "editorial-accent"}`}>
           {tr("Your next chapter, together")}

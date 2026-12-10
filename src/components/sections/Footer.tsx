@@ -27,6 +27,7 @@ function CompactFooter({ year }: { year: number }) {
   const wordmark = useRef<HTMLParagraphElement>(null);
   const [lined, setLined] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [wordmarkSettled, setWordmarkSettled] = useState(false);
   const [markInView, setMarkInView] = useState(false);
   const { available, running } = useDecorativeMotion(markInView);
 
@@ -69,7 +70,10 @@ function CompactFooter({ year }: { year: number }) {
         document.addEventListener("visibilitychange", schedule);
         schedule();
       } else if (!visible) {
-        if (entry.boundingClientRect.top >= innerHeight) setRevealed(false);
+        if (entry.boundingClientRect.top >= innerHeight) {
+          setRevealed(false);
+          setWordmarkSettled(false);
+        }
         window.removeEventListener("scroll", schedule);
         document.removeEventListener("visibilitychange", schedule);
       }
@@ -85,6 +89,27 @@ function CompactFooter({ year }: { year: number }) {
       mark.style.removeProperty("--parallax-y");
     };
   }, [available]);
+
+  useEffect(() => {
+    if (!revealed || !available) return;
+    const lastLetter = wordmark.current?.lastElementChild;
+    if (!lastLetter) return;
+
+    let active = true;
+    const frame = requestAnimationFrame(() => {
+      // The final letter has the longest stagger. Wait for its actual CSS arrival.
+      const arrival = lastLetter.getAnimations?.().find((animation) =>
+        "transitionProperty" in animation && animation.transitionProperty === "transform"
+      );
+      const settle = () => { if (active) setWordmarkSettled(true); };
+      if (arrival) void arrival.finished.then(settle, () => {});
+      else settle();
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [revealed, available]);
 
   return (
     <footer ref={footer} id="footer-compact" className={styles.compact} data-art-directed="dark"
@@ -151,7 +176,7 @@ function CompactFooter({ year }: { year: number }) {
             </div>
           </div>
         </div>
-        <div ref={mask} className={styles.markMask} data-wordmark-revealed={revealed}>
+        <div ref={mask} className={styles.markMask} data-wordmark-revealed={revealed} data-wordmark-settled={wordmarkSettled}>
           <div className={styles.markArtwork}>
             <p ref={wordmark} className={styles.wordmark} aria-label="LIONOVART">
               {[..."LIONOVART"].map((char, index) => (
@@ -160,7 +185,7 @@ function CompactFooter({ year }: { year: number }) {
                 </span>
               ))}
             </p>
-            {revealed && running && <FooterFlare wordmark={wordmark} />}
+            {revealed && wordmarkSettled && running && <FooterFlare wordmark={wordmark} />}
           </div>
         </div>
       </div>
