@@ -47,8 +47,7 @@
 @keyframes liquidGold { to { background-position: 105% 50%, 122% 50%, 0 0; } }
 @keyframes liquidGoldPoster { to { background-position: 122% 50%; } }
 @media (prefers-reduced-motion: no-preference) {
-  .flatGold { animation: liquidGold 6.8s ease-in-out infinite alternate both paused; }
-  .flatGold[data-gold-active="true"], .word[data-gold-active="true"][data-ready="false"] .flatGold { animation-play-state: running; }
+  .word[data-gold-active="true"][data-ready="false"] .flatGold { animation: liquidGold 6.8s ease-in-out infinite alternate both; }
   .word[data-liquid-gold][data-ready="false"]::after { animation: liquidGoldPoster 6.8s ease-in-out infinite alternate both paused; }
   .word[data-gold-active="true"][data-ready="false"]::after { animation-play-state: running; }
   :global([inert]) .flatGold,

@@ -2,7 +2,8 @@ import * as THREE from "three/webgpu";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {RoomEnvironment} from "three/examples/jsm/environments/RoomEnvironment.js";
 import model from "./model.json";
-import { color, float, mix, positionLocal, smoothstep, uniform } from "three/tsl";
+import { color, float, mix, normalLocal, positionLocal, smoothstep, uniform } from "three/tsl";
+import type { RoarGlint } from "./motion.mjs";
 
 export type RoarQuality="desktop"|"mobile";
 export class RoarEngine {
@@ -13,6 +14,8 @@ export class RoarEngine {
  private environment?:THREE.RenderTarget;
  private disposed=false;
  private goldTime=uniform(0);
+ private glintCenter=uniform(0);
+ private glintStrength=uniform(0);
  private width=1;private height=1;private dpr=1;
  private lost=()=>{if(!this.disposed)this.onError();};
  constructor(private host:HTMLElement,private onError:()=>void,private backTilt=3){}
@@ -70,9 +73,16 @@ export class RoarEngine {
     const wave=across.mul(15).sub(height.mul(5)).add(bend).sub(this.goldTime.mul(1.16)).sin().mul(.5).add(.5);
     const band=smoothstep(.57,.98,wave);
     const bright=smoothstep(.87,.999,wave);
+    // Use the bevel normals to catch a moving strip of champagne light.
+    const faceNormal=normalLocal.z;
+    const bevel=smoothstep(.07,.55,float(1).sub(faceNormal.abs()));
+    const front=smoothstep(-.30,.22,faceNormal);
+    const distance=across.add(height.sub(.5).mul(.18)).sub(this.glintCenter).abs();
+    const glint=float(1).sub(smoothstep(.014,.092,distance))
+     .mul(mix(float(.12),float(1),bevel)).mul(front).mul(this.glintStrength);
     material.colorNode=mix(alloy,color("#ffe0a0"),band.mul(.46));
-    material.roughnessNode=mix(float(.33),float(.14),band);
-    material.emissiveNode=color("#ecbd68").mul(bright.mul(.30));
+    material.roughnessNode=mix(mix(float(.33),float(.14),band),float(.09),glint);
+    material.emissiveNode=color("#ecbd68").mul(bright.mul(.30)).add(color("#ffe5b6").mul(glint.mul(.78)));
    }
    object.material=material;
    source.dispose();
@@ -93,9 +103,10 @@ export class RoarEngine {
   this.camera.top=vertical/2;this.camera.bottom=-vertical/2;this.camera.updateProjectionMatrix();
   this.renderer.setSize(this.width,this.height,false);
  }
- render(x:number,y:number,goldTime=this.goldTime.value){
+ render(x:number,y:number,goldTime=this.goldTime.value,glint?:RoarGlint){
   if(!this.renderer||this.disposed)return;
   this.goldTime.value=goldTime;
+  if(glint){this.glintCenter.value=glint.center;this.glintStrength.value=glint.strength;}
   this.word.rotation.set(x - this.backTilt * Math.PI / 180,y - 8 * Math.PI / 180,0);
   try{this.renderer.render(this.scene,this.camera);}
   catch{this.onError();}

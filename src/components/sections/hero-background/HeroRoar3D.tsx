@@ -1,10 +1,8 @@
 "use client";
 import {useEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from "react";
-import { useInView } from "framer-motion";
-import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { useSaveData } from "@/hooks/useSaveData";
 import model from "@/lib/hero-roar/model.json";
-import {roarProfile,pointerTilt,dampTilt,settledTilt} from "@/lib/hero-roar/motion.mjs";
+import {roarProfile,pointerTilt,dampTilt,settledTilt,GLINT_DURATION,roarGlint} from "@/lib/hero-roar/motion.mjs";
 import type {RoarEngine} from "@/lib/hero-roar/engine";
 import styles from "./HeroRoar3D.module.css";
 
@@ -20,12 +18,9 @@ export default function HeroRoar3D(props: Props) {
 }
 
 function FlatRoar({liquidGold, backTilt = 0}: Pick<Props, "liquidGold" | "backTilt">) {
- const word = useRef<HTMLSpanElement>(null);
- const visible = useInView(word, { amount: .01 });
- const { running } = useDecorativeMotion(visible && !!liquidGold);
- return <span ref={word} className={`lion-roar-text ${styles.flat} ${liquidGold ? styles.flatGold : ""}`}
+ return <span className={`lion-roar-text ${styles.flat} ${liquidGold ? styles.flatGold : ""}`}
   style={{ "--roar-back-tilt": `${backTilt}deg` } as CSSProperties}
-  data-roar-flat data-gold-active={running}>ROAR</span>;
+  data-roar-flat>ROAR</span>;
 }
 
 function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,exportRequest=0,onPoster}:Props){
@@ -37,7 +32,8 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
   const host=root.current,canvas=surface.current;if(!host||!canvas)return;
   const fine=matchMedia("(hover: hover) and (pointer: fine)"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
   let disposed=false,visible=false,ready=false,loading=false,failed=false,frame=0,last=0,lastPaint=0,generation=0;
-  let timer=0, goldTime=0;
+  let timer=0, goldTime=0, glintElapsed=0;
+  let splashComplete=document.documentElement.dataset.splashComplete==="true" || !document.querySelector('[data-intro="true"]');
   let profile=roarProfile(quality,innerWidth,fine.matches),tilt={x:0,y:0},target={x:0,y:0};
   let lastPose: {x:number;y:number} | null = null;
   let missedFrames = 0, retryAt = 0;
@@ -55,7 +51,9 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
   const paint=(now:number)=>{
    frame=0;if(!allowed()){stop();return;}
    const tracking = !settledTilt(tilt,target);
-   if(tracking&&lastPaint&&now-lastPaint<1000/60-1){frame=requestAnimationFrame(paint);return;}
+   const animateGold = ready && goldAllowed();
+   const sweepInProgress = animateGold && splashComplete && glintElapsed < GLINT_DURATION;
+   if((tracking||sweepInProgress)&&lastPaint&&now-lastPaint<1000/60-1){frame=requestAnimationFrame(paint);return;}
    // The deliberately slower idle reflections are outside the pointer-frame budget.
    if (ready && tracking && lastPaint && !retryAt) {
     missedFrames = now - lastPaint > 28 ? missedFrames + 1 : 0;
@@ -63,8 +61,8 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
    }
    lastPaint=now;
    const seconds=last?(now-last)/1000:1/60;last=now;
-   const animateGold = ready && goldAllowed();
    if (animateGold) goldTime += Math.min(.09, seconds);
+   if (sweepInProgress) glintElapsed += Math.min(.05, seconds);
    host.dataset.goldMotion = animateGold ? "running" : "paused";
    tilt=reduced.matches||!fine.matches||profile==="mobile"?{x:0,y:0}:dampTilt(tilt,target,seconds,responseMs);
    if(settledTilt(tilt,target))tilt={...target};
@@ -78,18 +76,23 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
     } else {
      canvas.style.removeProperty("transform");
      if (animateGold || !lastPose || lastPose.x !== tilt.x || lastPose.y !== tilt.y) {
-      engineRef.current.render(tilt.x, tilt.y, goldTime);
+      const glint=liquidGold ? roarGlint(animateGold ? glintElapsed : 0,tilt.y) : undefined;
+      engineRef.current.render(tilt.x, tilt.y, goldTime, glint);
       lastPose = { ...tilt };
      }
      host.dataset.roarRendering = "mesh";
      if (settled && now >= retryAt) { retryAt = 0; missedFrames = 0; }
     }
     host.dataset.ready = String(ready);
+    if (liquidGold) {
+     const glintState = sweepInProgress ? "sweeping" : glintElapsed >= GLINT_DURATION ? "settled" : "waiting";
+     if (host.dataset.roarGlint !== glintState) host.dataset.roarGlint = glintState;
+    }
     if (ready && host.dataset.introRoar !== "live") host.dataset.introRoar = "live";
    }
    if(!ready){host.style.setProperty("--roar-x",`${tilt.x*180/Math.PI}deg`);host.style.setProperty("--roar-y",`${tilt.y*180/Math.PI}deg`);}
    host.dataset.tiltX=String(tilt.x*180/Math.PI);host.dataset.tiltY=String(tilt.y*180/Math.PI);
-   if(!reduced.matches&&fine.matches&&profile==="desktop"&&!settled)frame=requestAnimationFrame(paint);
+   if(sweepInProgress||(!reduced.matches&&fine.matches&&profile==="desktop"&&!settled))frame=requestAnimationFrame(paint);
    else if (animateGold) timer=window.setTimeout(wake, 42);
    else stop();
   };
@@ -97,6 +100,7 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
    window.clearTimeout(timer); timer=0;
    if(allowed()&&!frame){host.dataset.animationActive="true";frame=requestAnimationFrame(paint);}
   };
+  const finishSplash=()=>{splashComplete=true;wake();};
   async function load(){
    if(disposed||failed||ready||loading||!allowed()||profile==="mobile"||reduced.matches||saveData)return;
    loading=true;const token=++generation;
@@ -139,10 +143,11 @@ function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTil
   const pointerHost=host.closest<HTMLElement>(".lion-hero")??host;
   pointerHost.addEventListener("pointermove",move,{passive:true});pointerHost.addEventListener("pointerleave",neutral);
   fine.addEventListener("change",media);reduced.addEventListener("change",media);
+  window.addEventListener("lionovart:splash-complete",finishSplash);
   document.addEventListener("visibilitychange",visibility);window.addEventListener("scroll",scrollVisibility,{passive:true});
   window.addEventListener("resize",resize);
   host.dataset.ready="false";host.dataset.animationActive="false";host.dataset.goldActive="false";host.dataset.mode="poster";host.dataset.introRoar=reduced.matches||saveData||profile==="mobile"?"still":"pending";
-  return ()=>{disposed=true;generation++;stop();canvas.style.removeProperty("transform");observer.disconnect();sizes.disconnect();ownership.disconnect();pointerHost.removeEventListener("pointermove",move);pointerHost.removeEventListener("pointerleave",neutral);fine.removeEventListener("change",media);reduced.removeEventListener("change",media);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("scroll",scrollVisibility);window.removeEventListener("resize",resize);engineRef.current?.dispose();engineRef.current=undefined;};
+  return ()=>{disposed=true;generation++;stop();canvas.style.removeProperty("transform");observer.disconnect();sizes.disconnect();ownership.disconnect();pointerHost.removeEventListener("pointermove",move);pointerHost.removeEventListener("pointerleave",neutral);fine.removeEventListener("change",media);reduced.removeEventListener("change",media);window.removeEventListener("lionovart:splash-complete",finishSplash);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("scroll",scrollVisibility);window.removeEventListener("resize",resize);engineRef.current?.dispose();engineRef.current=undefined;};
  },[quality,maxTiltX,maxTiltY,responseMs,liquidGold,saveData,backTilt]);
  useEffect(()=>{
   if(!exportRequest||exportRequest===exported.current||!engineRef.current)return;
