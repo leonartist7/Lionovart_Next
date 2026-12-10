@@ -1,0 +1,60 @@
+name: Opening preview browser checks
+on:
+  push:
+    branches: [qa/roar-glass-opening]
+    paths: [.github/workflows/check-glass-preview.yml]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check preview at two widths and with reduced motion
+        env:
+          PREVIEW: https://lionovartnext-3t3ake7gw-lionovart.vercel.app/
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir -p proof
+          npm install --no-audit --no-fund playwright-core@1.57.0
+          export CHROME="$(command -v google-chrome)"
+          cat > check.cjs <<'CHECK'
+          const { chromium } = require('playwright-core');
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          (async () => {
+            const browser = await chromium.launch({executablePath: process.env.CHROME, args:['--no-sandbox','--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try {
+              for (const [width,height,mode] of [[1440,900,'desktop'],[390,844,'phone'],[390,844,'reduced']]) {
+                const page = await browser.newPage({viewport:{width,height}, reducedMotion: mode==='reduced'?'reduce':'no-preference',hasTouch:mode!=='desktop'});
+                page.on('pageerror', e => console.log('PAGE ERROR',mode,e.message));
+                page.on('console', m => { if (/shader|validation error|compil/i.test(m.text()) && m.type()==='error') console.log('GPU ERROR',m.text().slice(0,400)); });
+                const response=await page.goto(process.env.PREVIEW,{waitUntil:'domcontentloaded'});
+                assert.equal(response.status(),200);
+                const skip=page.getByRole('button',{name:/skip intro/i});
+                await skip.click({timeout:5000}).catch(()=>{});
+                await page.locator('#hero-heading').waitFor();
+                await page.waitForTimeout(3300);
+                assert.equal(await page.locator('#hero-heading').count(),1);
+                const layout=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,banner:getComputedStyle(document.querySelector('[data-founder-market]:not(html)')).backgroundColor, heroFaces:document.querySelectorAll('.lion-hero [data-client-experience-rating]').length, videoFaces:document.querySelectorAll('[data-trust-slot="video"] [data-client-experience-rating]').length, ribbons:document.querySelectorAll('[data-glass-finish]').length, paused:[...document.querySelectorAll('[data-studio-film-video]')].every(v=>v.paused)}));
+                console.log('LAYOUT',mode,JSON.stringify(layout));assert(layout.scrollWidth<=width+2);assert.equal(layout.heroFaces,0);assert(layout.videoFaces>=1);assert(layout.ribbons>=3);assert(layout.paused);
+                await page.screenshot({path:'proof/'+mode+'-hero.jpg'});
+                let seen=false;
+                for(let step=0;step<24;step++) {
+                  await page.mouse.wheel(0,height*.4);await page.waitForTimeout(450);
+                  const info=await page.evaluate(()=>{const film=document.querySelector('[data-opening-film], [data-opening-film-static]');const rect=film?.getBoundingClientRect();const ribbon=[...document.querySelectorAll('[data-glass-finish]')].find(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.top>0&&r.bottom<innerHeight;});const layer=document.querySelector('[data-opening-cards-layer]');return {y:Math.round(scrollY),film:Math.round(rect?.top??0),finish:ribbon?.getAttribute('data-glass-finish'),layer:layer?getComputedStyle(layer).opacity:1,buttons:[...document.querySelectorAll('[data-benefit-card] button')].some(b=>!b.disabled&&b.getBoundingClientRect().top<innerHeight&&b.getBoundingClientRect().bottom>0)}}); 
+                  if(step===2) await page.screenshot({path:'proof/'+mode+'-reel.jpg'});
+                  if(info.finish&&info.buttons&&+info.layer>.8){await page.waitForTimeout(550);await page.screenshot({path:'proof/'+mode+'-cards.jpg'});console.log('CARDS',mode,JSON.stringify(info));seen=true;break;}
+                }
+                assert(seen,'Card scene should become reachable for '+mode);
+                await page.close();
+              }
+            } finally {await browser.close();}
+          })().catch(err=>{console.error(err);process.exit(1);});
+          CHECK
+          node check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opening-preview-screenshots
+          path: ${{ runner.temp }}/proof
