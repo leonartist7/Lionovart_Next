@@ -389,7 +389,7 @@ export default function Testimonials(
   const col2 = ALL.filter((_, index) => index % 2 === 1);
 
   return (
-    <section id="testimonials" data-nav-surface="dark" className="overflow-hidden bg-bg-brand-black">
+    <section id="testimonials" data-nav-surface="dark" className="overflow-hidden bg-bg-closing">
       <div className="mx-auto max-w-[1440px] px-4 pb-[100px] pt-[80px] sm:px-5 md:px-8 md:pb-[120px] md:pt-[100px]">
         <TestimonialsCarousel />
 
@@ -421,16 +421,16 @@ export default function Testimonials(
                 <TestimonialMarqueeColumn cards={col2} side="left" reverse />
               </div>
 
-              <div className="pointer-events-none absolute inset-y-0 left-0 w-1/12 bg-gradient-to-r from-bg-brand-black to-transparent lg:w-1/6" />
-              <div className="pointer-events-none absolute inset-y-0 right-0 w-1/12 bg-gradient-to-l from-bg-brand-black to-transparent" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[28%] bg-gradient-to-t from-bg-brand-black via-bg-brand-black/75 to-transparent" />
+              <div className="pointer-events-none absolute inset-y-0 left-0 w-1/12 bg-gradient-to-r from-bg-closing to-transparent lg:w-1/6" />
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-1/12 bg-gradient-to-l from-bg-closing to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[28%] bg-gradient-to-t from-bg-closing via-bg-closing/75 to-transparent" />
             </div>
           </div>
 
           <div className="testimonials-globe-transition">
             <GlobePulse className="opacity-90 lg:opacity-100" />
-            <div className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-bg-brand-black via-bg-brand-black/60 to-transparent lg:hidden" />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-bg-brand-black to-transparent lg:h-1/5" />
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-bg-closing via-bg-closing/60 to-transparent lg:hidden" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-bg-closing to-transparent lg:h-1/5" />
           </div>
         </div>
       </div>

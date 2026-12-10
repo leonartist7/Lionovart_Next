@@ -87,6 +87,7 @@
   /* --- Brand Colors --- */
   --color-bg-dark: var(--site-surface-dark);
   --color-bg-brand-black: var(--site-surface-dark);
+  --color-bg-closing: var(--site-surface-closing);
   --color-bg-off-white: var(--site-surface-light);
   --color-brand-red: #e5192a;
   --color-brand-red-secondary: #db0000;
@@ -189,6 +190,7 @@
 :root {
   /* Shared chapter surfaces for utility classes and motion layers. */
   --site-surface-dark: #0a0a0a;
+  --site-surface-closing: #030407;
   --site-surface-light: #f7f4ef;
   --brand-red-light: #c01020;
   --brand-red-mid: #7a0010;

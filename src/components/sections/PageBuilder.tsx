@@ -50,7 +50,7 @@ export function PageBuilder() {
         <div id="client-experience">
           <NovaSection id="testimonials"><Testimonials /></NovaSection>
         </div>
-        <div id="closing-studio" className="relative bg-[#030407]" data-nav-surface="dark" data-nova-section="closing-cta">
+        <div id="closing-studio" className="relative bg-bg-closing" data-nav-surface="dark" data-nova-section="closing-cta">
           <ClosingCTA workShowcase />
         </div>
       </div>

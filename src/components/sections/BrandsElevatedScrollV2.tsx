@@ -125,19 +125,18 @@ function ProofCard({ card, layout, progress, reduced, active }: { card: Card; la
     </motion.article>
   );
 }
-function Title({ progress, reduced, active }: { progress: MotionValue<number>; reduced: boolean; active: boolean }) {
+function Title({ progress, active }: { progress: MotionValue<number>; active: boolean }) {
   const tr = usePublicCopy();
   const dark = useTransform(progress, [0, 0.35, 0.41, 0.43, 1], [1, 1, 0, 0, 0]);
   const light = useTransform(progress, [0, 0.35, 0.43, 0.49, 1], [0, 0, 0, 1, 1]);
-  const x = useTransform(progress, [0, 1], reduced ? ["0vw", "0vw"] : ["0.8vw", "-0.8vw"]);
-  const title = "absolute left-1/2 top-1/2 w-[82vw] max-w-[26rem] -translate-x-1/2 -translate-y-1/2 font-clash text-[clamp(2.35rem,12.8vw,4.25rem)] font-semibold uppercase leading-[0.82] tracking-[-0.06em] md:w-[64vw] md:max-w-none md:text-[clamp(4.5rem,7.2vw,8.5rem)] lg:w-[58vw]";
-  const darkWords = <><span className="block text-left">{tr("PARTNERS")}</span><span className="mt-[0.08em] block text-right">{tr("Elevated")}</span></>;
-  const lightWords = <><span className="block text-left">{tr("BRANDS")}</span><span className="mt-[0.08em] block text-right">{tr("Innovated")}</span></>;
+  const title = "absolute left-1/2 top-1/2 w-[82vw] max-w-[26rem] -translate-x-1/2 -translate-y-1/2 text-center font-clash text-[clamp(2.35rem,12.8vw,4.25rem)] font-semibold uppercase leading-[0.82] tracking-[-0.06em] md:w-[64vw] md:max-w-none md:text-[clamp(4.5rem,7.2vw,8.5rem)] lg:w-[58vw]";
+  const darkWords = <><span className="block">{tr("PARTNERS")}</span><span className="mt-[0.08em] block">{tr("Elevated")}</span></>;
+  const lightWords = <><span className="block">{tr("BRANDS")}</span><span className="mt-[0.08em] block">{tr("Innovated")}</span></>;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden" aria-hidden>
-      <motion.div className={`${title} text-[#171412]`} style={{ opacity: active ? dark : dark.get(), x: active ? x : x.get() }}>{darkWords}</motion.div>
-      <motion.div className={`${title} text-white`} style={{ opacity: active ? light : light.get(), x: active ? x : x.get() }}>{lightWords}</motion.div>
+      <motion.div className={`${title} text-[#171412]`} style={{ opacity: active ? dark : dark.get() }}>{darkWords}</motion.div>
+      <motion.div className={`${title} text-white`} style={{ opacity: active ? light : light.get() }}>{lightWords}</motion.div>
     </div>
   );
 }
@@ -162,12 +161,12 @@ export default function BrandsElevatedScrollV2() {
       ref={ref}
       data-brands-scroll-scene data-nav-surface="light" data-results-motion-active={active}
       className={`relative w-full ${reduced ? "min-h-[140svh]" : "h-[225svh] md:h-[245svh] lg:h-[250svh]"}`}
-      style={{ background: "linear-gradient(to bottom, var(--site-surface-light) 0%, var(--site-surface-light) 45%, var(--site-surface-dark) 55%, var(--site-surface-dark) 100%)" }}
+      style={{ background: "linear-gradient(to bottom, var(--site-surface-light) 0% 45%, var(--site-surface-closing) 55% 100%)" }}
       aria-label={tr("Brands elevated — selected client results")}
     >
       <div className="sticky top-0 h-[100dvh] min-h-[100svh] overflow-hidden bg-bg-surface-light">
-        <motion.div className="pointer-events-none absolute inset-0 bg-bg-dark" style={{ opacity: active ? black : black.get() }} aria-hidden />
-        <Title progress={scrollYProgress} reduced={reduced} active={active} />
+        <motion.div className="pointer-events-none absolute inset-0 bg-bg-closing" style={{ opacity: active ? black : black.get() }} aria-hidden />
+        <Title progress={scrollYProgress} active={active} />
         <div className={`absolute inset-0 z-10 hidden md:block ${styles.cardPlane}`}>
           {CARDS.map((card, i) => <ProofCard key={card.id} card={card} layout={DESKTOP[i]} progress={scrollYProgress} reduced={reduced} active={active} />)}
         </div>

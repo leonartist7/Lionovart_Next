@@ -16,9 +16,9 @@
   align-items:center;
   justify-content:center;
   gap:clamp(1.2rem,3.5svh,2.25rem);
-  min-height:90svh;
+  min-height:100svh;
   padding:clamp(1rem,2svh,2rem) 0;
-  background:#030407;
+  background:var(--site-surface-closing);
   color:#fff;
   text-align:center;
 }
@@ -72,7 +72,6 @@
 
 .accent { margin:0 0 .6rem; font-size:clamp(1rem,calc(var(--diameter) * .042),1.75rem); color:#f0c9bc; }
 .stage { margin-top:clamp(1.5rem, 4svh, 3rem); }
-.section { min-height:100svh; background:#030407; }
 @media(max-width:767px) { .section { --diameter:min(88vw,78svh); --closing-heading:clamp(1.15rem,calc(var(--diameter) * .09),2.3rem); --closing-word:clamp(1.25rem,calc(var(--diameter) * .10),2.5rem); --closing-art:calc(var(--diameter) * .16); --liquid-button-width:min(11rem,54vw); --liquid-button-height:2.75rem; } .stage { margin-top:1.25rem; } .accent { font-size:clamp(.875rem,3.5vw,1.15rem); } }
 .stage,.action { position:relative; display:grid; place-items:center; }
 .action button:focus-visible { outline:2px solid #ffe2cf; outline-offset:5px; }
