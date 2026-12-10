@@ -20,22 +20,9 @@ jobs:
           export CHROME="$(command -v google-chrome)"
           cat > check.cjs <<'CHECK'
           const {chromium}=require('playwright-core');
-          (async()=>{
-           const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-           try{
-           for(const [name,url] of [['baseline','https://lionovartnext-p5sb4e2zt-lionovart.vercel.app/'],['revised',process.env.PREVIEW]]){
-            const p=await b.newPage({viewport:{width:1440,height:900}});
-            p.on('pageerror',e=>console.log('EXCEPTION',name,e.message,e.stack?.slice(0,1000)));
-            await p.addInitScript(()=>{ if(!window.GPUDevice)return;const pop=GPUDevice.prototype.popErrorScope;GPUDevice.prototype.popErrorScope=function(...args){const origin=new Error().stack;return pop.apply(this,args).catch(e=>{console.warn('SCOPE STACK',this.label,e.message,origin);throw e;});};});
-            p.on('console',m=>{if(m.text().startsWith('SCOPE STACK'))console.log('ORIGIN',name,m.text().slice(0,2000));});
-            await p.goto(url,{waitUntil:'domcontentloaded'});
-            await p.getByRole('button',{name:/skip intro/i}).click({timeout:5000}).catch(()=>{});
-            await p.waitForTimeout(6000);await p.mouse.wheel(0,1700);await p.waitForTimeout(2500);
-            console.log('STATE',name,await p.locator('[data-glass-finish]').evaluateAll(nodes=>nodes.map(el=>el.dataset.glassFinish)));
-            await p.close();
-           }
-           }finally{await b.close()}
-          })().catch(err=>{console.error(err);process.exit(1)});
+          (async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+           try {const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true});await p.goto(process.env.PREVIEW,{waitUntil:'domcontentloaded'});await p.getByRole('button',{name:/skip intro/i}).click({timeout:4000}).catch(()=>{});await p.waitForTimeout(1700);await p.mouse.wheel(0,1700);const img=p.locator('[data-glass-finish="vgpu"] image[href^="data:image/png"]').first();await img.waitFor({state:'attached'});const url=await img.getAttribute('href');const png=url.split(',')[1];console.log('MATERIAL_BYTES',png.length);for(let i=0;i<png.length;i+=1600)console.log('PNG_PART',i,png.slice(i,i+1600));
+           }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
           CHECK
           node check.cjs
       - uses: actions/upload-artifact@v4
