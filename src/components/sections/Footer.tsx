@@ -180,8 +180,8 @@ function CompactFooter({ year }: { year: number }) {
           <div className={styles.markArtwork}>
             <p ref={wordmark} className={styles.wordmark} aria-label="LIONOVART">
               {[..."LIONOVART"].map((char, index) => (
-                <span key={index} className={styles.letter} aria-hidden="true" style={{ "--char-idx": index } as CSSProperties}>
-                  <span>{char}</span>
+                <span key={index} className={styles.letter} aria-hidden="true" data-overhang={char === "V" || char === "A"} style={{ "--char-idx": index } as CSSProperties}>
+                  <span>{char}{index === 0 && <span className={styles.baseline} data-wordmark-baseline />}</span>
                 </span>
               ))}
             </p>
