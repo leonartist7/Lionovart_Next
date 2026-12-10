@@ -174,3 +174,19 @@
   line-height: .9;
   -webkit-text-stroke-color: color-mix(in srgb, #f5e5c2, #8e7c64 var(--identity-paper, 0%));
 }
+
+/* Only the front pane catches the light as the other two collect beneath it. */
+.glassBevel {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 3px;
+  opacity: 0;
+  background: linear-gradient(132deg, #6e5031 2%, #fff0c8 21%, #ba8846 40%, #795335 62%, #efcb83 79%, #fff6db 86%, #997246 96%);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.glassBevel canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.glassBevel canvas[data-ready="true"] { opacity: 1; }

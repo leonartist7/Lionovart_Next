@@ -1,4 +1,4 @@
-// The light rays use the original film clock after the reading beat.
+// The hero and light rays share the start of the studio film transition.
 export const HERO_FADE_START = .03 / 1.6;
 
 const clamp = (n: number, max = 1) => Math.max(0, Math.min(max, n));
@@ -58,10 +58,4 @@ export function openingDocumentTop(opening: HTMLElement, pageScroll: number) {
   const transition = opening.closest<HTMLElement>("[data-work-services-transition]");
   const y = opening.getBoundingClientRect().top;
   return intro && transition ? transition.getBoundingClientRect().top + pageScroll + y - intro.getBoundingClientRect().top : y + pageScroll;
-}
-
-/** Keep the film timeline the same length after inserting its reading beat. */
-export function openingStatementSpan(opening: HTMLElement) {
-  if (opening.dataset.openingMode !== "pinned") return 0;
-  return opening.querySelector<HTMLElement>("[data-opening-statement-runway]")?.offsetHeight ?? 0;
 }

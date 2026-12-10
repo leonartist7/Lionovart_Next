@@ -5,14 +5,17 @@ import { STORY_STATIC_QUERY } from './gallery-layout';
 import { cardBridgeFrame, type BridgeFrame } from './card-bridge';
 import { cardReadingStack, cardTransportRect, type CardRect } from './card-transport';
 import { serviceGalleryHandoff } from './service-gallery-handoff';
-import { cardHandoff } from './card-handoff';
+import { cardHandoff, CARD_POSES } from './card-handoff';
 import { cardLettering, cardTailOpacity } from './card-lettering';
 import styles from './ScreeningRoom.module.css';
+import { useDecorativeMotion } from '@/hooks/useDecorativeMotion';
+import { trackCardEdge } from './glass-sculpture/card-edge';
 
 type ReadingLabel = { x: number; y: number; size: number };
 
 export default function CardsServicesTransition({ children }: { children: ReactNode }) {
   const scene = usePinnedScene();
+  const { running: edgeMotion } = useDecorativeMotion(true);
   const intro = useRef<HTMLDivElement>(null), exit = useRef<HTMLDivElement>(null);
   const readingPose = useRef<number | null>(null), restorePose = useRef<number | null>(null), pendingPose = useRef<number | null>(null);
   const restoringFlow = useRef(false);
@@ -50,6 +53,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     if (!node || !runway) return;
     const world = node.closest('[data-service-world]');
     const ambient = node.querySelector<HTMLElement>('[data-opening-ambient]');
+    const edge = trackCardEdge(edgeMotion);
     const media = matchMedia(STORY_STATIC_QUERY);
     let frame = 0, dirty = true;
     let sources: { node:HTMLElement; base:BridgeFrame; reading:CardRect; label:ReadingLabel; unit:number; objectWidth:number; objectInset:number }[] = [];
@@ -90,6 +94,13 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       const gallery = world?.querySelector('[data-gallery-runway]')?.getBoundingClientRect();
       const remaining = gallery ? serviceGalleryHandoff(gallery.top,innerHeight).services : 1;
       node.style.opacity = isStatic ? '1' : String(remaining);
+      const edgeEnd = CARD_POSES.services[0];
+      const edgeStart = CARD_POSES.gather[0];
+      const phase = (pose.progress - edgeStart) / (edgeEnd - edgeStart);
+      const fade = Math.max(0, Math.min(1, (edgeEnd - pose.progress) / (edgeEnd - CARD_POSES.resolve[1])));
+      const strength = pose.gather * fade * fade * (3 - 2 * fade);
+      edge.update(!isStatic && remaining > 0 && strength > 0
+        ? node.querySelector<HTMLElement>('[data-glass-bevel]') : null, phase, strength);
       const letteringLayer=scene?.target?.querySelector<HTMLElement>('[data-card-lettering-layer]');
       const identities=[...(letteringLayer?.querySelectorAll<HTMLElement>('[data-card-identity]') ?? [])];
       const showLettering = !isStatic && remaining > .001 && !node.querySelector('[data-film-active=true]');
@@ -307,6 +318,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       world?.querySelector<HTMLElement>('[data-services-stage]')?.style.removeProperty('--service-opening-copy');
       world?.querySelector<HTMLElement>('[data-services-stage]')?.style.removeProperty('--service-opening-expertise');
       world?.querySelector<HTMLElement>('[data-services-stage]')?.style.removeProperty('--service-opening-sides');
+      edge.dispose();
       sources.forEach(({node:pane})=>clear(pane));
       node.style.opacity = ''; node.inert = false; delete node.dataset.cardHandoffActive; delete node.dataset.cardReadingInteractive;
       node.style.removeProperty('--handoff-ambient'); if(ambient)ambient.style.visibility='';
@@ -314,7 +326,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       window.removeEventListener('scroll', scrolling); window.removeEventListener('resize', resize);
       window.removeEventListener('lionovart:service-pose',schedule);media.removeEventListener('change', resize); document.fonts.removeEventListener('loadingdone',resize);
     };
-  }, [scene?.target, scene?.staticLayout, scene?.cardSlots]);
+  }, [scene?.target, scene?.staticLayout, scene?.cardSlots, edgeMotion]);
   return <div className={styles.cardTransition} data-card-transition data-scroll-manual>
     <div ref={intro} className={styles.cardIntro}>{children}</div>
     <div ref={exit} className={styles.cardExit} data-card-exit aria-hidden="true" />

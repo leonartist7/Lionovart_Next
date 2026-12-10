@@ -245,39 +245,12 @@
 @media (width < 920px) { .journey :global(.opening-work-pinned) { --opening-video-center: 60svh; } }
 .journey :global(.opening-work-pinned .opening-flags) { gap: 8px; }
 
-/* The statement has its own scroll distance; the film and card clocks start afterward. */
-.journey {
- --opening-statement-screens: .72;
- --opening-statement-span: calc(100svh * var(--opening-statement-screens));
-}
-.statementRunway { position: absolute; inset: 0 auto auto 0; width: 1px; height: var(--opening-statement-span); pointer-events: none; }
-.openingStatement {
- position: absolute; inset: 0; z-index: 4; display:grid; place-items:center;
- padding: var(--hero-nav-clearance,6rem) clamp(1.25rem,6vw,6rem) clamp(2.5rem,5svh,4rem);
- color: #fffaf1; text-align: center; pointer-events: none;
-}
-.openingStatement p {
- margin: 0 0 .75rem; color:#d5c3a9;
- font: 500 clamp(.875rem,1.15vw,1.125rem)/1.35 var(--font-dm-sans),sans-serif;
-}
-.openingStatement h2 {
- margin:0; max-width: 20ch; color:#fffaf1; text-wrap:balance;
- font: 600 clamp(2.35rem,6vw,6.65rem)/.99 var(--font-clash-display),sans-serif;
- letter-spacing: -.05em;
-}
-.openingStatement h2 span {
- display:block; margin-top:.16em; color:#edca8e;
- font: italic 400 .85em/1.12 var(--font-playfair-display),Georgia,serif;
- letter-spacing: -.035em;
-}
-.journey :global(.opening-work-anchor) { top: calc(var(--opening-statement-span) + 62svh); }
-
 /* Inline benefits remove the second flip runway and its repeated reading pass. */
-.journey :global(.hero-opening-pinned[data-opening-imagine="inline"]) { height: calc(100svh + var(--opening-statement-span) + var(--opening-scroll-span, 300svh) * .625 + var(--hero-overflow, 0px) + var(--opening-front-overflow, 0px)); }
-.journey :global([data-opening-imagine="inline"] .opening-imagine-anchor) { top: calc(var(--hero-overflow, 0px) + var(--opening-statement-span) + (100% - 100svh - var(--hero-overflow, 0px) - var(--opening-front-overflow, 0px) - var(--opening-statement-span)) * .84); }
+.journey :global(.hero-opening-pinned[data-opening-imagine="inline"]) { height: calc(100svh + var(--opening-scroll-span, 300svh) * .625 + var(--hero-overflow, 0px) + var(--opening-front-overflow, 0px)); }
+.journey :global([data-opening-imagine="inline"] .opening-imagine-anchor) { top: calc(var(--hero-overflow, 0px) + (100% - 100svh - var(--hero-overflow, 0px) - var(--opening-front-overflow, 0px)) * .84); }
 .journey :global([data-opening-imagine="inline"] .opening-video-anchor) { width: min(84vw, 22.5rem); }
 @media (width >= 920px) { .journey :global([data-opening-imagine="inline"] .opening-video-anchor) { width: min(72vw, 68rem); } }
-@media (width < 920px), (height <= 700px) { .journey :global(.hero-opening-pinned[data-opening-imagine="inline"]) { height: calc(100svh + var(--opening-statement-span) + var(--opening-scroll-span-mobile, 340svh) * .625 + var(--hero-overflow, 0px) + var(--opening-front-overflow, 0px)); } }
+@media (width < 920px), (height <= 700px) { .journey :global(.hero-opening-pinned[data-opening-imagine="inline"]) { height: calc(100svh + var(--opening-scroll-span-mobile, 340svh) * .625 + var(--hero-overflow, 0px) + var(--opening-front-overflow, 0px)); } }
 
 @media (prefers-reduced-motion: reduce) {
  .journey:where(:not([data-story-static=false] *)) :global(.hero-opening-pinned[data-opening-imagine="inline"]) { height: auto; }
@@ -338,8 +311,3 @@
 .journey :global([data-opening-mode=static] .opening-hero-layer),
 .journey :global([data-opening-mode=static] .opening-work-layer),
 .journey :global([data-opening-mode=static] .opening-work-pinned) { position: relative; inset: auto; height: auto; }
-
-.journey :global([data-opening-mode=static]) .openingStatement {
- position: relative; inset: auto; min-block-size: clamp(16rem, 40svh, 24rem); padding-block: 3rem;
-}
-.journey :global([data-opening-mode=static]) { --opening-statement-span: 0px; }

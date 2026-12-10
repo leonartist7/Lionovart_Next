@@ -268,6 +268,9 @@ function Pane({
 
         </div>
       </motion.div>
+      {i === 0 && <span className={styles.glassBevel} data-glass-bevel aria-hidden="true">
+        <canvas />
+      </span>}
       <div ref={registerSlot} className={styles.serviceSlot} data-persistent-service-slot={i} inert />
       <div className={styles.floatingCarrier} aria-hidden="true">
         <div className={styles.floatingObject} data-floating-card-object={card.code}>

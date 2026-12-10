@@ -4,10 +4,9 @@ import { useEffect, useRef } from "react";
 import { useLenis } from "lenis/react";
 import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
 
-import { openingDocumentTop, openingStatementSpan } from "./lion-journey/opening-layout";
-
 const chapters = {
-  "opening-glass": { target: "[data-opening-statement]", runway: "[data-opening-statement-runway]", progress: .6 },
+  "card-edge": { target: "[data-opening-benefits]", runway: "[data-card-exit]", progress: .695 },
+  "opening-glass": { target: "[data-opening-benefits]", runway: "[data-card-exit]", progress: .695 },
   innovation: { target: "[data-brand-statement]", runway: "[data-card-exit]", progress: .805 },
   "service-cards": { target: "[data-opening-benefits]", runway: "[data-card-exit]", progress: .31 },
   "selected-work": { target: "#selected-work", runway: "[data-gallery-runway]", progress: .14 },
@@ -20,12 +19,6 @@ function chapterTop(chapter: ReviewChapter) {
   if (!world?.dataset.storyLayoutReason || world.dataset.storyLayoutReason === "pending") return;
   const { target, runway, progress } = chapters[chapter];
   const flow = world.dataset.storyStatic === "true";
-  if (!flow && chapter === "opening-glass") {
-    const opening = world.querySelector<HTMLElement>("[data-opening-mode]");
-    if (!opening) return;
-    const overflow = parseFloat(opening.style.getPropertyValue("--hero-overflow")) || 0;
-    return openingDocumentTop(opening, scrollY) + overflow + openingStatementSpan(opening) * progress;
-  }
   const anchor = world.querySelector(flow ? target : runway);
   if (!anchor) return;
   const bounds = anchor.getBoundingClientRect();
