@@ -16,18 +16,15 @@ import sculptureWgsl from './sculpture.wgsl';
 type Output = Surface | Target;
 type Vec3 = readonly [number, number, number];
 
-export const SHAPES = ['knot', 'gyroid', 'droplets'] as const;
 export const GLASS_TINTS = ['clear', 'rose', 'cobalt', 'emerald'] as const;
 export const LIGHT_RIG_NAMES = ['studio', 'noir', 'gel', 'golden'] as const;
 export const RENDER_SCALES = [0.5, 0.75, 1] as const;
 
-export type Shape = (typeof SHAPES)[number];
 export type GlassTint = (typeof GLASS_TINTS)[number];
 export type LightRigName = (typeof LIGHT_RIG_NAMES)[number];
 export type RenderScale = (typeof RENDER_SCALES)[number];
 
 export interface SculptureControls {
-  shape: Shape;
   glass: GlassTint;
   light: LightRigName;
   dispersion: boolean;
@@ -36,7 +33,6 @@ export interface SculptureControls {
 }
 
 export const DEFAULT_CONTROLS: SculptureControls = {
-  shape: 'gyroid',
   glass: 'clear',
   light: 'studio',
   dispersion: true,
@@ -190,7 +186,7 @@ export function createScene(
       sculpture.set({
         params: {
           resolution: targets.hdr.size,
-          shape: SHAPES.indexOf(currentControls.shape),
+          bevel: 0.023,
           tint: GLASS_TINTS.indexOf(currentControls.glass),
           time: state.sculptureTime,
           quality: currentControls.renderScale,
@@ -323,7 +319,6 @@ function destroyTarget(resource: Target): void {
 
 export function normalizeControls(controls: Readonly<SculptureControls>): SculptureControls {
   return {
-    shape: SHAPES.includes(controls.shape) ? controls.shape : DEFAULT_CONTROLS.shape,
     glass: GLASS_TINTS.includes(controls.glass) ? controls.glass : DEFAULT_CONTROLS.glass,
     light: LIGHT_RIG_NAMES.includes(controls.light) ? controls.light : DEFAULT_CONTROLS.light,
     dispersion: controls.dispersion === true,

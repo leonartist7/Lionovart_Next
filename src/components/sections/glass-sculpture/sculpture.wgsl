@@ -1,6 +1,6 @@
 struct SculptureParams {
   resolution: vec2f,
-  shape: f32,
+  bevel: f32,
   tint: f32,
   time: f32,
   quality: f32,
@@ -31,55 +31,39 @@ fn rotate2(angle: f32) -> mat2x2f {
   return mat2x2f(c, s, -s, c);
 }
 
-fn smooth_union(a: f32, b: f32, radius: f32) -> f32 {
-  let blend = clamp(0.5 + 0.5 * (b - a) / radius, 0.0, 1.0);
-  return mix(b, a, blend) - radius * blend * (1.0 - blend);
+// Silhouette in the original 512-unit coordinates of
+// public/images/process/monogram-geometry.svg. Negative distances are inside.
+fn edge(p: vec2f, a: vec2f, b: vec2f) -> f32 {
+  let ab = normalize(b - a);
+  let ap = p - a;
+  return ab.x * ap.y - ab.y * ap.x;
 }
 
-fn torus_distance(point: vec3f, radii: vec2f) -> f32 {
-  return length(vec2f(length(point.xz) - radii.x, point.y)) - radii.y;
-}
+fn monogram_distance(p: vec2f) -> f32 {
+  // The L foot and N diagonal extend into the left stem to avoid internal seams.
+  let foot = max(357.0 - p.y, -edge(p, vec2f(270,357), vec2f(321,432)));
+  let diagonal = max(-edge(p, vec2f(192,92), vec2f(330,299)),
+                      edge(p, vec2f(192,241), vec2f(320,432)));
+  let right_stem = max(330.0 - p.x, 151.0 - p.y);
+  let strokes = min(min(p.x - 192.0, foot), min(diagonal, right_stem));
+  let bounds = max(max(84.0 - p.x, p.x - 428.0), max(92.0 - p.y, p.y - 432.0));
 
-fn rounded_box_distance(point: vec3f, bounds: vec3f, radius: f32) -> f32 {
-  let delta = abs(point) - bounds;
-  return length(max(delta, vec3f(0.0))) + min(max(delta.x, max(delta.y, delta.z)), 0.0) - radius;
+  let notch_l = min(-edge(p, vec2f(328,79), vec2f(360,98)),
+                    -edge(p, vec2f(360,98), vec2f(378,79)));
+  let notch_r = min(-edge(p, vec2f(378,79), vec2f(397,98)),
+                    -edge(p, vec2f(397,98), vec2f(428,79)));
+  let crown = max(max(notch_l, notch_r),
+                  max(max(328.0 - p.x, p.x - 428.0), p.y - 138.0));
+  return min(max(strokes, bounds), crown);
 }
 
 fn sculpture_distance(world_point: vec3f) -> f32 {
-  let rotated = rotate2(params.time * 0.25) * world_point.xz;
-  let point = vec3f(rotated.x, world_point.y, rotated.y);
-  let mode = i32(params.shape + 0.5);
-
-  if (mode == 1) {
-    let frequency = 5.0;
-    let gyroid = (
-      sin(point.x * frequency) * cos(point.y * frequency) +
-      sin(point.y * frequency) * cos(point.z * frequency) +
-      sin(point.z * frequency) * cos(point.x * frequency)
-    ) / frequency;
-    return max(length(point) - 1.0, abs(gyroid) - 0.07);
-  }
-
-  if (mode == 2) {
-    var distance = 100000.0;
-    for (var i = 0; i < 6; i += 1) {
-      let index = f32(i);
-      let center = vec3f(
-        sin(params.time * 0.7 + index * 2.1),
-        cos(params.time * 0.5 + index * 1.3) * 0.6,
-        sin(params.time * 0.6 + index * 0.7 + 1.0)
-      ) * 0.55;
-      let radius = 0.42 + sin(index * 3.0 + params.time) * 0.1;
-      distance = smooth_union(distance, length(point - center) - radius, 0.35);
-    }
-    return distance;
-  }
-
-  let angle = atan2(point.z, point.x);
-  let cross_section = rotate2(angle * 1.5 + params.time * 0.5) * vec2f(length(point.xz) - 0.75, point.y);
-  let ribbon = rounded_box_distance(vec3f(cross_section, 0.0), vec3f(0.34, 0.12, 0.0), 0.08);
-  let ring = torus_distance(point, vec2f(1.05, 0.06));
-  return smooth_union(ribbon, ring, 0.15);
+  let xz = rotate2(0.06 * sin(params.time * 0.35)) * world_point.xz;
+  let p = vec2f(256.0, 255.5) + 200.0 * vec2f(xz.x, -world_point.y);
+  let wall = monogram_distance(p) / 200.0;
+  let bevel = params.bevel;
+  let profile = vec2f(wall, abs(xz.y) - 0.092) + bevel;
+  return min(max(profile.x, profile.y), 0.0) + length(max(profile, vec2f(0.0))) - bevel;
 }
 
 fn sculpture_normal(point: vec3f) -> vec3f {

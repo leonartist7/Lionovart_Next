@@ -1,11 +1,11 @@
-export const DEFAULT_YAW = 0.9;
-export const DEFAULT_PITCH = 0.28;
+export const DEFAULT_YAW = 0.13;
+export const DEFAULT_PITCH = 0.07;
 export const DEFAULT_RADIUS = 3.05;
 
-const MIN_PITCH = -0.2;
-const MAX_PITCH = 1.15;
-const MIN_RADIUS = 1.6;
-const MAX_RADIUS = 6.5;
+const MIN_PITCH = -0.25;
+const MAX_PITCH = 0.25;
+const MIN_RADIUS = 2.8;
+const MAX_RADIUS = 3.8;
 
 export interface CameraState {
   readonly yaw: number;

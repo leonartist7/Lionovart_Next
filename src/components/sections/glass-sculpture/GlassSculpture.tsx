@@ -27,7 +27,7 @@ export default function GlassSculpture({ active }: { active: boolean }) {
       const { createRenderer } = await import("./renderer");
       if (cancelled) return;
       renderer = createRenderer(node, {
-        shape: "knot", glass: "clear", light: "golden", dispersion: true,
+        glass: "clear", light: "golden", dispersion: true,
         spin: true, renderScale: matchMedia("(pointer: coarse)").matches ? 0.5 : 0.75,
       }, () => { if (!cancelled) node.dataset.ready = "true"; }, hide);
       await renderer.ready;

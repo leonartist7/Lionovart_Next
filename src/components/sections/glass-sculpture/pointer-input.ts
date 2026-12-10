@@ -55,7 +55,7 @@ export function installPointerInput(canvas: HTMLCanvasElement) {
       return;
     }
     if (event.pointerId !== activePointer) return;
-    targetYaw += (event.clientX - previousX) * ORBIT_SPEED;
+    targetYaw = Math.max(-0.4, Math.min(0.4, targetYaw + (event.clientX - previousX) * ORBIT_SPEED));
     targetPitch = clampPitch(targetPitch + (event.clientY - previousY) * ORBIT_SPEED);
     previousX = event.clientX;
     previousY = event.clientY;

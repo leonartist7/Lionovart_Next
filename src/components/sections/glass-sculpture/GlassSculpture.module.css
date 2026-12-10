@@ -3,7 +3,7 @@
   inline-size: clamp(7rem, min(29svh, 42vw), 15rem);
   aspect-ratio: 1;
   margin-inline: auto;
-  background: url("/images/opening/glass-knot.webp") center / contain no-repeat;
+  background: url("/images/opening/glass-monogram.webp") center / contain no-repeat;
   pointer-events: none;
 }
 
