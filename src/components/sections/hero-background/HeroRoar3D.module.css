@@ -35,21 +35,22 @@
     color: transparent;
   }
 }
-.word[data-liquid-gold][data-ready="false"]:not(:has([data-poster-failed]))::after {
+@keyframes edgeLight {
+  from { background-position: 135% 50%; }
+  to { background-position: -35% 50%; }
+}
+.mobileGold::after, .word[data-liquid-gold][data-ready="false"]:not(:has([data-poster-failed]))::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   mask: url("/models/roar/roar-placeholder.svg") center / contain no-repeat;
-  background: repeating-linear-gradient(124deg, transparent 38%, #fff4cbac 49%, #e8ad5470 53%, transparent 64%) 0% 50% / 250% 130%;
-  transform: perspective(800px) rotateX(var(--roar-back-tilt, calc(var(--roar-x, 0deg) - 3deg))) rotateY(calc(var(--roar-y, 0deg) - 8deg));
+  transform: perspective(800px) rotateX(var(--roar-back-tilt, 0deg)) rotateY(calc(var(--roar-y, 0deg) - 8deg));
+  background: linear-gradient(111deg, transparent 39%, #ffdb8d60 44%, #fff8df 49%, #ffe1a3a8 52%, transparent 58%) 135% 50% / 240% 100% no-repeat;
 }
-@keyframes liquidGold { to { background-position: 105% 50%, 122% 50%, 0 0; } }
-@keyframes liquidGoldPoster { to { background-position: 122% 50%; } }
 @media (prefers-reduced-motion: no-preference) {
-  .word[data-gold-active="true"][data-ready="false"] .flatGold { animation: liquidGold 6.8s ease-in-out infinite alternate both; }
-  .word[data-liquid-gold][data-ready="false"]::after { animation: liquidGoldPoster 6.8s ease-in-out infinite alternate both paused; }
-  .word[data-gold-active="true"][data-ready="false"]::after { animation-play-state: running; }
-  :global([inert]) .flatGold,
-  :global([inert]) .word[data-gold-active="true"]::after { animation-play-state: paused; }
+  .mobileGold[data-highlight="ready"]::after,
+  :global(html[data-splash-complete="true"]) .word[data-gold-active="true"][data-ready="false"]::after {
+    animation: edgeLight 1.55s cubic-bezier(.36,.03,.24,1) .18s both;
+  }
 }

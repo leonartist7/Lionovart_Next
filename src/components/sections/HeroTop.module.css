@@ -50,7 +50,7 @@
 .hero .title .roar {
   margin-top: .075em;
   color: #e7c783;
-  font-size: 1.52em;
+  font-size: min(2.28em, 28vw);
   line-height: 1;
 }
 .hero .title .roar :global(.lion-roar-text) { rotate: -8deg; }
@@ -111,7 +111,7 @@
     padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
   }
   .hero:global(.lion-hero) .title { font-size: clamp(2rem, 10.1vw, 4.65rem); line-height: .98; }
-  .hero .title .roar { font-size: 1.67em; }
+  .hero .title .roar { font-size: min(2.22em, 31vw); }
   .hero .description { max-width: 34ch; }
   .hero .action :global(.hero-invitation:has(.hero-capsule:not(.hero-capsule-open))) { width: min(100%, 17.5rem); }
 

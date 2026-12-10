@@ -397,3 +397,44 @@
 /* The ribbon shares the reveal cover's transform and never intercepts input. */
 .cardSeam:has(.glassRibbon) { aspect-ratio: 300 / 48; }
 .glassRibbon { display: block; width: 100%; height: 100%; overflow: hidden; }
+
+/* A clear bevel with a warm upper facet and a dark return along the lower edge. */
+.glassEdge {
+  --bevel: clamp(4px, .44vw, 8px);
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: var(--bevel);
+  background: linear-gradient(132deg, #fff5dc 0%, #d2b88b 4%, #675743 14%, #a69e8c 29%, #f6e8cd 40%, #6b635b 46%, #423c39 58%, #b4a495 72%, #ffebc6 87%, #796453 96%);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: clamp(0, calc(1 - 2 * var(--handoff-white, 0)), 1);
+}
+.glassEdge::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 1px solid #fff9ecb3;
+  border-radius: inherit;
+  box-shadow: inset 1px 2px 2px #ffffff5e, inset -2px -2px 1px #211b1bd6;
+}
+.edgeReflection {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 20%, #fff9e8bc 48%, transparent 69%) 140% center / 230% 100% no-repeat;
+  opacity: .15;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:is(:hover, :focus-within) .edgeReflection { animation: edgeSweep .85s ease-out both; }
+}
+@keyframes edgeSweep {
+  from { opacity: .3; background-position: 140% center; }
+  45% { opacity: 1; }
+  to { opacity: .3; background-position: -45% center; }
+}
+@supports not (mask-composite: exclude) {
+  .glassEdge { background: none; border: 3px solid #c9b89d; }
+}

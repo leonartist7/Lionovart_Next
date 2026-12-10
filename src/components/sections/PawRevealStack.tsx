@@ -102,6 +102,9 @@ export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, 
   </div>;
 
   return <article className={styles.card} data-benefit-card data-benefit-index={index} data-scroll-title-skip data-integrated={integrated} data-flow={flow} data-revealed={open} data-phase={phase} data-show-benefit={showBenefit}>
+    {integrated && <div className={styles.glassEdge} data-glass-edge aria-hidden="true">
+      <span className={styles.edgeReflection} />
+    </div>}
     {integrated && <div className={styles.benefitPaper} data-benefit-paper aria-hidden="true" />}
     {integrated && <header className={styles.integratedHeading} data-benefit-heading>
       <div className={styles.integratedIdentity} data-benefit-identity>

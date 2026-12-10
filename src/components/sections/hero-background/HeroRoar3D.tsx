@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from "react";
+import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
 import { useSaveData } from "@/hooks/useSaveData";
 import model from "@/lib/hero-roar/model.json";
 import {roarProfile,pointerTilt,dampTilt,settledTilt,GLINT_DURATION,roarGlint} from "@/lib/hero-roar/motion.mjs";
@@ -18,9 +19,17 @@ export default function HeroRoar3D(props: Props) {
 }
 
 function FlatRoar({liquidGold, backTilt = 0}: Pick<Props, "liquidGold" | "backTilt">) {
- return <span className={`lion-roar-text ${styles.flat} ${liquidGold ? styles.flatGold : ""}`}
-  style={{ "--roar-back-tilt": `${backTilt}deg` } as CSSProperties}
-  data-roar-flat>ROAR</span>;
+ const { released } = useIntroLifecycle();
+ const [failed, setFailed] = useState(false);
+ const saveData = useSaveData();
+ if (!liquidGold || failed) return <span className={`lion-roar-text ${styles.flat} ${liquidGold ? styles.flatGold : ""}`} data-roar-flat>ROAR</span>;
+ return <span className={`lion-roar-text ${styles.word} ${styles.mobileGold}`}
+   style={{ "--roar-width": model.frameWidthEm, "--roar-line-center": model.lineCenterY, "--roar-back-tilt": `${backTilt}deg` } as CSSProperties}
+   data-roar-flat data-highlight={released && !saveData ? "ready" : "waiting"}>
+   <span className={styles.semantic}>ROAR</span>
+   {/* eslint-disable-next-line @next/next/no-img-element */}
+   <img className={styles.poster} src="/models/roar/roar-placeholder.svg" alt="" width={1536} height={575} onError={() => setFailed(true)} />
+ </span>;
 }
 
 function DesktopRoar({liquidGold=false,backTilt,quality="auto",maxTiltX=7,maxTiltY=12,responseMs=240,exportRequest=0,onPoster}:Props){
