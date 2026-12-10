@@ -23,7 +23,7 @@ jobs:
           const assert = require('node:assert/strict');
           const fs = require('node:fs');
           (async () => {
-            const browser = await chromium.launch({executablePath: process.env.CHROME, args:['--no-sandbox','--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            console.log('Starting browser against live preview'); const browser = await chromium.launch({executablePath: process.env.CHROME, args:['--no-sandbox','--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
             try {
               for (const [width,height,mode] of [[1440,900,'desktop'],[390,844,'phone'],[390,844,'reduced']]) {
                 const page = await browser.newPage({viewport:{width,height}, reducedMotion: mode==='reduced'?'reduce':'no-preference',hasTouch:mode!=='desktop'});
@@ -52,10 +52,6 @@ jobs:
             } finally {await browser.close();}
           })().catch(err=>{console.error(err);process.exit(1);});
           CHECK
-          for attempt in {1..45}; do
-            if curl -fsS "$PREVIEW/images/materials/champagne-ribbon.png" -o ribbon.png && file ribbon.png | grep -q '1800 x 96'; then break; fi
-            sleep 5
-          done
           node check.cjs
       - uses: actions/upload-artifact@v4
         if: always()
