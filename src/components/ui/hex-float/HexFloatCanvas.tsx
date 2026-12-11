@@ -3,26 +3,44 @@
 import { useEffect, useRef } from "react";
 import { createHexFloat, type SurfaceBand } from "@/components/canvasui/hex-float/renderer";
 import type { HexFloatMode } from "./HexFloatPreview";
+import type { Region } from "./regions";
 import styles from "./HexFloatCanvas.module.css";
 
 type ActiveMode = Exclude<HexFloatMode, "off">;
-const surfaceSelector = "#top, [data-nav-surface], [data-art-directed]";
+type Scope = { mode: ActiveMode; regions: Region[]; selected: Set<string> };
 
-function visibleBands(height: number, width: number, mode: ActiveMode): SurfaceBand[] {
+function visibleBands(height: number, scope: Scope): SurfaceBand[] {
   const header = document.querySelector("[data-nav-state]")?.getBoundingClientRect();
   const top = header && header.top < height ? Math.max(0, header.bottom) : 0;
   if (top >= height) return [];
-  const surfaces: SurfaceBand[] = [];
-  for (const element of document.querySelectorAll<HTMLElement>(surfaceSelector)) {
-    const rect = element.getBoundingClientRect();
-    if (rect.bottom <= top || rect.top >= height || rect.width < width * .65 || element.closest("[inert]")) continue;
-    const style = getComputedStyle(element);
+  const surfaces: (SurfaceBand & { id: string })[] = [];
+  if (scope.mode !== "custom") {
+    surfaces.push({ id: "", tone: "dark", top: top / height, bottom: 1 });
+  }
+  const pinnedChapter = document.querySelector<HTMLElement>("[data-pinned=true] [data-active-chapter]");
+  for (const { node, id, tone } of scope.regions) {
+    if (!node.isConnected || node.closest("[inert]")) continue;
+    const rect = node.getBoundingClientRect();
+    if (rect.height <= 0 || rect.width <= 0 || rect.bottom <= top || rect.top >= height) continue;
+    const style = getComputedStyle(node);
     if (style.visibility !== "visible" || Number(style.opacity) < .02) continue;
-    surfaces.push({
-      top: Math.max(rect.top, top) / height,
-      bottom: Math.min(rect.bottom, height) / height,
-      tone: (element.dataset.navSurface ?? element.dataset.artDirected) === "light" ? "light" : "dark",
-    });
+    let section = id;
+    if (node.dataset.openingMode === "pinned" && document.querySelector("[data-opening-hero][inert]")) section = "studio";
+    const band = { id: section, tone, top: Math.max(rect.top, top) / height, bottom: Math.min(rect.bottom, height) / height };
+    // A sticky curtain footer sits behind the scrolling main content.
+    if (node.tagName === "FOOTER" && style.position === "sticky") surfaces.splice(scope.mode === "custom" ? 0 : 1, 0, band);
+    else surfaces.push(band);
+  }
+  // Pinned chapters share one stage; the visible chapter can change before its runway reaches the top.
+  if (pinnedChapter) {
+    const rect = pinnedChapter.getBoundingClientRect();
+    const chapter = pinnedChapter.dataset.activeChapter;
+    const id = chapter === "work" ? "work" : chapter === "services" ? "services" :
+      document.querySelector("[data-opening-hero][inert]") ? "studio" : "hero";
+    if (rect.bottom > top && rect.top < height && rect.height > 0) {
+      surfaces.push({ id, top: Math.max(rect.top, top) / height, bottom: Math.min(rect.bottom, height) / height,
+        tone: id === "work" || id === "services" ? "light" : "dark" });
+    }
   }
 
   // At chapter boundaries a viewport can contain several surfaces. Resolve
@@ -34,7 +52,9 @@ function visibleBands(height: number, width: number, mode: ActiveMode): SurfaceB
     const end = boundaries[index];
     const midpoint = (start + end) / 2;
     const surface = surfaces.findLast(candidate => candidate.top <= midpoint && candidate.bottom > midpoint);
-    if (!surface || (mode !== "all" && surface.tone !== mode)) continue;
+    if (!surface) continue;
+    if (scope.mode === "custom" && !scope.selected.has(surface.id)) continue;
+    if ((scope.mode === "light" || scope.mode === "dark") && scope.mode !== surface.tone) continue;
     const previous = bands.at(-1);
     if (previous?.tone === surface.tone && previous.bottom === start) previous.bottom = end;
     else bands.push({ top: start, bottom: end, tone: surface.tone });
@@ -42,15 +62,15 @@ function visibleBands(height: number, width: number, mode: ActiveMode): SurfaceB
   return bands;
 }
 
-export default function HexFloatCanvas({ mode }: { mode: ActiveMode }) {
+export default function HexFloatCanvas({ mode, regions, selected }: Scope) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const activeMode = useRef(mode);
+  const scope = useRef({ mode, regions, selected });
   const syncMode = useRef<() => void>(() => {});
 
   useEffect(() => {
-    activeMode.current = mode;
+    scope.current = { mode, regions, selected };
     syncMode.current();
-  }, [mode]);
+  }, [mode, regions, selected]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -69,7 +89,7 @@ export default function HexFloatCanvas({ mode }: { mode: ActiveMode }) {
       frame = 0;
       if (!canvas || !renderer) return;
       const height = Math.max(canvas.clientHeight, 1);
-      bands = visibleBands(height, canvas.clientWidth, activeMode.current);
+      bands = visibleBands(height, scope.current);
       canvas.dataset.hexFloatSurfaces = [...new Set(bands.map(band => band.tone))].join(" ");
       renderer.setBands(bands);
       if (pointerY !== undefined && !includesPointer(pointerY)) renderer.clearPointer();
@@ -98,13 +118,13 @@ export default function HexFloatCanvas({ mode }: { mode: ActiveMode }) {
       renderer.destroy();
     };
     const resize = new ResizeObserver(schedule);
-    const main = document.querySelector("#top");
-    const footer = document.querySelector("#footer-finale");
+    const main = document.querySelector("main") ?? document.body;
+    const footer = document.querySelector("footer");
     if (main) resize.observe(main);
     if (footer) resize.observe(footer);
     const attributes = new MutationObserver(schedule);
     if (main) attributes.observe(main, {
-      subtree: true, attributes: true, attributeFilter: ["data-nav-surface", "data-art-directed", "inert"],
+      subtree: true, attributes: true, attributeFilter: ["data-nav-surface", "data-art-directed", "inert", "data-active-chapter"],
     });
 
     syncMode.current = schedule;

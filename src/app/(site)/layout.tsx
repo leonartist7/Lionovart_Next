@@ -11,6 +11,7 @@ import SmoothScrollProvider from "@/components/providers/SmoothScrollProvider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { PostHogInit } from "@/components/PostHogInit";
 import { NovaPortalMount } from "@/components/ai-strategist/NovaPortalMount";
+import HexFloatPreview from "@/components/ui/hex-float/HexFloatPreview";
 import CustomCursor from "@/components/ui/CustomCursor";
 import TubesCursor from "@/components/ui/TubesCursor";
 import BottomBlur from "@/components/ui/BottomBlur";
@@ -96,6 +97,7 @@ export default async function RootLayout({
           <TubesCursor />
           <CustomCursor />
           <BottomBlur />
+          <HexFloatPreview />
         </IntroProvider>
         </LanguageProvider>
         </NextIntlClientProvider>
