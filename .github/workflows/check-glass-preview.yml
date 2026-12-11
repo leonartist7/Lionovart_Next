@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Compare ROAR at settled mouse positions
         env:
-          PREVIEW: https://lionovartnext-bdaak16kb-lionovart.vercel.app/
+          PREVIEW: https://lionovartnext-r0xkezogr-lionovart.vercel.app/
         run: |
           cd "$RUNNER_TEMP"
           mkdir -p proof
@@ -26,7 +26,7 @@ jobs:
           (async () => {
             const browser = await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--disable-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
             try {
-              for (const [version,url] of [['before','https://lionovartnext-h7s539edx-lionovart.vercel.app/'],['after',process.env.PREVIEW]]) {
+              for (const [version,url] of [['before','https://lionovartnext-bdaak16kb-lionovart.vercel.app/'],['after',process.env.PREVIEW]]) {
                 const page = await browser.newPage({viewport:{width:1280,height:800}});
                 await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{configurable:true,value:undefined}));
                 await page.goto(url+'?shape=hexagon',{waitUntil:'domcontentloaded'});
@@ -45,7 +45,7 @@ jobs:
                   await page.waitForTimeout(600);
                   await page.waitForFunction(()=>document.querySelector('[data-roar-3d]')?.dataset.animationActive==='false',undefined,{timeout:20000});
                   const pose=await word.evaluate(el=>[el.dataset.mode,el.dataset.roarRendering,Number(el.dataset.tiltX).toFixed(2),Number(el.dataset.tiltY).toFixed(2)]);
-                  const png=await page.screenshot({clip:bounds,path:'proof/'+version+'-'+name+'.png'});
+                  const png=await page.screenshot({style:'#hero-heading .lion-roar-text { visibility: visible } #hero-heading { visibility: hidden }',clip:bounds,path:'proof/'+version+'-'+name+'.png'});
                   const {data,info}=await sharp(png).removeAlpha().raw().toBuffer({resolveWithObject:true});
                   let visible=0,gold=0,pale=0;
                   const goldLightness=[];
@@ -58,10 +58,19 @@ jobs:
                   goldLightness.sort((a,b)=>a-b);
                   console.log('LIGHTNESS',version,name,Math.round(goldLightness[Math.floor(gold/2)]));
                   console.log('POSE',version,name,JSON.stringify(pose),'gold',Math.round(gold*100/visible),'pale',Math.round(pale*100/visible),'sample',visible);
+                  console.log('SPAN',version,name,[.1,.5,.9].map(p=>Math.round(goldLightness[Math.floor(gold*p)])).join('/'));
                   assert.equal(pose[0],'3d');assert.equal(pose[1],'mesh');assert(visible>1500);
                 }
                 await page.close();
               }
+              const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1,reducedMotion:'reduce'});
+              await phone.goto(process.env.PREVIEW+'?shape=hexagon',{waitUntil:'domcontentloaded'});
+              await phone.getByRole('button',{name:/skip intro/i}).click({timeout:3500}).catch(()=>{});
+              const mobileWord=phone.locator('#hero-heading [data-roar-flat] img');
+              await mobileWord.waitFor();
+              assert(await mobileWord.evaluate(el=>el.complete&&el.naturalWidth>0));
+              await phone.screenshot({path:'proof/phone.png'});
+              await phone.close();
               const frames=await Promise.all(['before','after'].map(async(version,index)=>({input:await sharp('proof/'+version+'-word.png').resize(360,170,{fit:'contain',background:'#08070a'}).png().toBuffer(),left:index*360,top:0})));
               const compare=await sharp({create:{width:720,height:170,channels:3,background:'#08070a'}}).composite(frames).jpeg({quality:88}).toBuffer();
               const data=compare.toString('base64');
