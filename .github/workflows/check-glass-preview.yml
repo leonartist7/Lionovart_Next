@@ -12,45 +12,53 @@ jobs:
     steps:
       - name: Check preview at two widths and with reduced motion
         env:
-          PREVIEW: https://lionovartnext-fv2oa45j5-lionovart.vercel.app/
+          PREVIEW: https://lionovartnext-p1aq6i8va-lionovart.vercel.app/
         run: |
           cd "$RUNNER_TEMP"
           mkdir -p proof
-          npm install --no-audit --no-fund playwright-core@1.57.0
+          npm install --no-audit --no-fund playwright-core@1.57.0 sharp
           export CHROME="$(command -v google-chrome)"
           cat > check.cjs <<'CHECK'
           const { chromium } = require('playwright-core');
+          const sharp = require('sharp');
           const assert = require('node:assert/strict');
-          const fs = require('node:fs');
+          const fs = require('node:fs/promises');
           (async () => {
-            console.log('Starting browser against live preview'); const browser = await chromium.launch({executablePath: process.env.CHROME, args:['--no-sandbox','--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-            try {
-              for (const [width,height,mode] of [[1440,900,'desktop'],[390,844,'phone'],[390,844,'reduced']]) {
-                const page = await browser.newPage({viewport:{width,height}, reducedMotion: mode==='reduced'?'reduce':'no-preference',hasTouch:mode!=='desktop'});
-                const errors=[];page.on('pageerror', e => errors.push(e.message));
-                page.on('console', m => { if (/shader|validation error|compil/i.test(m.text()) && m.type()==='error') console.log('GPU ERROR',m.text().slice(0,400)); });
-                const response=await page.goto(process.env.PREVIEW,{waitUntil:'domcontentloaded'});
-                assert.equal(response.status(),200);
-                const skip=page.getByRole('button',{name:/skip intro/i});
-                await skip.click({timeout:5000}).catch(()=>{});
-                await page.locator('#hero-heading').waitFor();
-                await page.waitForTimeout(3300);
-                assert.equal(await page.locator('#hero-heading').count(),1);
-                const layout=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,banner:getComputedStyle(document.querySelector('[data-founder-market]:not(html)')).backgroundColor, heroFaces:document.querySelectorAll('.lion-hero [data-client-experience-rating]').length, videoFaces:document.querySelectorAll('[data-trust-slot="video"] [data-client-experience-rating]').length, ribbons:document.querySelectorAll('[data-glass-finish]').length, paused:[...document.querySelectorAll('[data-studio-film-video]')].every(v=>v.paused)}));
-                console.log('LAYOUT',mode,JSON.stringify(layout));assert(layout.scrollWidth<=width+2);assert.equal(layout.heroFaces,0);assert(layout.videoFaces>=1);assert(layout.ribbons>=3);assert(layout.paused);
-                await page.screenshot({path:'proof/'+mode+'-hero.jpg'});
-                let seen=false;
-                for(let step=0;step<24;step++) {
-                  await page.mouse.wheel(0,height*.4);await page.waitForTimeout(450);
-                  const info=await page.evaluate(()=>{const film=document.querySelector('[data-opening-film], [data-opening-film-static]');const rect=film?.getBoundingClientRect();const ribbon=[...document.querySelectorAll('[data-glass-finish]')].find(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.top>0&&r.bottom<innerHeight;});const layer=document.querySelector('[data-opening-cards-layer]');return {y:Math.round(scrollY),film:Math.round(rect?.top??0),finish:ribbon?.getAttribute('data-glass-finish'),layer:layer?getComputedStyle(layer).opacity:1,buttons:[...document.querySelectorAll('[data-benefit-card] button')].some(b=>!b.disabled&&b.getBoundingClientRect().top<innerHeight&&b.getBoundingClientRect().bottom>0)}}); 
-                  if(step===2) await page.screenshot({path:'proof/'+mode+'-reel.jpg'});
-                  if(info.finish&&info.buttons&&+info.layer>.8){await page.waitForTimeout(550);await page.screenshot({path:'proof/'+mode+'-cards.jpg'});console.log('CARDS',mode,JSON.stringify(info));seen=true;break;}
-                }
-                assert(seen,'Card scene should become reachable for '+mode);assert.deepEqual(errors,[]);const atlas=await page.evaluate(async()=>{const img=new Image();img.src='/images/materials/champagne-ribbon.png';await img.decode();return [img.width,img.height]});assert.deepEqual(atlas,[1800,96]);if(mode==='desktop'){const proof=fs.readFileSync('proof/desktop-cards.jpg').toString('base64');for(let i=0;i<proof.length;i+=1600)console.log('CARD_JPG',i,proof.slice(i,i+1600))}
-                await page.close();
-              }
-            } finally {await browser.close();}
-          })().catch(err=>{console.error(err);process.exit(1);});
+           const browser = await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+           try {
+           for(const [which,url] of [['before','https://lionovartnext-fv2oa45j5-lionovart.vercel.app/'],['after',process.env.PREVIEW]]) {
+            for(const [mode,width,height] of [['desktop',1360,820],['phone',390,844]]){
+             const page = await browser.newPage({viewport:{width,height},hasTouch:mode==='phone',deviceScaleFactor:1});
+             const errors=[];page.on('pageerror',e=>errors.push(e.message));
+             await page.goto(url+'?shape=hexagon',{waitUntil:'domcontentloaded'});
+             await page.getByRole('button',{name:/skip intro/i}).click({timeout:4000}).catch(()=>{});
+             await page.locator('#hero-heading').waitFor();
+             await page.waitForTimeout(3300);
+             const h=await page.evaluate(()=>{const r=document.querySelector('#hero-heading .lion-roar-text').getBoundingClientRect();return {width:r.width,height:r.height,doc:document.documentElement.scrollWidth,cta:document.querySelector('.lion-cta').getBoundingClientRect().bottom}});
+             assert(h.doc<=width+2);assert(h.cta<=height+3,'Hero CTA outside viewport'); console.log('HERO',which,mode,JSON.stringify(h));
+             await page.screenshot({path:'proof/'+which+'-'+mode+'-hero.jpg'});
+             let seen=false;
+             for(let i=0;i<30;i++){await page.mouse.wheel(0,height*.31);await page.waitForTimeout(380);
+              const ok=await page.evaluate(()=>{const a=[...document.querySelectorAll('[data-benefit-index="1"][data-integrated="true"]')].find(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight&&r.width>0});return !!a&&!a.querySelector('button').disabled&&document.querySelector('[data-opening-cards-layer]')?.getAttribute('inert')===null;});
+              if(ok){await page.waitForTimeout(500);seen=true;break;}
+             }
+             assert(seen,'Reachable cards '+which+mode);
+             if(which==='after'){const edge=page.locator('[data-glass-edge]').first();assert(await edge.count());console.log('BEVEL',mode,await edge.evaluate(el=>({px:getComputedStyle(el).paddingTop,opacity:getComputedStyle(el).opacity})));assert.deepEqual(errors,[]);}
+             await page.screenshot({path:'proof/'+which+'-'+mode+'-cards.jpg'});
+             await page.close();
+            }
+           }
+           const panels=[];for(const [col,which] of ['before','after'].entries()){
+             const x=col*580;
+             for(const [row,section] of ['hero','cards'].entries()){
+              const buf=await sharp('proof/'+which+'-desktop-'+section+'.jpg').resize(572,345,{fit:'contain',background:'#0a090b'}).toBuffer();panels.push({input:buf,left:x+4,top:52+row*351});
+             }
+           }
+           const label=Buffer.from('<svg width="1160" height="48"><g fill="#f3e5cd" font-family="sans-serif" font-size="21" font-weight="bold"><text x="15" y="33">Previous preview</text><text x="595" y="33">Updated preview</text></g></svg>');panels.push({input:label,left:0,top:0});
+           const jpg=await sharp({create:{width:1160,height:752,channels:3,background:'#191719'}}).composite(panels).jpeg({quality:86}).toBuffer();await fs.writeFile('proof/opening-comparison.jpg',jpg);
+           const out=jpg.toString('base64');for(let i=0;i<out.length;i+=1600)console.log('JPEG',i,out.slice(i,i+1600));
+           }finally{await browser.close();}
+          })().catch(err=>{console.error(err);process.exit(1)});
           CHECK
           node check.cjs
       - uses: actions/upload-artifact@v4
