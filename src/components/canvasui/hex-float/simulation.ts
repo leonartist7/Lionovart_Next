@@ -130,7 +130,8 @@ export function createSimulation(
   ) {
     const height = Math.max(output.clientHeight, 1);
     const aspect = output.clientWidth / height;
-    const reach = Math.min(360, Math.max(210, Math.min(output.clientWidth, height) * .4));
+    const shortSide = Math.min(output.clientWidth, height);
+    const reach = Math.min(415, Math.max(240, shortSide * 0.46));
     const rUv = reach / height;
     const radius = rUv * rUv * 0.28;
 
