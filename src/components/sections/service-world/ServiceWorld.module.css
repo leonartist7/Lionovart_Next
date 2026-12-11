@@ -187,16 +187,3 @@
 .world[data-world-mode=media] :global(:is([data-services-stage], [data-persistent-service-slot]) [data-screening-media]::after) {
   content: none;
 }
-
-/* A broad wash of daylight crosses the room behind the assembled photographs. */
-.environment::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  pointer-events: none;
-  opacity: var(--card-room, 0);
-  background: linear-gradient(162deg, #121113 27%, #211e20 42%, #82786e 51%, #e8e1d8 61%, #f7f4ef 73%);
-  background-size: 100% 400%;
-  background-position: 50% calc(var(--world-light, 0) * 100%);
-}

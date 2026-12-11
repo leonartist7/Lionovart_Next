@@ -5,8 +5,8 @@ import { useLenis } from "lenis/react";
 import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
 
 const chapters = {
-  "card-edge": { target: "[data-opening-benefits]", runway: "[data-card-exit]", progress: .735 },
-  "opening-glass": { target: "[data-opening-benefits]", runway: "[data-card-exit]", progress: .735 },
+  "card-edge": { target: "[data-opening-benefits]", runway: "[data-card-exit]", progress: .575 },
+  "opening-glass": { target: "[data-opening-benefits]", runway: "[data-card-exit]", progress: .575 },
   innovation: { target: "[data-brand-statement]", runway: "[data-card-exit]", progress: .805 },
   "service-cards": { target: "[data-opening-benefits]", runway: "[data-card-exit]", progress: .31 },
   "selected-work": { target: "#selected-work", runway: "[data-gallery-runway]", progress: .14 },

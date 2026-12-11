@@ -165,16 +165,6 @@
 .pane :global([data-card-edge]) { filter:opacity(var(--handoff-pointer,1)); }
 
 
-/* One screen-space lettering plane stays above every transported card. */
-.letteringLayer { position:fixed; inset:0; z-index:8; pointer-events:none !important; overflow:clip; opacity:0; }
-.letteringLayer .identityLettering {
-  left: 0;
-  top: 0;
-  transform: none;
-  line-height: .9;
-  -webkit-text-stroke-color: color-mix(in srgb, #f5e5c2, #8e7c64 var(--identity-paper, 0%));
-}
-
 /* Only the front pane catches the light as the other two collect beneath it. */
 .glassBevel {
   position: absolute;
@@ -193,29 +183,12 @@
 
 .glassBevel:has(canvas[data-ready="true"]) { background: transparent; }
 
-/* These are the same three photographs, printed edge to edge on the lead frame. */
-.sheetMask { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: inherit; pointer-events: none; }
-.contactSheet {
+.artworkMask { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.carriedArtwork {
   position: absolute;
   left: 50%;
   top: 50%;
   transform-origin: center;
-  overflow: hidden;
-  background: #191714;
-  display: grid;
-  grid-template-columns: 1.12fr .94fr .94fr;
-  pointer-events: none;
-  opacity: var(--sheet-opacity, 0);
+  opacity: var(--handoff-artwork, 0);
 }
-.contactSheet > div { min-width: 0; overflow: hidden; }
-.contactSheet img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.contactSheet::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 38%, rgb(12 10 8 / .09) 52%, rgb(12 10 8 / .81) 100%);
-}
-.letteringLayer .identityLettering {
-  -webkit-text-fill-color: rgb(255 250 240 / var(--signature-fill, 0));
-  -webkit-text-stroke-color: color-mix(in srgb, #f5e5c2, #fffaf0 calc(var(--signature-fill, 0) * 100%));
-}
+.carriedArtwork img { display: block; width: 100%; height: 100%; object-fit: cover; }

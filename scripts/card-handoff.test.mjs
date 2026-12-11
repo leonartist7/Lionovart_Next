@@ -17,7 +17,8 @@ test('the same frames gather, reshape while stacked, reveal media and then sprea
  assert.equal(at(.695).gather,1);
  assert.equal(at(.69).reshape,0);
  assert.equal(at(.80).reshape,1);
- assert.equal(at(.80).serviceReveal,0);
+ assert.equal(at(.77).serviceReveal,0);
+ assert.ok(at(.80).serviceReveal>0 && at(.80).serviceReveal<1);
  assert.equal(at(.92).serviceReveal,1);
  assert.equal(at(.845).spread,0);
  assert.equal(at(.97).spread,1);
@@ -34,7 +35,7 @@ test('the same frames gather, reshape while stacked, reveal media and then sprea
 test('pointer tilt and corner sculptures clear before the incoming artwork',()=>{
  assert.equal(at(.46).pointer,1);
  assert.equal(at(.59).pointer,0);
- assert.equal(at(.78).objects,1); assert.equal(at(.92).objects,0);
+ assert.ok(at(.78).objects>.95); assert.equal(at(.92).objects,0);
  assert.equal(at(.12).sculpture,1); assert.equal(at(.59).sculpture,0);
  assert.equal(at(.54).light,0); assert.equal(at(.93).light,1);
 });

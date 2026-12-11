@@ -19,7 +19,7 @@ export function cardHandoff(top: number, height: number, viewport: number) {
   const reshape = interval(progress, CARD_POSES.resolve);
   const settle = interval(progress, [CARD_POSES.gather[0], CARD_POSES.resolve[1]]);
   const spread = interval(progress, CARD_POSES.services);
-  const reveal = interval(progress, [.815, .915]);
+  const reveal = interval(progress, [CARD_POSES.resolve[1], .875]);
   return {
     progress,
     gather, reshape, settle, spread,

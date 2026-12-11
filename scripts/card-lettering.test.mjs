@@ -36,9 +36,10 @@ test('white covers the original face before material ownership starts changing',
  assert.equal(at(.71).white,1);
  assert.ok(at(.675).assembly<1);
  assert.equal(at(.71).assembly,1);
- assert.equal(at(.815).serviceReveal,0);
+ assert.equal(at(.77).serviceReveal,0);
+ assert.ok(at(.815).serviceReveal>0 && at(.815).serviceReveal<1);
  for(let i=0;i<=1000;i++)if(at(i/1000).serviceReveal>0)assert.ok(at(i/1000).white>.999,'The paper is solid until the service media starts to reveal');
- for(const p of [.4,.53,.64,.78])assert.equal(at(p).identity,1);
+ for(const p of [.4,.53,.64,.77])assert.equal(at(p).identity,1);
 });
 test('names start in the image area and duplicate N/A glyphs survive until they meet',()=>{
  const units=[1.8,2.1,1.9];

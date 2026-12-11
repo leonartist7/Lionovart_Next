@@ -1,6 +1,6 @@
 "use client";
 
-import { ScenePortal, usePinnedScene } from "../service-world/PinnedScene";
+import { usePinnedScene } from "../service-world/PinnedScene";
 import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
 import styles from "./DisciplineSplit3D.module.css";
@@ -114,7 +114,7 @@ const SPOT_STOPS: [core: string, mid: string, edge: string][] = [
 ];
 
 function Pane({
-  card, collection,
+  card,
   dir,
   i,
   isDesktop,
@@ -127,12 +127,11 @@ function Pane({
   poster,
   canvasReady,
   interactive,
-  foregroundCode,
+  carried,
   pointerX, pointerY,
   splitGap,
 }: {
   card: Card;
-  collection?: readonly Card[];
   dir: number;
   i: number;
   isDesktop: boolean;
@@ -145,7 +144,7 @@ function Pane({
   poster: string;
   canvasReady: boolean;
   interactive: boolean;
-  foregroundCode: boolean;
+  carried: boolean;
   pointerX: MotionValue<number>; pointerY: MotionValue<number>;
   splitGap: number;
 }) {
@@ -229,7 +228,7 @@ function Pane({
           <div className={styles.integratedFace} data-imagine-card={i}>
             <BenefitCard item={IMAGINE_BENEFITS[i]} index={i} artwork={card.image}
               code={card.code} serviceTitle={card.title} accent={card.accent} enabled={interactive}
-              foregroundCode={foregroundCode} />
+              />
           </div>
           {/* Hover reflections stay on the rim, off the shared paper. */}
           {armed ? (
@@ -269,12 +268,10 @@ function Pane({
 
         </div>
       </motion.div>
-      {collection && <div className={styles.sheetMask} aria-hidden="true">
-        <div className={styles.contactSheet} data-card-contact-sheet>
-          {collection.map(item => item.image && <div key={item.code}><BenefitArtwork artwork={item.image} /></div>)}
-        </div>
+      {carried && card.image && <div className={styles.artworkMask} aria-hidden="true">
+        <div className={styles.carriedArtwork} data-handoff-artwork><BenefitArtwork artwork={card.image} /></div>
       </div>}
-      {i === 0 && <span className={styles.glassBevel} data-glass-bevel aria-hidden="true">
+      {carried && <span className={styles.glassBevel} data-glass-bevel aria-hidden="true">
         <canvas />
       </span>}
       <div ref={registerSlot} className={styles.serviceSlot} data-persistent-service-slot={i} inert />
@@ -788,13 +785,12 @@ export default function DisciplineSplit3D({
               <Pane
                 key={card.code}
                 card={card}
-                collection={pinned && i === 0 ? cards : undefined}
                 dir={i - 1}
                 i={i}
                 isDesktop={isDesktop}
                 flip={flip}
                 interactive={contentReady || !!reduce}
-                foregroundCode={pinned && !!scene && !scene.staticLayout}
+                carried={pinned && !!scene && !scene.staticLayout}
                 pointerX={sx} pointerY={sy}
                 splitGap={openingSplitGap(viewportWidth, viewportHeight, isDesktop)}
                 armed={armed}
@@ -834,9 +830,6 @@ export default function DisciplineSplit3D({
         </div>
 
       </div>
-      {pinned && !scene?.staticLayout && <ScenePortal><div className={styles.letteringLayer} data-card-lettering-layer aria-hidden="true">
-        {cards.map((card, i) => <span key={card.code} className={styles.identityLettering} data-card-identity={i}><span data-card-identity-core>{card.code.slice(0,3)}</span><span className={styles.identityTail}>{card.code.slice(3)}</span></span>)}
-      </div></ScenePortal>}
     </section>
   );
 }
