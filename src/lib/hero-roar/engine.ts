@@ -2,7 +2,7 @@ import * as THREE from "three/webgpu";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {RoomEnvironment} from "three/examples/jsm/environments/RoomEnvironment.js";
 import model from "./model.json";
-import { color, float, mix, normalLocal, positionLocal, smoothstep, uniform } from "three/tsl";
+import { color, float, mix, normalView, positionLocal, smoothstep, uniform } from "three/tsl";
 import type { RoarGlint } from "./motion.mjs";
 
 export type RoarQuality="desktop"|"mobile";
@@ -47,13 +47,17 @@ export class RoarEngine {
   const renderer=this.renderer;
   this.dpr=Math.min(devicePixelRatio||1,quality==="mobile"?1.25:1.5);
   renderer.setPixelRatio(this.dpr);renderer.setClearColor(0,0);
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=liquidGold ? .86 : .85;
-  const studio=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(renderer);
-  this.environment=pmrem.fromScene(studio,.025);studio.dispose();pmrem.dispose();
-  this.scene.environment=this.environment.texture;this.scene.environmentIntensity=liquidGold ? .75 : .9;
-  const key=new THREE.DirectionalLight(liquidGold ? 0xffd18c : 0xffefda,1.3);key.position.set(-3,4,3);
-  const fill=new THREE.DirectionalLight(liquidGold ? 0xffce80 : 0xfffaf0,.3);fill.position.set(3,0,3);
-  this.scene.add(key,fill,new THREE.HemisphereLight(0xfff4df,0x42301b,.35),this.word);
+  this.scene.add(this.word);
+  if (!liquidGold) {
+   renderer.toneMapping=THREE.ACESFilmicToneMapping;
+   renderer.toneMappingExposure=.85;
+   const studio=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(renderer);
+   this.environment=pmrem.fromScene(studio,.025);studio.dispose();pmrem.dispose();
+   this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.9;
+   const key=new THREE.DirectionalLight(0xffefda,1.3);key.position.set(-3,4,3);
+   const fill=new THREE.DirectionalLight(0xfffaf0,.3);fill.position.set(3,0,3);
+   this.scene.add(key,fill,new THREE.HemisphereLight(0xfff4df,0x42301b,.35));
+  }
   const asset=`/models/roar/roar-${quality}.glb?v=${model.profiles[quality].sha256.slice(0,12)}`;this.host.dataset.asset=asset;
   const gltf=await new GLTFLoader().loadAsync(asset);
   if(this.disposed){this.disposeObject(gltf.scene);return;}
@@ -61,38 +65,40 @@ export class RoarEngine {
    if(!(object instanceof THREE.Mesh))return;
    const source=object.material as THREE.MeshStandardMaterial;
    const gold=source.name==="Gold";
-   const material=new THREE.MeshPhysicalNodeMaterial({
-    name:source.name,color:gold?0x98703b:0xc8a365,
-    metalness:1,roughness:gold?.28:.32,
-    sheen:0,sheenRoughness:.7,
-    clearcoat:gold?.1:.05,clearcoatRoughness:.35,ior:1.45,
-   });
    const height=positionLocal.y.sub(model.bounds.min[1]).div(model.bounds.max[1]-model.bounds.min[1]).clamp(0,1);
-   const base=mix(color(gold?"#7d5b28":"#aa8147"),color("#cda85c"),smoothstep(0,.55,height));
-   const alloy=mix(base,color(gold?"#dec493":"#f1deb0"),smoothstep(.55,1,height));
-   material.colorNode=alloy;
-   if(liquidGold){
-    // Flow along the face of the letters while retaining the geometry and its real reflections.
+   if (liquidGold) {
+    // Orthographic view: sample a curved gold studio reflection with the actual bevel normals.
+    const material=new THREE.MeshBasicNodeMaterial({name:source.name,toneMapped:false});
     const across=positionLocal.x.div(model.advanceEm);
-    const bend=height.mul(7).sub(this.goldTime.mul(.8)).sin().mul(1.55);
-    const wave=across.mul(15).sub(height.mul(5)).add(bend).sub(this.goldTime.mul(1.16)).sin().mul(.5).add(.5);
-    const band=smoothstep(.57,.98,wave);
-    const bright=smoothstep(.91,.999,wave);
-    // Use the bevel normals to catch a moving strip of champagne light.
-    const faceNormal=normalLocal.z;
-    const bevel=smoothstep(.07,.55,float(1).sub(faceNormal.abs()));
-    const front=smoothstep(-.30,.22,faceNormal);
-    const distance=across.add(height.sub(.5).mul(.18)).sub(this.glintCenter).abs();
-    const glint=float(1).sub(smoothstep(.014,.092,distance))
-     .mul(mix(float(.12),float(1),bevel)).mul(front).mul(this.glintStrength);
-    const body=mix(color(gold ? "#a6752f" : "#b48133"),color("#d7a648"),smoothstep(0,.58,height));
-    const face=mix(body,color(gold ? "#e5b761" : "#ebbd64"),smoothstep(.58,1,height));
-    material.clearcoat=0;
-    material.colorNode=mix(face,color("#f3c86c"),band.mul(.32));
-    material.roughnessNode=mix(mix(float(.40),float(.28),band),float(.17),glint);
-    material.emissiveNode=color("#d8a54b").mul(mix(float(.16),float(.36),front)).add(color("#dfaa49").mul(bright.mul(.20))).add(color("#f4c66a").mul(glint.mul(.42)));
+    const reflectedNormal=normalView.mul(normalView.z.mul(2));
+    const curvature=across.mul(6.6).add(this.goldTime.mul(.24)).sin().mul(.058);
+    const sample=height.add(across.sub(.5).mul(.17)).add(curvature)
+     .add(reflectedNormal.y.mul(.54)).add(reflectedNormal.x.mul(.28));
+    const panel=(center:number,inner:number,outer:number)=>
+     float(1).sub(smoothstep(inner,outer,sample.sub(center).abs()));
+    const body=mix(color("#b98537"),color("#edbb57"),smoothstep(-.1,.95,sample));
+    const horizon=mix(body,color("#93632b"),panel(.47,.007,.072));
+    const lowerPanel=mix(horizon,color("#f4cd76"),panel(.18,.022,.12));
+    const reflection=mix(lowerPanel,color("#ffdf92"),panel(.61,.022,.115));
+    const polished=mix(reflection,color("#fff0b5"),panel(.572,.002,.025));
+    const bevel=float(1).sub(smoothstep(.35,.99,normalView.z.abs()));
+    const glintDistance=across.add(height.sub(.5).mul(.18)).sub(this.glintCenter).abs();
+    const glint=float(1).sub(smoothstep(.008,.055,glintDistance))
+     .mul(bevel).mul(this.glintStrength);
+    material.colorNode=mix(polished,color("#ffedac"),glint);
+    object.material=material;
+   } else {
+    const material=new THREE.MeshPhysicalNodeMaterial({
+     name:source.name,color:gold?0x98703b:0xc8a365,
+     metalness:1,roughness:gold?.28:.32,
+     sheen:0,sheenRoughness:.7,
+     clearcoat:gold?.1:.05,clearcoatRoughness:.35,ior:1.45,
+    });
+    const base=mix(color(gold?"#7d5b28":"#aa8147"),color("#cda85c"),smoothstep(0,.55,height));
+    const alloy=mix(base,color(gold?"#dec493":"#f1deb0"),smoothstep(.55,1,height));
+    material.colorNode=alloy;
+    object.material=material;
    }
-   object.material=material;
    source.dispose();
   });
   gltf.scene.scale.z = 1.65;

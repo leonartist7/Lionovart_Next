@@ -22,10 +22,7 @@
   font-style: italic;
 }
 .flatGold {
-  --gold-surface:
-    radial-gradient(ellipse at 32% 42%, #f3ca74 0%, #f3ca7400 25%) 22% 50% / 230% 160%,
-    repeating-linear-gradient(124deg, #f8d68d00 36%, #ce924758 43%, #efc76e 48%, #f8d68d00 62%) 0% 50% / 250% 130%,
-    linear-gradient(163deg, #f3ca74, #edc576 30%, #b48236 61%, #e8bc65 78%, #d6a64f);
+  --gold-surface: linear-gradient(168deg, #c79745 0%, #ebbc5d 28%, #ffdf92 39%, #fff0b5 42.5%, #d9aa4d 46%, #93632b 51%, #bc8b3c 57%, #f4cd76 79%, #b98537 100%);
 }
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
   .flatGold {
