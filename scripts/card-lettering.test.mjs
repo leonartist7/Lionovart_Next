@@ -32,7 +32,8 @@ test('white covers the original face before material ownership starts changing',
  const at=p=>cardHandoff(900-p*2970,2070,900);
  assert.equal(at(.53).white,0);
  assert.ok(at(.58).white>0&&at(.58).white<1);
- assert.equal(at(.64).white,1);
+ assert.ok(at(.64).white>0 && at(.64).white<1);
+ assert.equal(at(.71).white,1);
  assert.ok(at(.675).assembly<1);
  assert.equal(at(.71).assembly,1);
  assert.equal(at(.815).serviceReveal,0);
@@ -57,11 +58,11 @@ test('names start in the image area and duplicate N/A glyphs survive until they 
 });
 
 
-test('the joined wordmark keeps its portrait baseline and centers on desktop',()=>{
+test('the joined wordmark sits in the lower caption area on both layouts',()=>{
  const units=[1.8,2.1,1.9];
  for(const width of [230,360,720]) {
   const height=width*9/16;
-  assert.equal(cardLettering(width,height,units,0,1,true).y,height*.78);
-  assert.equal(cardLettering(width,height,units,0,1).y,height*.5);
+  assert.equal(cardLettering(width,height,units,0,1,true).y,height*.80);
+  assert.equal(cardLettering(width,height,units,0,1).y,height*.80);
  }
 });

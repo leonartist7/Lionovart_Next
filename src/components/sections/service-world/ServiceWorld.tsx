@@ -69,7 +69,10 @@ export default function ServiceWorld({ children, mediaFirst = false }: { childre
       const visible = end.top < h && end.bottom > 0 && !document.hidden;
       const staticEntry = root.querySelector('[data-work-services-transition]')?.getAttribute('data-static') === 'true';
       const staticCards = root.dataset.storyStatic !== 'false';
-      const light = cardExit ? (staticCards ? 1 : cardHandoff(entry!.top, entry!.height, h).light) : entry && !staticEntry ? worldLight(entry.top, entry.height) : 1;
+      const cards = cardExit && entry && !staticCards ? cardHandoff(entry.top, entry.height, h) : null;
+      const light = cards?.light ?? (cardExit || !entry || staticEntry ? 1 : worldLight(entry.top, entry.height));
+      const room = cards ? cards.white * (1 - cards.spread) : 0;
+      root.style.setProperty('--card-room', String(room));
       const galleryBounds = root.querySelector('[data-gallery]')?.getBoundingClientRect();
       root.style.setProperty('--gallery-travel', String(galleryBounds ? Math.min(1, Math.max(0, 1 - galleryBounds.top / h)) : 0));
       if (light !== lastLight) {

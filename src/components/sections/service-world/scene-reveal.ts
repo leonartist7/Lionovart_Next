@@ -10,7 +10,7 @@ type Pass = {
   draw(p: number, time: number, options: {angle: number}): boolean;
   dispose(): void;
 };
-type Kind = 'cards' | 'gallery' | 'project';
+type Kind = 'gallery' | 'project';
 const entry = '/studio/hex/renderer.js';
 const paper = '#f7f4ef';
 const clamp = (p: number) => Math.max(0, Math.min(1, p));
@@ -54,31 +54,6 @@ function frameTexture() {
   };
 }
 
-// Paint the two room finishes at viewport size. The real cards and their
-// lettering stay above this surface, with their existing scroll transforms.
-function roomTexture(light: boolean) {
-  const canvas = document.createElement('canvas');
-  return (width: number, height: number) => {
-    if (canvas.width === width && canvas.height === height) return canvas;
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw Error('Room texture unavailable');
-    const base = ctx.createLinearGradient(0, 0, width * .32, height);
-    base.addColorStop(0, light ? '#fffdf8' : '#08080a');
-    base.addColorStop(.52, light ? '#f7f4ef' : '#161217');
-    base.addColorStop(1, light ? '#e9e0d1' : '#0a080b');
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, width, height);
-    const reflectedLight = ctx.createRadialGradient(width * .76, height * .38, 0, width * .76, height * .38, Math.max(width, height) * .68);
-    reflectedLight.addColorStop(0, light ? '#fff9eac9' : '#72504059');
-    reflectedLight.addColorStop(1, 'transparent');
-    ctx.fillStyle = reflectedLight;
-    ctx.fillRect(0, 0, width, height);
-    return canvas;
-  };
-}
-
 /** One temporary artwork plane, owned by the pinned viewport. Native media,
  * controls, focus and scroll geometry remain with the existing chapters. */
 export function createSceneReveal(root: HTMLElement) {
@@ -90,7 +65,6 @@ export function createSceneReveal(root: HTMLElement) {
   let gpu: HTMLCanvasElement | null=null, still: HTMLCanvasElement | null=null;
   let held=false, timeout=0;
   let pair: ReturnType<typeof galleryProjectReveal> = null;
-  const darkRoom = roomTexture(false), lightRoom = roomTexture(true);
   let prepareA: ReturnType<typeof frameTexture> | null=null, prepareB: ReturnType<typeof frameTexture> | null=null;
   const videoFrames = new Map<HTMLVideoElement, number>();
   const stopVideo = () => {
@@ -100,7 +74,6 @@ export function createSceneReveal(root: HTMLElement) {
   const clear=()=>{
     generation++;cancelAnimationFrame(frame);frame=0;clearTimeout(timeout);timeout=0;stopVideo();
     layer?.remove();delete root.dataset.actyArtwork;
-    delete root.dataset.actyStageInk;
     if(pass && gpu)release(pass,gpu);
     pass=null;gpu=null;still=null;layer=null;prepareA=null;prepareB=null;held=false;kind=null;pair=null;
   };
@@ -137,31 +110,19 @@ export function createSceneReveal(root: HTMLElement) {
     if (p <= 0 || p >= 1) { hide(); return; }
     try {
       const origin = root.getBoundingClientRect();
-      let box = origin;
-      let from: Media | null;
-      let to: Media | null;
-      const fullStage = kind === 'cards';
-      if (fullStage) {
-        const ratio = Math.min(1, 1280 / Math.max(origin.width, origin.height));
-        const width = Math.max(1, Math.round(origin.width * ratio));
-        const height = Math.max(1, Math.round(origin.height * ratio));
-        from = darkRoom(width, height);
-        to = lightRoom(width, height);
-      } else {
-        const findProject = (index: number) =>
-          root.querySelector<HTMLElement>(`[data-gallery-index="${index}"] [data-screening-media]`);
-        const outgoing = kind === 'project' && pair ? findProject(pair.from)
-          : root.querySelector<HTMLElement>('[data-persistent-card][data-position=center] [data-screening-media]');
-        const incoming = findProject(kind === 'project' && pair ? pair.to : 0);
-        if (!outgoing || !incoming) { hide(); return; }
-        box = incoming.getBoundingClientRect();
-        from = mediaAt(outgoing);
-        to = mediaAt(incoming);
-      }
+      const findProject = (index: number) =>
+        root.querySelector<HTMLElement>(`[data-gallery-index="${index}"] [data-screening-media]`);
+      const outgoing = kind === 'project' && pair ? findProject(pair.from)
+        : root.querySelector<HTMLElement>('[data-persistent-card][data-position=center] [data-screening-media]');
+      const incoming = findProject(kind === 'project' && pair ? pair.to : 0);
+      if (!outgoing || !incoming) { hide(); return; }
+      const box = incoming.getBoundingClientRect();
+      const from = mediaAt(outgoing);
+      const to = mediaAt(incoming);
       if (!from || box.width < 2 || box.height < 2 || box.bottom < 0 ||
           box.top > innerHeight || origin.bottom <= 0 || origin.top >= innerHeight) { hide(); return; }
-      const frameLimit = kind === 'project' ? (coarse.matches ? 640 : 1040) : fullStage ? 1280 : 1440;
-      const pixelRatio = kind === 'project' ? (coarse.matches ? 1 : 1.35) : fullStage ? 1 : 1.5;
+      const frameLimit = kind === 'project' ? (coarse.matches ? 640 : 1040) : 1440;
+      const pixelRatio = kind === 'project' ? (coarse.matches ? 1 : 1.35) : 1.5;
       const ratio = Math.min(devicePixelRatio || 1, pixelRatio, frameLimit / Math.max(box.width, box.height));
       const w = Math.max(1, Math.round(box.width * ratio));
       const h = Math.max(1, Math.round(box.height * ratio));
@@ -171,7 +132,7 @@ export function createSceneReveal(root: HTMLElement) {
         width: box.width + 'px', height: box.height + 'px',
         opacity: String(opacity),
       });
-      const first = fullStage ? from : prepareA(from, w, h);
+      const first = prepareA(from, w, h);
       if (!to || !pass) {
         // The native cards and project sequence stay visible during lazy load.
         if (kind !== 'gallery') { hide(); return; }
@@ -187,12 +148,11 @@ export function createSceneReveal(root: HTMLElement) {
         track(from);
         return;
       }
-      const second = fullStage ? to : prepareB(to, w, h);
+      const second = prepareB(to, w, h);
       pass.resize(w,h);pass.setSource(0,first);pass.setSource(1,second);
       if(!pass.draw(p,now/1000,{angle:.8})){fail();return;}
       layer.hidden = false;
       root.dataset.actyArtwork = kind;
-      if (fullStage) root.dataset.actyStageInk = p >= .25 ? 'dark' : 'light';
       gpu.hidden=false;still.hidden=true;
       if (pair) {
         layer.dataset.fromProject = String(pair.from);
@@ -211,16 +171,14 @@ export function createSceneReveal(root: HTMLElement) {
     prepareA=frameTexture();prepareB=frameTexture();
     const host=document.createElement('div'),canvas=document.createElement('canvas');
     host.dataset.actyReveal=next;host.setAttribute('aria-hidden','true');host.inert=true;host.hidden=true;
-    host.style.cssText = next === 'cards'
-      ? 'position:absolute;z-index:1;pointer-events:none;overflow:hidden'
-      : 'position:absolute;z-index:5;pointer-events:none;overflow:hidden;border-radius:4px';
+    host.style.cssText = 'position:absolute;z-index:5;pointer-events:none;overflow:hidden;border-radius:4px';
     still=document.createElement('canvas');gpu=canvas;layer=host;
     for(const child of [still,gpu])child.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     gpu.hidden=true;host.append(still,gpu);root.append(host);
     void (async()=>{
       const mod=await import(/* webpackIgnore: true */ entry) as {createHexRenderer(c: HTMLCanvasElement,o: {fit:'stretch';steadyFraming:boolean;softEdges:boolean;onError:()=>void}):Promise<Pass>};
       if(token!==generation)return;
-      const renderer=await mod.createHexRenderer(canvas,{fit:'stretch',steadyFraming:next !== 'cards',softEdges:next === 'project',onError:()=>{if(token===generation)fail();}});
+      const renderer=await mod.createHexRenderer(canvas,{fit:'stretch',steadyFraming:true,softEdges:next === 'project',onError:()=>{if(token===generation)fail();}});
       if(token!==generation){release(renderer,canvas);return;}
       pass=renderer;schedule();
     })().catch(()=>{if(token===generation)fail();});
@@ -230,16 +188,14 @@ export function createSceneReveal(root: HTMLElement) {
   root.addEventListener('playing', schedule, true);
   root.addEventListener('load', schedule, true);
   return {
-    update(opening: number, doorway: number, travel: number, count: number) {
-      const next: Kind | null = opening > .51 && opening < .92 ? 'cards'
-        : doorway > .49 && doorway < .96 ? 'gallery'
+    update(doorway: number, travel: number, count: number) {
+      const next: Kind | null = doorway > .49 && doorway < .96 ? 'gallery'
         : travel > .10 && travel < count - .70 && count > 1 && !network?.saveData ? 'project' : null;
       if(!next || reduced.matches || document.hidden){if(kind)clear();failed=false;return;}
       if(failed)return;
       if(next!==kind)start(next);
       pair = next === 'project' ? galleryProjectReveal(travel, count) : null;
-      p = next === 'cards' ? ease(clamp((opening - .54) / .34))
-        : next === 'gallery' ? ease(clamp((doorway - .62) / .28)) : pair?.progress ?? 0;
+      p = next === 'gallery' ? ease(clamp((doorway - .62) / .28)) : pair?.progress ?? 0;
       schedule();
     },
     dispose() {

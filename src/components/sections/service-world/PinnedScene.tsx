@@ -137,7 +137,7 @@ export default function PinnedScene({ children, environment }: { children: React
       const travel = galleryBounds && galleryCount > 1
         ? galleryTravel(galleryProgress(galleryBounds.top - y, galleryBounds.height, innerHeight), galleryCount) / GALLERY_DEPTH_STEP
         : 0;
-      reveal.update(opening?.progress ?? 0, handoff?.progress ?? 0, travel, galleryCount);
+      reveal.update(handoff?.progress ?? 0, travel, galleryCount);
       if (targetRef.current) targetRef.current.dataset.activeChapter = current;
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };

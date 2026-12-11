@@ -20,6 +20,12 @@ const BENEFITS = IMAGINE_BENEFITS;
 function artworkSource(source: string, width: number) {
   return source.includes("res.cloudinary.com/") ? source.replace("/image/upload/", `/image/upload/f_auto,q_auto,c_limit,w_${width}/`) : source;
 }
+export function BenefitArtwork({ artwork, flow = false }: { artwork: string; flow?: boolean }) {
+  return <img src={artworkSource(artwork, 800)} alt="" loading="lazy" decoding="async"
+    srcSet={[240, 480, 800].map(width => `${artworkSource(artwork, width)} ${width}w`).join(", ")}
+    sizes={flow ? "(min-width: 1056px) 32vw, (min-width: 704px) 48vw, 100vw" : "(min-width: 768px) 32vw, 68vw"} />;
+}
+
 export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, enabled = true, flow = false, foregroundCode = false }: {
   item: typeof BENEFITS[number]; index: number; artwork?: string; code?: string;
   serviceTitle?: string; accent?: string; enabled?: boolean; flow?: boolean; foregroundCode?: boolean;
@@ -125,9 +131,7 @@ export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, 
           {artwork && <>
             <div className={styles.coverArtwork} aria-hidden="true" data-benefit-cover-art>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={artworkSource(artwork, 800)} alt="" loading="lazy" decoding="async"
-                srcSet={[240, 480, 800].map(width => `${artworkSource(artwork, width)} ${width}w`).join(", ")}
-                sizes={flow ? "(min-width: 1056px) 32vw, (min-width: 704px) 48vw, 100vw" : "(min-width: 768px) 32vw, 68vw"} />
+              <BenefitArtwork artwork={artwork} flow={flow} />
             </div>
             <div className={styles.integratedCopy}>
               <p data-benefit-title>{tr(item.title)}</p>

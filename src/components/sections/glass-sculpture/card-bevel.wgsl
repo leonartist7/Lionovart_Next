@@ -27,5 +27,6 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let glint = exp(-12.0 * abs(uv.x * 0.76 + uv.y * 0.24 - mix(-0.2, 1.2, params.phase)));
   let color = mix(amber, vec3f(1.0, 0.92, 0.77), fresnel)
     + vec3f(1.0, 0.86, 0.58) * (softbox * 0.85 + glint * 0.80);
-  return vec4f(min(color, vec3f(1.0)), 1.0);
+  let coverage = min(0.82, glint * 0.7 + softbox * 0.38);
+  return vec4f(min(color, vec3f(1.0)) * coverage, coverage);
 }

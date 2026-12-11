@@ -72,6 +72,9 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     const clear = (pane:HTMLElement) => {
       for(const key of ['x','y','scale','depth','material','benefit','object','white','identity','assembly','tail','corner','art-x','art-y','art-scale-x','art-scale-y']) pane.style.removeProperty(`--handoff-${key}`);
       pane.style.removeProperty('z-index');
+      pane.style.removeProperty('--sheet-opacity');
+      const slot = pane.querySelector<HTMLElement>('[data-persistent-service-slot]');
+      if (slot) { slot.style.removeProperty('clip-path'); slot.style.removeProperty('z-index'); }
       for(const key of ['size','scale-x','offset-x','x','y']) pane.style.removeProperty(`--identity-${key}`);
       const face=pane.querySelector<HTMLElement>('[data-handoff-surface] > div');
       if(face)face.inert=false;
@@ -107,7 +110,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       const letteringOrigin = showLettering ? letteringLayer?.getBoundingClientRect() : undefined;
       if (letteringLayer) {
         letteringLayer.style.opacity = String(showLettering ? remaining : 0);
-        letteringLayer.style.setProperty('--identity-paper', `${pose.white * 100}%`);
+        letteringLayer.style.setProperty('--signature-fill', String(pose.assembly));
       }
       const placeIdentity = (index: number, desired: CardRect, lettering: ReadingLabel) => {
         const identity = identities[index];
@@ -237,18 +240,29 @@ export default function CardsServicesTransition({ children }: { children: ReactN
           pane.style.setProperty('--identity-x',`${lettering.x/identityX}px`);
           pane.style.setProperty('--identity-y',`${lettering.y/identityY}px`);
           pane.style.setProperty('--handoff-benefit',String(pose.benefit));
+          if (index === 0) {
+            pane.style.setProperty('--sheet-opacity', String(pose.assembly * (1 - pose.serviceReveal)));
+            const sheet = pane.querySelector<HTMLElement>('[data-card-contact-sheet]');
+            if (sheet && pose.assembly > 0) {
+              // Counter the independently scaled X/Y axes so the photos retain their proportions.
+              sheet.style.width = `${desired.width}px`;
+              sheet.style.height = `${desired.height}px`;
+              sheet.style.transform = `translate(-50%, -50%) scale(${1 / identityX}, ${1 / identityY})`;
+            }
+          }
           const objectSize = Math.min(104, desired.width * (portrait ? .23 : .09), desired.height * .36);
           const gap = Math.max(6, desired.width * .018);
           const groupLeft = portrait ? desired.width * .08 : desired.width * .92 - 3 * objectSize - 2 * gap;
           const objectRight = desired.width - groupLeft - index * (objectSize + gap) - objectSize;
           const objectTop = Math.max(8, desired.height * .055);
-          pane.style.setProperty('--handoff-object', String(pose.objects));
+          pane.style.setProperty('--handoff-object', String(pose.objects * (1 - pose.assembly)));
           pane.style.setProperty('--handoff-art-x', `${(objectInset - objectRight / identityX) * pose.assembly}px`);
           pane.style.setProperty('--handoff-art-y', `${(objectTop / identityY - objectInset) * pose.assembly}px`);
           pane.style.setProperty('--handoff-art-scale-x', String(mix(1, objectSize / (objectWidth * identityX), pose.assembly)));
           pane.style.setProperty('--handoff-art-scale-y', String(mix(1, objectSize / (objectWidth * identityY), pose.assembly)));
           // No rear card may share the selected card's stacking level.
-          pane.style.zIndex=String(pose.spread>.01?(target.selected?10:2-index):(3-index));
+          // Promote the service frame once its artwork has covered the signature.
+          pane.style.zIndex=String(pose.serviceReveal >= .999 ? (target.selected ? 10 : 2-index) : (3-index));
           const face=pane.querySelector<HTMLElement>('[data-handoff-surface] > div');
           if(face)face.inert=pose.benefit<.1;
           const slot=pane.querySelector<HTMLElement>('[data-persistent-service-slot]');
@@ -256,7 +270,10 @@ export default function CardsServicesTransition({ children }: { children: ReactN
             const totalX=base.parentX*fitted.sx,totalY=base.parentY*fitted.sy;
             slot.style.width=`${desired.width}px`;slot.style.height=`${desired.height}px`;
             slot.style.transform=`translate(-50%,-50%) scale(${1/totalX},${1/totalY})`;
-            slot.style.opacity=String(pose.serviceReveal);
+            slot.style.opacity = pose.serviceReveal > 0 ? '1' : '0';
+            slot.style.zIndex = '4';
+            slot.style.clipPath = pose.serviceReveal > 0 && pose.serviceReveal < 1
+              ? `inset(${(1 - pose.serviceReveal) * 100}% 0 0 round 4px)` : '';
             const interactive=pose.serviceCopy>.8&&services?.dataset.chapterActive==='true';
             slot.inert=!interactive;slot.style.pointerEvents=interactive?'auto':'none';
           }

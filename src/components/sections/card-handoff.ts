@@ -19,17 +19,17 @@ export function cardHandoff(top: number, height: number, viewport: number) {
   const reshape = interval(progress, CARD_POSES.resolve);
   const settle = interval(progress, [CARD_POSES.gather[0], CARD_POSES.resolve[1]]);
   const spread = interval(progress, CARD_POSES.services);
-  const reveal = smooth((progress - .83) / .09);
+  const reveal = interval(progress, [.815, .915]);
   return {
     progress,
     gather, reshape, settle, spread,
     reading: smooth(progress / .18),
     identity: 1 - reveal,
     objects: 1 - reveal,
-    white: smooth((progress - .53) / .105),
-    assembly: smooth((progress - .60) / .11),
+    white: interval(progress, [.575, .701]),
+    assembly: interval(progress, [.587, .702]),
     wordmark: smooth((progress - .69) / .06) * (1 - smooth((progress - .815) / .055)),
-    benefit: 1 - smooth((progress - .575) / .055),
+    benefit: 1 - interval(progress, [.597, .681]),
     lead,
     main: interval(progress, [.665, .715]) * statement,
     claim: interval(progress, [.74, .79]),

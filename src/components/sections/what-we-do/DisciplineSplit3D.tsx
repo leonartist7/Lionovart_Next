@@ -22,7 +22,7 @@ import { SPLIT_START, SPLIT_END } from "../lion-journey/motion";
 import { useLionJourney } from "../lion-journey/LionJourney";
 import TrustPlacement from "../TrustPlacement";
 import StudioFilmMedia from "../StudioFilmMedia";
-import { BenefitCard } from "../PawRevealStack";
+import { BenefitArtwork, BenefitCard } from "../PawRevealStack";
 import { IMAGINE_BENEFITS } from "../imagine-benefits";
 import { LANDSCAPE_FILM_QUERY, usesLandscapeFilm, openingFrameCenters, openingCopyPose, openingSplitGap, openingPointerTilt } from "../lion-journey/opening-layout";
 const FLOATING_ART = [
@@ -114,7 +114,7 @@ const SPOT_STOPS: [core: string, mid: string, edge: string][] = [
 ];
 
 function Pane({
-  card,
+  card, collection,
   dir,
   i,
   isDesktop,
@@ -132,6 +132,7 @@ function Pane({
   splitGap,
 }: {
   card: Card;
+  collection?: readonly Card[];
   dir: number;
   i: number;
   isDesktop: boolean;
@@ -268,6 +269,9 @@ function Pane({
 
         </div>
       </motion.div>
+      {collection && <div className={styles.contactSheet} data-card-contact-sheet aria-hidden="true">
+        {collection.map(item => item.image && <div key={item.code}><BenefitArtwork artwork={item.image} /></div>)}
+      </div>}
       {i === 0 && <span className={styles.glassBevel} data-glass-bevel aria-hidden="true">
         <canvas />
       </span>}
@@ -782,6 +786,7 @@ export default function DisciplineSplit3D({
               <Pane
                 key={card.code}
                 card={card}
+                collection={pinned && i === 0 ? cards : undefined}
                 dir={i - 1}
                 i={i}
                 isDesktop={isDesktop}
