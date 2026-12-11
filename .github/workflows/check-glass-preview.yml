@@ -10,9 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Check preview at two widths and with reduced motion
+      - name: Compare ROAR at settled mouse positions
         env:
-          PREVIEW: https://lionovartnext-p1aq6i8va-lionovart.vercel.app/
+          PREVIEW: https://lionovartnext-h7s539edx-lionovart.vercel.app/
         run: |
           cd "$RUNNER_TEMP"
           mkdir -p proof
@@ -22,42 +22,44 @@ jobs:
           const { chromium } = require('playwright-core');
           const sharp = require('sharp');
           const assert = require('node:assert/strict');
-          const fs = require('node:fs/promises');
+          
           (async () => {
-           const browser = await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--enable-unsafe-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-           try {
-           for(const [which,url] of [['before','https://lionovartnext-fv2oa45j5-lionovart.vercel.app/'],['after',process.env.PREVIEW]]) {
-            for(const [mode,width,height] of [['desktop',1360,820],['phone',390,844]]){
-             const page = await browser.newPage({viewport:{width,height},hasTouch:mode==='phone',deviceScaleFactor:1});
-             const errors=[];page.on('pageerror',e=>errors.push(e.message));
-             await page.goto(url+'?shape=hexagon',{waitUntil:'domcontentloaded'});
-             await page.getByRole('button',{name:/skip intro/i}).click({timeout:4000}).catch(()=>{});
-             await page.locator('#hero-heading').waitFor();
-             await page.waitForTimeout(3300);
-             const h=await page.evaluate(()=>{const r=document.querySelector('#hero-heading .lion-roar-text').getBoundingClientRect();return {width:r.width,height:r.height,doc:document.documentElement.scrollWidth,cta:document.querySelector('.lion-cta').getBoundingClientRect().bottom}});
-             assert(h.doc<=width+2);assert(h.cta<=height+3,'Hero CTA outside viewport'); console.log('HERO',which,mode,JSON.stringify(h));
-             await page.screenshot({path:'proof/'+which+'-'+mode+'-hero.jpg'});
-             let seen=false;
-             for(let i=0;i<30;i++){await page.mouse.wheel(0,height*.31);await page.waitForTimeout(380);
-              const ok=await page.evaluate(()=>{const a=[...document.querySelectorAll('[data-benefit-index="1"][data-integrated="true"]')].find(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight&&r.width>0});return !!a&&!a.querySelector('button').disabled&&document.querySelector('[data-opening-cards-layer]')?.getAttribute('inert')===null;});
-              if(ok){await page.waitForTimeout(500);seen=true;break;}
-             }
-             assert(seen,'Reachable cards '+which+mode);
-             if(which==='after'){const edge=page.locator('[data-glass-edge]').first();assert(await edge.count());console.log('BEVEL',mode,await edge.evaluate(el=>({px:getComputedStyle(el).paddingTop,opacity:getComputedStyle(el).opacity})));assert.deepEqual(errors,[]);}
-             await page.screenshot({path:'proof/'+which+'-'+mode+'-cards.jpg'});
-             await page.close();
-            }
-           }
-           const panels=[];for(const [col,which] of ['before','after'].entries()){
-             const x=col*580;
-             for(const [row,section] of ['hero','cards'].entries()){
-              const buf=await sharp('proof/'+which+'-desktop-'+section+'.jpg').resize(572,345,{fit:'contain',background:'#0a090b'}).toBuffer();panels.push({input:buf,left:x+4,top:52+row*351});
-             }
-           }
-           const label=Buffer.from('<svg width="1160" height="48"><g fill="#f3e5cd" font-family="sans-serif" font-size="21" font-weight="bold"><text x="15" y="33">Previous preview</text><text x="595" y="33">Updated preview</text></g></svg>');panels.push({input:label,left:0,top:0});
-           const jpg=await sharp({create:{width:1160,height:752,channels:3,background:'#191719'}}).composite(panels).jpeg({quality:86}).toBuffer();await fs.writeFile('proof/opening-comparison.jpg',jpg);
-           const out=jpg.toString('base64');for(let i=0;i<out.length;i+=1600)console.log('JPEG',i,out.slice(i,i+1600));
-           }finally{await browser.close();}
+            const browser = await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--disable-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try {
+              for (const [version,url] of [['before','https://lionovartnext-p1aq6i8va-lionovart.vercel.app/'],['after',process.env.PREVIEW]]) {
+                const page = await browser.newPage({viewport:{width:1280,height:800}});
+                await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{configurable:true,value:undefined}));
+                await page.goto(url+'?shape=hexagon',{waitUntil:'domcontentloaded'});
+                await page.getByRole('button',{name:/skip intro/i}).click({timeout:3500}).catch(()=>{});
+                const word=page.locator('#hero-heading [data-roar-3d]');
+                await page.waitForFunction(()=>document.querySelector('[data-roar-3d]')?.dataset.ready==='true',undefined,{timeout:50000});
+                await page.waitForFunction(()=>document.querySelector('[data-roar-3d]')?.dataset.roarGlint==='settled',undefined,{timeout:50000});
+                const box=await word.boundingBox();
+                const bounds={x:Math.floor(box.x),y:Math.floor(box.y),width:Math.ceil(box.width),height:Math.ceil(box.height)};
+                const points=[['viewport',640,400],['word',box.x+box.width*.5,box.y+box.height*.5],['left',box.x+box.width*.12,box.y+box.height*.65],['right',box.x+box.width*.88,box.y+box.height*.35]];
+                for(const [label,selector] of [['subtitle','.lion-description'],['cta','.lion-cta button']]){
+                  const b=await page.locator(selector).first().boundingBox();points.push([label,b.x+b.width*.5,b.y+b.height*.5]);
+                }
+                for(const [name,x,y] of points){
+                  await page.mouse.move(x,y);
+                  await page.waitForTimeout(600);
+                  await page.waitForFunction(()=>document.querySelector('[data-roar-3d]')?.dataset.animationActive==='false',undefined,{timeout:20000});
+                  const pose=await word.evaluate(el=>[el.dataset.mode,el.dataset.roarRendering,Number(el.dataset.tiltX).toFixed(2),Number(el.dataset.tiltY).toFixed(2)]);
+                  const png=await page.screenshot({clip:bounds,path:'proof/'+version+'-'+name+'.png'});
+                  const {data,info}=await sharp(png).removeAlpha().raw().toBuffer({resolveWithObject:true});
+                  let visible=0,gold=0,pale=0;
+                  for(let i=0;i<data.length;i+=info.channels){
+                    const [r,g,b]=[data[i],data[i+1],data[i+2]];
+                    if(r<100||g<58)continue;
+                    visible++;if(r>g*1.12&&g>b*1.22&&r-b>36)gold++;
+                    if(b>165&&r-b<45)pale++;
+                  }
+                  console.log('POSE',version,name,JSON.stringify(pose),'gold',Math.round(gold*100/visible),'pale',Math.round(pale*100/visible),'sample',visible);
+                  assert.equal(pose[0],'3d');assert.equal(pose[1],'mesh');assert(visible>1500);
+                }
+                await page.close();
+              }
+            } finally {await browser.close();}
           })().catch(err=>{console.error(err);process.exit(1)});
           CHECK
           node check.cjs
