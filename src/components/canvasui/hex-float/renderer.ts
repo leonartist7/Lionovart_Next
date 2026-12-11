@@ -70,7 +70,7 @@ export function createHexFloat(output: HTMLCanvasElement) {
   let lastFrame = 0;
   let time = 0;
   let fluidUntil = 0;
-  let tile = 120;
+  let tile = 96;
   let pixelRatio = 1;
   let destroyed = false;
 
@@ -79,7 +79,7 @@ export function createHexFloat(output: HTMLCanvasElement) {
     const height = Math.max(output.clientHeight, 1);
     const maxPixels = width < 768 ? 190_000 : 420_000;
     pixelRatio = Math.min(getCanvasPixelRatio(output, gl), Math.sqrt(maxPixels / (width * height)));
-    tile = width < 768 ? 102 : 142;
+    tile = width < 768 ? 72 : 96;
     const w = Math.max(1, Math.round(width * pixelRatio));
     const h = Math.max(1, Math.round(height * pixelRatio));
     if (w !== output.width) output.width = w;
@@ -103,8 +103,8 @@ export function createHexFloat(output: HTMLCanvasElement) {
     gl.uniform2f(uniforms.uRes, width, height);
     gl.uniform2f(uniforms.uScroll, 0, 0);
     gl.uniform1f(uniforms.uSize, tile * pixelRatio);
-    gl.uniform1f(uniforms.uGap, 2.2 * pixelRatio);
-    gl.uniform1f(uniforms.uBevel, 3 * pixelRatio);
+    gl.uniform1f(uniforms.uGap, 1.65 * pixelRatio);
+    gl.uniform1f(uniforms.uBevel, 2.25 * pixelRatio);
     gl.uniform1f(uniforms.uTilt, TILT);
     gl.uniform1f(uniforms.uDist, DISTANCE);
     gl.uniform1f(uniforms.uFloat, motion.matches ? 0 : .16);
@@ -164,7 +164,7 @@ export function createHexFloat(output: HTMLCanvasElement) {
         if (point) {
           const dx = previous ? (point.x - previous.x) * output.clientWidth : 0;
           const dy = previous ? (point.y - previous.y) * output.clientHeight : 0;
-          simulation.applySplat(point.x, point.y, dx * 1.1, dy * 1.1, 9 * dt);
+          simulation.applySplat(point.x, point.y, dx * 1.1, dy * 1.1, 14 * dt);
           previous = point;
           fluidUntil = now + 1900;
         }

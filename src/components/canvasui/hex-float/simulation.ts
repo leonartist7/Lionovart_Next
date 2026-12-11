@@ -8,7 +8,6 @@ const SIM_DT = 1 / 30;
 const PRESSURE_ITERATIONS = 4;
 const PRESSURE_DECAY = 0.8;
 const VELOCITY_DISSIPATION = 0.985;
-const MOTION_RADIUS = 195;
 
 interface Target {
   fbo: WebGLFramebuffer;
@@ -129,8 +128,10 @@ export function createSimulation(
     dy: number,
     dye: number,
   ) {
-    const aspect = output.clientWidth / Math.max(output.clientHeight, 1);
-    const rUv = MOTION_RADIUS / Math.max(output.clientHeight, 1);
+    const height = Math.max(output.clientHeight, 1);
+    const aspect = output.clientWidth / height;
+    const reach = Math.min(360, Math.max(210, Math.min(output.clientWidth, height) * .4));
+    const rUv = reach / height;
     const radius = rUv * rUv * 0.28;
 
     gl.useProgram(splatProgram.program);
