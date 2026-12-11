@@ -28,6 +28,9 @@ uniform vec2 uScroll;
 uniform float uTime;
 uniform float uLightSurface;
 uniform vec2 uBand;
+uniform vec4 uCopyBounds;
+uniform float uCopyFeather;
+uniform float uCopyOpacity;
 
 const float TAU = 6.2831853;
 const float SQ3 = 1.7320508;
@@ -220,6 +223,18 @@ vec4 shade (vec2 sUv) {
 
 void main () {
   vec2 sUv = vec2(vUv.x, 1.0 - vUv.y);
+  float copyFade = 1.0;
+  if (uCopyFeather > 0.0) {
+    vec2 screen = sUv * uRes;
+    float corner = uCopyFeather * 0.8;
+    vec2 outside = max(uCopyBounds.xy - screen, screen - uCopyBounds.zw) + corner;
+    float distanceToCopy = length(max(outside, vec2(0.0))) - corner;
+    copyFade = mix(1.0, smoothstep(0.0, uCopyFeather, distanceToCopy), uCopyOpacity);
+    if (copyFade == 0.0) {
+      outColor = vec4(0.0);
+      return;
+    }
+  }
   vec2 px = 1.0 / uRes;
   vec4 a = shade(sUv + vec2( 0.125,  0.375) * px);
   vec4 b = shade(sUv + vec2(-0.125, -0.375) * px);
@@ -232,7 +247,7 @@ void main () {
     outColor = c * 0.5;
   }
   float edge = min(sUv.y - uBand.x, uBand.y - sUv.y);
-  outColor *= smoothstep(0.0, 0.022, edge);
+  outColor *= copyFade * smoothstep(0.0, 0.022, edge);
 }`;
 
 export const SIM_VERT = `#version 300 es

@@ -4,6 +4,14 @@ import { createSimulation } from "./simulation";
 import { linkProgram } from "./webgl";
 
 export type SurfaceBand = { top: number; bottom: number; tone: "light" | "dark" };
+export type CopyClearance = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  feather: number;
+  opacity: number;
+};
 
 const TILT = 15 * Math.PI / 180;
 const DISTANCE = 1.65;
@@ -64,6 +72,7 @@ export function createHexFloat(output: HTMLCanvasElement) {
   const { program, uniforms } = renderer;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let bands: SurfaceBand[] = [];
+  let clearance: CopyClearance | undefined;
   let pointer: { x: number; y: number } | undefined;
   let previous: typeof pointer;
   let frame = 0;
@@ -112,6 +121,12 @@ export function createHexFloat(output: HTMLCanvasElement) {
     gl.uniform1f(uniforms.uShine, .68);
     gl.uniform1f(uniforms.uIrid, .22);
     gl.uniform1f(uniforms.uTime, time);
+    gl.uniform1f(uniforms.uCopyFeather, (clearance?.feather ?? 0) * pixelRatio);
+    if (clearance) {
+      gl.uniform1f(uniforms.uCopyOpacity, clearance.opacity);
+      gl.uniform4f(uniforms.uCopyBounds, clearance.left * pixelRatio, clearance.top * pixelRatio,
+        clearance.right * pixelRatio, clearance.bottom * pixelRatio);
+    }
     gl.enable(gl.SCISSOR_TEST);
     for (const { top, bottom, tone } of bands) {
       const start = Math.round(top * height);
@@ -195,8 +210,9 @@ export function createHexFloat(output: HTMLCanvasElement) {
   resize();
 
   return {
-    setBands(visible: SurfaceBand[]) {
+    setSurfaces(visible: SurfaceBand[], copyClearance?: CopyClearance) {
       bands = visible;
+      clearance = copyClearance;
       schedule();
     },
     setPointer(x: number, y: number) {

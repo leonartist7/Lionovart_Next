@@ -1,12 +1,44 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { createHexFloat, type SurfaceBand } from "@/components/canvasui/hex-float/renderer";
+import { createHexFloat, type CopyClearance, type SurfaceBand } from "@/components/canvasui/hex-float/renderer";
 import type { HexFloatMode } from "./HexFloatPreview";
 import styles from "./HexFloatCanvas.module.css";
 
 type ActiveMode = Exclude<HexFloatMode, "off">;
 const surfaceSelector = "#top, [data-nav-surface], [data-art-directed]";
+
+function measureCopyClearance(copy: HTMLElement | null, width: number, height: number): CopyClearance | undefined {
+  if (!copy || copy.closest("[inert]")) return;
+  const opacity = Number(copy.closest<HTMLElement>("[data-opening-hero]")?.style.opacity || 1);
+  if (!opacity) return;
+  const heading = copy.querySelector("h1");
+  if (!heading) return;
+  const bounds = heading.getBoundingClientRect();
+  const copyBounds = copy.getBoundingClientRect();
+  if (!bounds.height || copyBounds.bottom <= 0 || bounds.top >= height) return;
+
+  // Measure the lines inside the full-width h1 so the field stays visible at the sides.
+  const range = document.createRange();
+  const lines = Array.from(heading.children, line => {
+    range.selectNodeContents(line);
+    return range.getBoundingClientRect();
+  });
+  const rects = [...lines, copy.querySelector("p")?.getBoundingClientRect(),
+    copy.querySelector(".hero-invitation")?.getBoundingClientRect()]
+    .filter((rect): rect is DOMRect => !!rect?.width && !!rect.height);
+  if (!rects.length) return;
+
+  const padding = Math.min(20, width * .025);
+  return {
+    left: Math.min(...rects.map(rect => rect.left)) - padding,
+    top: Math.min(bounds.top, ...rects.map(rect => rect.top)) - padding,
+    right: Math.max(...rects.map(rect => rect.right)) + padding,
+    bottom: Math.max(bounds.bottom, ...rects.map(rect => rect.bottom)) + padding,
+    feather: Math.min(96, Math.max(24, width * .06)),
+    opacity,
+  };
+}
 
 function visibleBands(height: number, width: number, mode: ActiveMode): SurfaceBand[] {
   const header = document.querySelector("[data-nav-state]")?.getBoundingClientRect();
@@ -64,14 +96,22 @@ export default function HexFloatCanvas({ mode }: { mode: ActiveMode }) {
     let frame = 0;
     let bands: SurfaceBand[] = [];
     let pointerY: number | undefined;
+    let copy: HTMLElement | null = null;
 
     function sync() {
       frame = 0;
       if (!canvas || !renderer) return;
       const height = Math.max(canvas.clientHeight, 1);
-      bands = visibleBands(height, canvas.clientWidth, activeMode.current);
+      const width = Math.max(canvas.clientWidth, 1);
+      bands = visibleBands(height, width, activeMode.current);
+      const currentCopy = document.querySelector<HTMLElement>("[data-hex-float-copy]");
+      if (currentCopy !== copy) {
+        if (copy) resize.unobserve(copy);
+        copy = currentCopy;
+        if (copy) resize.observe(copy);
+      }
       canvas.dataset.hexFloatSurfaces = [...new Set(bands.map(band => band.tone))].join(" ");
-      renderer.setBands(bands);
+      renderer.setSurfaces(bands, measureCopyClearance(copy, width, height));
       if (pointerY !== undefined && !includesPointer(pointerY)) renderer.clearPointer();
     }
 
@@ -110,6 +150,9 @@ export default function HexFloatCanvas({ mode }: { mode: ActiveMode }) {
     syncMode.current = schedule;
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("lionovart:hero-visibility", schedule);
+    window.addEventListener("lionovart:story-layout", schedule);
+    document.fonts.addEventListener("loadingdone", schedule);
     window.addEventListener("pointermove", pointerMove, { passive: true });
     document.addEventListener("pointerout", pointerLeave, { passive: true });
     canvas.addEventListener("webglcontextlost", contextLost);
@@ -122,6 +165,9 @@ export default function HexFloatCanvas({ mode }: { mode: ActiveMode }) {
       attributes.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("lionovart:hero-visibility", schedule);
+      window.removeEventListener("lionovart:story-layout", schedule);
+      document.fonts.removeEventListener("loadingdone", schedule);
       window.removeEventListener("pointermove", pointerMove);
       document.removeEventListener("pointerout", pointerLeave);
       canvas.removeEventListener("webglcontextlost", contextLost);

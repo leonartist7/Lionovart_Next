@@ -26,7 +26,7 @@ export default function HeroTop() {
     <section ref={mounted} className={`lion-hero ${styles.hero}`} aria-labelledby="hero-heading" data-theme="red" data-finish="crimson">
       <HeroMatrix className={styles.matrix} theme="red" shape={shape} />
       <HeroCanvasRipple />
-      <div className={`lion-content ${styles.layout}`}>
+      <div className={`lion-content ${styles.layout}`} data-hex-float-copy>
         <div ref={journey?.copy} className={`lion-copy ${styles.copy}`}>
           <h1 id="hero-heading" className={`lion-headline ${styles.title}`} data-scroll-title-skip>
             {locale === "en" ? (
