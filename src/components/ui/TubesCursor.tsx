@@ -392,7 +392,7 @@ export default function TubesCursor({
         layer === "landing" ? "z-[35] opacity-[0.82]" : "z-[9997]"
       } ${className}`}
     >
-      <canvas ref={canvasRef} className="block h-full w-full bg-transparent" />
+      <canvas ref={canvasRef} className="block h-full w-full bg-transparent transition-opacity duration-300 motion-reduce:transition-none" style={{ opacity: "var(--card-trail-opacity, 1)" }} />
     </div>
   );
 }

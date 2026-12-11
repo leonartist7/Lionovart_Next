@@ -269,8 +269,10 @@ function Pane({
 
         </div>
       </motion.div>
-      {collection && <div className={styles.contactSheet} data-card-contact-sheet aria-hidden="true">
-        {collection.map(item => item.image && <div key={item.code}><BenefitArtwork artwork={item.image} /></div>)}
+      {collection && <div className={styles.sheetMask} aria-hidden="true">
+        <div className={styles.contactSheet} data-card-contact-sheet>
+          {collection.map(item => item.image && <div key={item.code}><BenefitArtwork artwork={item.image} /></div>)}
+        </div>
       </div>}
       {i === 0 && <span className={styles.glassBevel} data-glass-bevel aria-hidden="true">
         <canvas />

@@ -194,14 +194,13 @@
 .glassBevel:has(canvas[data-ready="true"]) { background: transparent; }
 
 /* These are the same three photographs, printed edge to edge on the lead frame. */
+.sheetMask { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .contactSheet {
   position: absolute;
   left: 50%;
   top: 50%;
   transform-origin: center;
-  z-index: 2;
   overflow: hidden;
-  border-radius: inherit;
   background: #191714;
   display: grid;
   grid-template-columns: 1.12fr .94fr .94fr;

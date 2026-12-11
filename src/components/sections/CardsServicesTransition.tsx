@@ -54,6 +54,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     const world = node.closest('[data-service-world]');
     const ambient = node.querySelector<HTMLElement>('[data-opening-ambient]');
     const edge = trackCardEdge(edgeMotion);
+    let trailDimmed = false;
     const media = matchMedia(STORY_STATIC_QUERY);
     let frame = 0, dirty = true;
     let sources: { node:HTMLElement; base:BridgeFrame; reading:CardRect; label:ReadingLabel; unit:number; objectWidth:number; objectInset:number }[] = [];
@@ -97,6 +98,12 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       const gallery = world?.querySelector('[data-gallery-runway]')?.getBoundingClientRect();
       const remaining = gallery ? serviceGalleryHandoff(gallery.top,innerHeight).services : 1;
       node.style.opacity = isStatic ? '1' : String(remaining);
+      const dimTrail = !isStatic && pose.progress > .55 && pose.progress < .955;
+      if (dimTrail !== trailDimmed) {
+        trailDimmed = dimTrail;
+        if (dimTrail) document.body.style.setProperty('--card-trail-opacity', '0');
+        else document.body.style.removeProperty('--card-trail-opacity');
+      }
       const edgeEnd = CARD_POSES.services[0];
       const edgeStart = CARD_POSES.gather[0];
       const phase = (pose.progress - edgeStart) / (edgeEnd - edgeStart);
@@ -202,7 +209,16 @@ export default function CardsServicesTransition({ children }: { children: ReactN
         }));
         const leader=reading[portrait ? 0 : 1];
         const units=sources.map(source=>source.unit);
-        const desiredFrames=reading.map((source,index)=>cardTransportRect(source,leader,destination[index].rect,center.rect,pose,portrait));
+        // The assembled print occupies the reading area before fitting the live service slot.
+        const aspect = portrait ? 1.38 : 2.24;
+        const sheetWidth = Math.min(innerWidth * (portrait ? .89 : .68), innerHeight * .52 * aspect, 1120);
+        const plate = {
+          x: mix(innerWidth / 2, center.rect.x, pose.serviceReveal),
+          y: mix(innerHeight * .47, center.rect.y, pose.serviceReveal),
+          width: mix(sheetWidth, center.rect.width, pose.serviceReveal),
+          height: mix(sheetWidth / aspect, center.rect.height, pose.serviceReveal),
+        };
+        const desiredFrames=reading.map((source,index)=>cardTransportRect(source,leader,destination[index].rect,plate,pose,portrait));
         const letters = desiredFrames.map((desired, index) => {
           const reading = sources[index].label;
           const merged = cardLettering(desired.width, desired.height, units, index, pose.assembly, portrait);
@@ -335,6 +351,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       world?.querySelector<HTMLElement>('[data-services-stage]')?.style.removeProperty('--service-opening-copy');
       world?.querySelector<HTMLElement>('[data-services-stage]')?.style.removeProperty('--service-opening-expertise');
       world?.querySelector<HTMLElement>('[data-services-stage]')?.style.removeProperty('--service-opening-sides');
+      if (trailDimmed) document.body.style.removeProperty('--card-trail-opacity');
       edge.dispose();
       sources.forEach(({node:pane})=>clear(pane));
       node.style.opacity = ''; node.inert = false; delete node.dataset.cardHandoffActive; delete node.dataset.cardReadingInteractive;
