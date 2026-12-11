@@ -47,10 +47,10 @@ export class RoarEngine {
   const renderer=this.renderer;
   this.dpr=Math.min(devicePixelRatio||1,quality==="mobile"?1.25:1.5);
   renderer.setPixelRatio(this.dpr);renderer.setClearColor(0,0);
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=liquidGold ? .74 : .85;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=liquidGold ? .86 : .85;
   const studio=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(renderer);
   this.environment=pmrem.fromScene(studio,.025);studio.dispose();pmrem.dispose();
-  this.scene.environment=this.environment.texture;this.scene.environmentIntensity=liquidGold ? .63 : .9;
+  this.scene.environment=this.environment.texture;this.scene.environmentIntensity=liquidGold ? .75 : .9;
   const key=new THREE.DirectionalLight(liquidGold ? 0xffd18c : 0xffefda,1.3);key.position.set(-3,4,3);
   const fill=new THREE.DirectionalLight(liquidGold ? 0xffce80 : 0xfffaf0,.3);fill.position.set(3,0,3);
   this.scene.add(key,fill,new THREE.HemisphereLight(0xfff4df,0x42301b,.35),this.word);
@@ -85,12 +85,12 @@ export class RoarEngine {
     const distance=across.add(height.sub(.5).mul(.18)).sub(this.glintCenter).abs();
     const glint=float(1).sub(smoothstep(.014,.092,distance))
      .mul(mix(float(.12),float(1),bevel)).mul(front).mul(this.glintStrength);
-    const body=mix(color(gold ? "#81511f" : "#976426"),color("#bc892f"),smoothstep(0,.58,height));
-    const face=mix(body,color(gold ? "#d29e43" : "#daaa4c"),smoothstep(.58,1,height));
+    const body=mix(color(gold ? "#a6752f" : "#b48133"),color("#d7a648"),smoothstep(0,.58,height));
+    const face=mix(body,color(gold ? "#e5b761" : "#ebbd64"),smoothstep(.58,1,height));
     material.clearcoat=0;
-    material.colorNode=mix(face,color("#e3b557"),band.mul(.32));
+    material.colorNode=mix(face,color("#f3c86c"),band.mul(.32));
     material.roughnessNode=mix(mix(float(.40),float(.28),band),float(.17),glint);
-    material.emissiveNode=color("#ac7525").mul(.14).add(color("#dfaa49").mul(bright.mul(.20))).add(color("#f4c66a").mul(glint.mul(.42)));
+    material.emissiveNode=color("#d8a54b").mul(mix(float(.16),float(.36),front)).add(color("#dfaa49").mul(bright.mul(.20))).add(color("#f4c66a").mul(glint.mul(.42)));
    }
    object.material=material;
    source.dispose();

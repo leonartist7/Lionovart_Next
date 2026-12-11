@@ -23,9 +23,9 @@
 }
 .flatGold {
   --gold-surface:
-    radial-gradient(ellipse at 32% 42%, #e6bb60 0%, #e6bb6000 25%) 22% 50% / 230% 160%,
-    repeating-linear-gradient(124deg, #f8d68d00 36%, #ce924758 43%, #e9bc62 48%, #f8d68d00 62%) 0% 50% / 250% 130%,
-    linear-gradient(163deg, #e6bb60, #e6bb68 30%, #9a5d21 61%, #ddae57 78%, #c99546);
+    radial-gradient(ellipse at 32% 42%, #f3ca74 0%, #f3ca7400 25%) 22% 50% / 230% 160%,
+    repeating-linear-gradient(124deg, #f8d68d00 36%, #ce924758 43%, #efc76e 48%, #f8d68d00 62%) 0% 50% / 250% 130%,
+    linear-gradient(163deg, #f3ca74, #edc576 30%, #b48236 61%, #e8bc65 78%, #d6a64f);
 }
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
   .flatGold {
