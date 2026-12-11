@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Compare ROAR at settled mouse positions
         env:
-          PREVIEW: https://lionovartnext-h7s539edx-lionovart.vercel.app/
+          PREVIEW: https://lionovartnext-bdaak16kb-lionovart.vercel.app/
         run: |
           cd "$RUNNER_TEMP"
           mkdir -p proof
@@ -26,7 +26,7 @@ jobs:
           (async () => {
             const browser = await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--disable-webgpu','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
             try {
-              for (const [version,url] of [['before','https://lionovartnext-p1aq6i8va-lionovart.vercel.app/'],['after',process.env.PREVIEW]]) {
+              for (const [version,url] of [['before','https://lionovartnext-h7s539edx-lionovart.vercel.app/'],['after',process.env.PREVIEW]]) {
                 const page = await browser.newPage({viewport:{width:1280,height:800}});
                 await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{configurable:true,value:undefined}));
                 await page.goto(url+'?shape=hexagon',{waitUntil:'domcontentloaded'});
@@ -48,17 +48,24 @@ jobs:
                   const png=await page.screenshot({clip:bounds,path:'proof/'+version+'-'+name+'.png'});
                   const {data,info}=await sharp(png).removeAlpha().raw().toBuffer({resolveWithObject:true});
                   let visible=0,gold=0,pale=0;
+                  const goldLightness=[];
                   for(let i=0;i<data.length;i+=info.channels){
                     const [r,g,b]=[data[i],data[i+1],data[i+2]];
                     if(r<100||g<58)continue;
-                    visible++;if(r>g*1.12&&g>b*1.22&&r-b>36)gold++;
+                    visible++;if(r>g*1.12&&g>b*1.22&&r-b>36){gold++;goldLightness.push(.2126*r+.7152*g+.0722*b);}
                     if(b>165&&r-b<45)pale++;
                   }
+                  goldLightness.sort((a,b)=>a-b);
+                  console.log('LIGHTNESS',version,name,Math.round(goldLightness[Math.floor(gold/2)]));
                   console.log('POSE',version,name,JSON.stringify(pose),'gold',Math.round(gold*100/visible),'pale',Math.round(pale*100/visible),'sample',visible);
                   assert.equal(pose[0],'3d');assert.equal(pose[1],'mesh');assert(visible>1500);
                 }
                 await page.close();
               }
+              const frames=await Promise.all(['before','after'].map(async(version,index)=>({input:await sharp('proof/'+version+'-word.png').resize(360,170,{fit:'contain',background:'#08070a'}).png().toBuffer(),left:index*360,top:0})));
+              const compare=await sharp({create:{width:720,height:170,channels:3,background:'#08070a'}}).composite(frames).jpeg({quality:88}).toBuffer();
+              const data=compare.toString('base64');
+              for(let i=0;i<data.length;i+=1600)console.log('IMAGE',i,data.slice(i,i+1600));
             } finally {await browser.close();}
           })().catch(err=>{console.error(err);process.exit(1)});
           CHECK
