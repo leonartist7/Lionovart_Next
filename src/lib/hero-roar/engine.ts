@@ -47,12 +47,12 @@ export class RoarEngine {
   const renderer=this.renderer;
   this.dpr=Math.min(devicePixelRatio||1,quality==="mobile"?1.25:1.5);
   renderer.setPixelRatio(this.dpr);renderer.setClearColor(0,0);
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=liquidGold ? .74 : .85;
   const studio=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(renderer);
   this.environment=pmrem.fromScene(studio,.025);studio.dispose();pmrem.dispose();
-  this.scene.environment=this.environment.texture;this.scene.environmentIntensity=.9;
-  const key=new THREE.DirectionalLight(0xffefda,1.3);key.position.set(-3,4,3);
-  const fill=new THREE.DirectionalLight(0xfffaf0,.3);fill.position.set(3,0,3);
+  this.scene.environment=this.environment.texture;this.scene.environmentIntensity=liquidGold ? .63 : .9;
+  const key=new THREE.DirectionalLight(liquidGold ? 0xffd18c : 0xffefda,1.3);key.position.set(-3,4,3);
+  const fill=new THREE.DirectionalLight(liquidGold ? 0xffce80 : 0xfffaf0,.3);fill.position.set(3,0,3);
   this.scene.add(key,fill,new THREE.HemisphereLight(0xfff4df,0x42301b,.35),this.word);
   const asset=`/models/roar/roar-${quality}.glb?v=${model.profiles[quality].sha256.slice(0,12)}`;this.host.dataset.asset=asset;
   const gltf=await new GLTFLoader().loadAsync(asset);
@@ -77,7 +77,7 @@ export class RoarEngine {
     const bend=height.mul(7).sub(this.goldTime.mul(.8)).sin().mul(1.55);
     const wave=across.mul(15).sub(height.mul(5)).add(bend).sub(this.goldTime.mul(1.16)).sin().mul(.5).add(.5);
     const band=smoothstep(.57,.98,wave);
-    const bright=smoothstep(.87,.999,wave);
+    const bright=smoothstep(.91,.999,wave);
     // Use the bevel normals to catch a moving strip of champagne light.
     const faceNormal=normalLocal.z;
     const bevel=smoothstep(.07,.55,float(1).sub(faceNormal.abs()));
@@ -85,9 +85,12 @@ export class RoarEngine {
     const distance=across.add(height.sub(.5).mul(.18)).sub(this.glintCenter).abs();
     const glint=float(1).sub(smoothstep(.014,.092,distance))
      .mul(mix(float(.12),float(1),bevel)).mul(front).mul(this.glintStrength);
-    material.colorNode=mix(alloy,color("#ffe0a0"),band.mul(.46));
-    material.roughnessNode=mix(mix(float(.33),float(.14),band),float(.09),glint);
-    material.emissiveNode=color("#ecbd68").mul(bright.mul(.30)).add(color("#ffe5b6").mul(glint.mul(.78)));
+    const body=mix(color(gold ? "#81511f" : "#976426"),color("#bc892f"),smoothstep(0,.58,height));
+    const face=mix(body,color(gold ? "#d29e43" : "#daaa4c"),smoothstep(.58,1,height));
+    material.clearcoat=0;
+    material.colorNode=mix(face,color("#e3b557"),band.mul(.32));
+    material.roughnessNode=mix(mix(float(.40),float(.28),band),float(.17),glint);
+    material.emissiveNode=color("#ac7525").mul(.14).add(color("#dfaa49").mul(bright.mul(.20))).add(color("#f4c66a").mul(glint.mul(.42)));
    }
    object.material=material;
    source.dispose();

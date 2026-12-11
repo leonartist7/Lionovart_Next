@@ -32,7 +32,7 @@ export default function HeroTop() {
               <>
                 <span className={styles.lead}>LET&apos;S MAKE{" "}</span>
                 <span className={styles.subject}><span>YOUR</span>{" "}<span>BRAND</span>{" "}</span>
-                <span className={`lion-roar lion-roar-editorial ${styles.roar}`}><HeroRoar3D liquidGold backTilt={12} /></span>
+                <span className={`lion-roar lion-roar-editorial ${styles.roar}`}><HeroRoar3D liquidGold backTilt={-5} maxTiltX={5} maxTiltY={10} /></span>
               </>
             ) : (
               <>

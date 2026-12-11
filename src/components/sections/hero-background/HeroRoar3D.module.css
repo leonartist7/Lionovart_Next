@@ -23,9 +23,9 @@
 }
 .flatGold {
   --gold-surface:
-    radial-gradient(ellipse at 32% 42%, #fff4cd 0%, #fff4cd00 25%) 22% 50% / 230% 160%,
-    repeating-linear-gradient(124deg, #f8d68d00 36%, #ce924758 43%, #fff2c2 48%, #f8d68d00 62%) 0% 50% / 250% 130%,
-    linear-gradient(163deg, #fff4cd, #e6bb68 30%, #9a5d21 61%, #f5d894 78%, #c99546);
+    radial-gradient(ellipse at 32% 42%, #e6bb60 0%, #e6bb6000 25%) 22% 50% / 230% 160%,
+    repeating-linear-gradient(124deg, #f8d68d00 36%, #ce924758 43%, #e9bc62 48%, #f8d68d00 62%) 0% 50% / 250% 130%,
+    linear-gradient(163deg, #e6bb60, #e6bb68 30%, #9a5d21 61%, #ddae57 78%, #c99546);
 }
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
   .flatGold {
@@ -46,7 +46,7 @@
   pointer-events: none;
   mask: url("/models/roar/roar-placeholder.svg") center / contain no-repeat;
   transform: perspective(800px) rotateX(var(--roar-back-tilt, 0deg)) rotateY(calc(var(--roar-y, 0deg) - 8deg));
-  background: linear-gradient(111deg, transparent 39%, #ffdb8d60 44%, #fff8df 49%, #ffe1a3a8 52%, transparent 58%) 135% 50% / 240% 100% no-repeat;
+  background: linear-gradient(111deg, transparent 39%, #ffdb8d60 44%, #efc775ce 49%, #e8ad5190 52%, transparent 58%) 135% 50% / 240% 100% no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
   .mobileGold[data-highlight="ready"]::after,
