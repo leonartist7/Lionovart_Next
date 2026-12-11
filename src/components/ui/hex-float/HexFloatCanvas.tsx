@@ -62,7 +62,13 @@ function visibleBands(height: number, scope: Scope): SurfaceBand[] {
   return bands;
 }
 
-export default function HexFloatCanvas({ mode, regions, selected }: Scope) {
+type SectionRenderer = NonNullable<ReturnType<typeof createHexFloat>> & { impact?: (x: number, y: number) => void };
+export type SectionCanvasProps = Scope & {
+  createRenderer?: (canvas: HTMLCanvasElement) => SectionRenderer | null;
+  effect?: "float" | "force-field";
+};
+
+export default function HexFloatCanvas({ mode, regions, selected, createRenderer = createHexFloat, effect = "float" }: SectionCanvasProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   const scope = useRef({ mode, regions, selected });
   const syncMode = useRef<() => void>(() => {});
@@ -75,7 +81,7 @@ export default function HexFloatCanvas({ mode, regions, selected }: Scope) {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    const renderer = createHexFloat(canvas);
+    const renderer = createRenderer(canvas);
     if (!renderer) {
       canvas.dataset.hexFloatStatus = "unavailable";
       return;
@@ -107,6 +113,11 @@ export default function HexFloatCanvas({ mode, regions, selected }: Scope) {
       if (includesPointer(event.clientY)) renderer.setPointer(event.clientX, event.clientY);
       else renderer.clearPointer();
     };
+    const impact = (event: PointerEvent) => {
+      if (includesPointer(event.clientY) && !(event.target instanceof Element && event.target.closest("button, a, input, [popover]"))) {
+        renderer.impact?.(event.clientX, event.clientY);
+      }
+    };
     const pointerLeave = (event: PointerEvent) => {
       if (!event.relatedTarget) {
         pointerY = undefined;
@@ -130,6 +141,7 @@ export default function HexFloatCanvas({ mode, regions, selected }: Scope) {
     syncMode.current = schedule;
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule, { passive: true });
+    if (renderer.impact) window.addEventListener("pointerdown", impact, { passive: true });
     window.addEventListener("pointermove", pointerMove, { passive: true });
     document.addEventListener("pointerout", pointerLeave, { passive: true });
     canvas.addEventListener("webglcontextlost", contextLost);
@@ -142,12 +154,13 @@ export default function HexFloatCanvas({ mode, regions, selected }: Scope) {
       attributes.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("pointerdown", impact);
       window.removeEventListener("pointermove", pointerMove);
       document.removeEventListener("pointerout", pointerLeave);
       canvas.removeEventListener("webglcontextlost", contextLost);
       renderer.destroy();
     };
-  }, []);
+  }, [createRenderer]);
 
-  return <canvas ref={ref} className={styles.overlay} data-hex-float={mode} aria-hidden="true" />;
+  return <canvas ref={ref} className={styles.overlay} data-hex-float={mode} data-hex-effect={effect} aria-hidden="true" />;
 }

@@ -8,6 +8,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import styles from "./HexFloatCanvas.module.css";
 
 const Canvas = dynamic(() => import("./HexFloatCanvas"), { ssr: false });
+const FieldCanvas = dynamic(() => import("./ForceFieldCanvas"), { ssr: false });
+type HexEffect = "float" | "force-field";
 const modes = ["off", "all", "dark", "light", "custom"] as const;
 export type HexFloatMode = (typeof modes)[number];
 const changeEvent = "lionovart:hex-float";
@@ -22,6 +24,7 @@ function settingsSnapshot() {
   const params = new URLSearchParams(location.search);
   if (!params.has("hexFloat")) return savedSettings();
   const active = new URLSearchParams({ hexFloat: params.get("hexFloat") ?? "off" });
+  if (params.get("hexEffect") === "force-field") active.set("hexEffect", "force-field");
   params.getAll("hexSection").forEach(id => active.append("hexSection", id));
   return active.toString();
 }
@@ -37,10 +40,14 @@ function subscribe(notify: () => void) {
   };
 }
 
-function updateSettings(mode: HexFloatMode, selected: Set<string>) {
+function updateSettings(mode: HexFloatMode, selected: Set<string>, effect: HexEffect) {
   const settings = new URLSearchParams({ hexFloat: mode });
   const url = new URL(location.href);
   url.searchParams.set("hexFloat", mode);
+  if (effect === "force-field") {
+    settings.set("hexEffect", effect);
+    url.searchParams.set("hexEffect", effect);
+  } else url.searchParams.delete("hexEffect");
   url.searchParams.delete("hexSection");
   [...selected].sort().forEach(id => {
     settings.append("hexSection", id);
@@ -64,6 +71,8 @@ export default function HexFloatPreview() {
   const snapshot = useSyncExternalStore(subscribe, settingsSnapshot, () => "");
   const settings = new URLSearchParams(snapshot);
   const mode = modes.find(item => item === settings.get("hexFloat")) ?? "off";
+  const effect: HexEffect = settings.get("hexEffect") === "force-field" ? "force-field" : "float";
+  const ActiveCanvas = effect === "force-field" ? FieldCanvas : Canvas;
   const picks = new Set(settings.getAll("hexSection"));
   const [regions, setRegions] = useState<Region[]>([]);
   const panelId = useId();
@@ -90,7 +99,7 @@ export default function HexFloatPreview() {
 
   function chooseMode(next: HexFloatMode) {
     const remembered = new URLSearchParams(savedSettings()).getAll("hexSection");
-    updateSettings(next, mode === "custom" ? picks : new Set(remembered));
+    updateSettings(next, mode === "custom" ? picks : new Set(remembered), effect);
   }
 
   const choices = [...new Map(regions.map(region => [region.id, region])).values()];
@@ -98,7 +107,7 @@ export default function HexFloatPreview() {
   return (
     <>
       {mode !== "off" && (mode !== "custom" || regions.some(region => picks.has(region.id))) &&
-        <Canvas key={path} mode={mode} regions={regions} selected={picks} />}
+        <ActiveCanvas key={path} mode={mode} regions={regions} selected={picks} />}
       <button type="button" className={styles.trigger} popoverTarget={panelId}
         aria-label={label} title={label}>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"
@@ -109,7 +118,18 @@ export default function HexFloatPreview() {
       </button>
       <div id={panelId} popover="auto" className={styles.panel}>
         <fieldset>
-          <legend>{french ? "Hex Float · Sections actives" : "Hex Float · Active sections"}</legend>
+          <legend>{french ? "Effet" : "Effect"}</legend>
+          <div className={styles.options}>
+            {([["float", "Hex Float"], ["force-field", "Force Field"]] as const).map(([id, title]) =>
+              <label key={id}>
+                <input type="radio" name={panelId + "-effect"} checked={effect === id}
+                  onChange={() => updateSettings(mode === "off" ? "all" : mode, picks, id)} />
+                <span>{title}</span>
+              </label>)}
+          </div>
+        </fieldset>
+        <fieldset className={styles.custom}>
+          <legend>{french ? "Sections actives" : "Active sections"}</legend>
           <div className={styles.options}>
             {options.map(([value, en, fr]) => (
               <label key={value}>
@@ -128,7 +148,7 @@ export default function HexFloatPreview() {
                 const next = new Set(picks);
                 if (event.target.checked) next.add(id);
                 else next.delete(id);
-                updateSettings("custom", next);
+                updateSettings("custom", next, effect);
               }} />
               <span>{name}</span>
             </label>)}
