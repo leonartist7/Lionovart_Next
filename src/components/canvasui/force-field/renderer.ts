@@ -699,7 +699,7 @@ export function createSectionField(output: HTMLCanvasElement) {
 
     gl!.uniform1f(
       fu.uScroll,
-      (content ? content.scrollTop : 0) * dpr * PARALLAX,
+      window.scrollY * dpr * PARALLAX,
     );
     drawBands(fu.uLight);
 
