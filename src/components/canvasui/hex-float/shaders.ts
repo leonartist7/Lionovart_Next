@@ -27,6 +27,8 @@ uniform sampler2D uFlow;
 uniform vec2 uScroll;
 uniform float uTime;
 uniform float uLightSurface;
+uniform float uHasTint;
+uniform vec3 uTint;
 uniform vec2 uBand;
 
 const float TAU = 6.2831853;
@@ -213,6 +215,7 @@ vec4 shade (vec2 sUv) {
   float light = clamp((glint + sheen + fresnel * 0.2) * uShine, 0.0, 0.7);
   float edge = onTop ? 0.0 : 0.16;
   vec3 gold = mix(vec3(0.92, 0.77, 0.60), vec3(0.18, 0.14, 0.11), uLightSurface);
+  gold = mix(gold, uTint * mix(1.0, 0.48, uLightSurface), uHasTint);
   vec3 iridescence = 1.0 + uIrid * 0.22 * cos(vec3(0.0, 2.094, 4.188) + p.x + p.y);
   float alpha = clamp(light + edge, 0.0, 0.8) * (1.0 - fc);
   return vec4(min(gold * iridescence * light * (1.0 - fc), vec3(alpha)), alpha);

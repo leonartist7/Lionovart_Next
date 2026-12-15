@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { createHexFloat, type SurfaceBand } from "@/components/canvasui/hex-float/renderer";
+import type { EffectAppearance } from "@/components/canvasui/effect-appearance";
+import { clipBehindForeground, foregroundSelector, readForeground } from "./foreground-clip";
 import type { HexFloatMode } from "./HexFloatPreview";
 import type { Region } from "./regions";
 import styles from "./HexFloatCanvas.module.css";
@@ -64,19 +66,27 @@ function visibleBands(height: number, scope: Scope): SurfaceBand[] {
 
 type SectionRenderer = NonNullable<ReturnType<typeof createHexFloat>> & { impact?: (x: number, y: number) => void };
 export type SectionCanvasProps = Scope & {
+  appearance: EffectAppearance;
   createRenderer?: (canvas: HTMLCanvasElement) => SectionRenderer | null;
   effect?: "float" | "force-field";
 };
 
-export default function HexFloatCanvas({ mode, regions, selected, createRenderer = createHexFloat, effect = "float" }: SectionCanvasProps) {
+export default function HexFloatCanvas({ mode, regions, selected, appearance, createRenderer = createHexFloat, effect = "float" }: SectionCanvasProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   const scope = useRef({ mode, regions, selected });
+  const latestAppearance = useRef(appearance);
+  const rendererRef = useRef<SectionRenderer | null>(null);
   const syncMode = useRef<() => void>(() => {});
 
   useEffect(() => {
     scope.current = { mode, regions, selected };
     syncMode.current();
   }, [mode, regions, selected]);
+
+  useEffect(() => {
+    latestAppearance.current = appearance;
+    rendererRef.current?.setAppearance(appearance);
+  }, [appearance]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -87,9 +97,13 @@ export default function HexFloatCanvas({ mode, regions, selected, createRenderer
       return;
     }
     canvas.dataset.hexFloatStatus = "ready";
+    rendererRef.current = renderer;
+    renderer.setAppearance(latestAppearance.current);
     let frame = 0;
     let bands: SurfaceBand[] = [];
     let pointerY: number | undefined;
+    let foreground = readForeground(document.body);
+    let previousClip = "";
 
     function sync() {
       frame = 0;
@@ -98,6 +112,13 @@ export default function HexFloatCanvas({ mode, regions, selected, createRenderer
       bands = visibleBands(height, scope.current);
       canvas.dataset.hexFloatSurfaces = [...new Set(bands.map(band => band.tone))].join(" ");
       renderer.setBands(bands);
+      if (bands.length) {
+        const clip = clipBehindForeground(foreground, canvas.clientWidth, height);
+        if (clip !== previousClip) {
+          canvas.style.clipPath = clip;
+          previousClip = clip;
+        }
+      }
       if (pointerY !== undefined && !includesPointer(pointerY)) renderer.clearPointer();
     }
 
@@ -110,7 +131,12 @@ export default function HexFloatCanvas({ mode, regions, selected, createRenderer
     const pointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
       pointerY = event.clientY;
-      if (includesPointer(event.clientY)) renderer.setPointer(event.clientX, event.clientY);
+      const width = canvas.clientWidth;
+      const edge = event.clientX <= width * .20 || event.clientX >= width * .80;
+      if (includesPointer(event.clientY) && (effect !== "force-field" || edge) &&
+        !(event.target instanceof Element && event.target.closest("[popover]"))) {
+        renderer.setPointer(event.clientX, event.clientY);
+      }
       else renderer.clearPointer();
     };
     const impact = (event: PointerEvent) => {
@@ -126,6 +152,7 @@ export default function HexFloatCanvas({ mode, regions, selected, createRenderer
     };
     const contextLost = () => {
       canvas.dataset.hexFloatStatus = "unavailable";
+      rendererRef.current = null;
       renderer.destroy();
     };
     const resize = new ResizeObserver(schedule);
@@ -133,10 +160,18 @@ export default function HexFloatCanvas({ mode, regions, selected, createRenderer
     const footer = document.querySelector("footer");
     if (main) resize.observe(main);
     if (footer) resize.observe(footer);
-    const attributes = new MutationObserver(schedule);
-    if (main) attributes.observe(main, {
-      subtree: true, attributes: true, attributeFilter: ["data-nav-surface", "data-art-directed", "inert", "data-active-chapter"],
+    const changes = new MutationObserver(records => {
+      if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(node =>
+        node instanceof Element && (node.matches(foregroundSelector) || node.querySelector(foregroundSelector))
+      ))) foreground = readForeground(document.body);
+      schedule();
     });
+    changes.observe(document.body, {
+      subtree: true, childList: true, attributes: true,
+      attributeFilter: ["data-nav-surface", "data-art-directed", "inert", "data-active-chapter", "hidden"],
+    });
+    document.fonts.addEventListener("loadingdone", schedule);
+    document.addEventListener("load", schedule, true);
 
     syncMode.current = schedule;
     window.addEventListener("scroll", schedule, { passive: true });
@@ -151,7 +186,10 @@ export default function HexFloatCanvas({ mode, regions, selected, createRenderer
       syncMode.current = () => {};
       cancelAnimationFrame(frame);
       resize.disconnect();
-      attributes.disconnect();
+      changes.disconnect();
+      document.fonts.removeEventListener("loadingdone", schedule);
+      document.removeEventListener("load", schedule, true);
+      rendererRef.current = null;
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("pointerdown", impact);
@@ -160,7 +198,7 @@ export default function HexFloatCanvas({ mode, regions, selected, createRenderer
       canvas.removeEventListener("webglcontextlost", contextLost);
       renderer.destroy();
     };
-  }, [createRenderer]);
+  }, [createRenderer, effect]);
 
-  return <canvas ref={ref} className={styles.overlay} data-hex-float={mode} data-hex-effect={effect} aria-hidden="true" />;
+  return <canvas ref={ref} className={styles.backdrop} style={{ opacity: appearance.opacity }} data-hex-float={mode} data-hex-effect={effect} aria-hidden="true" />;
 }

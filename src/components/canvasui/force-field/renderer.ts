@@ -1,5 +1,6 @@
 // Canvas UI Force Field, using its transparent foreground shader and the site's section bands.
 import { createCanvasResizeObserver, getCanvasPixelRatio } from "../canvas-viewport";
+import { effectColor, type EffectAppearance } from "../effect-appearance";
 import type { SurfaceBand } from "../hex-float/renderer";
 
 const MAX_HITS = 10;
@@ -238,6 +239,10 @@ void main(){
   chargeE = max(chargeE, exp(-mdc * mdc * 2.2) * uMouse.z);
   float md = distance(frag, uMouse.xy) / uChargeRadius;
   float light = exp(-md * md * 1.4) * uMouse.z;
+  // Charge and its trail can only light up the outer columns.
+  float hoverEdge = 1.0 - smoothstep(0.13, 0.23, min(vUv.x, 1.0 - vUv.x));
+  chargeE *= hoverEdge;
+  light *= hoverEdge;
   lines += ((core * 1.5 + halo * 0.4) * chargeE + core * light * 0.45) * uCharge;
   fills += (bevel * chargeE * 0.3 + light * 0.05) * uCharge;
 
@@ -385,7 +390,9 @@ void main(){
   float darkMix = clamp((1.0 - uLight) * 1.4 - 0.2, 0.0, 1.0);
   float alpha = mix(lightA, darkA, darkMix);
   vec3 col = min(mix(lightCol, darkCol, darkMix), vec3(alpha));
-  outColor = vec4(col, alpha);
+  float side = min(vUv.x, 1.0 - vUv.x);
+  float frame = 1.0 - smoothstep(0.17, 0.26, side);
+  outColor = vec4(col, alpha) * frame;
 }`;
 
 export function createSectionField(output: HTMLCanvasElement) {
@@ -572,6 +579,8 @@ export function createSectionField(output: HTMLCanvasElement) {
     Math.min(Math.max(value, min), max);
 
   let bands: SurfaceBand[] = [];
+  let color = config.color;
+  let speed = config.speed;
 
   const hitPos = new Float32Array(MAX_HITS * 2);
   const hitTime = new Float32Array(MAX_HITS).fill(-999);
@@ -641,7 +650,7 @@ export function createSectionField(output: HTMLCanvasElement) {
   }
 
   function rippleDuration() {
-    return 1.8 / clamp(config.rippleSpeed, 0.2, 4);
+    return 1.8 / (config.rippleSpeed * speed);
   }
 
   let time = 3.7;
@@ -651,7 +660,7 @@ export function createSectionField(output: HTMLCanvasElement) {
 
     const width = output.width;
     const height = output.height;
-    const [r, g, b] = config.color;
+    const [r, g, b] = color;
 
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, sceneTarget.framebuffer);
     gl!.viewport(0, 0, width, height);
@@ -779,7 +788,7 @@ export function createSectionField(output: HTMLCanvasElement) {
     const delta = Math.min((now - lastTime) / 1000, 1 / 30);
     lastTime = now;
     clock += delta;
-    if (!reducedMotion) time += delta * clamp(config.speed, 0, 3);
+    if (!reducedMotion) time += delta * speed;
     const fadeTarget = mouseInside ? 1 : 0;
     mouseFade += (fadeTarget - mouseFade) * (1 - Math.exp(-delta * 8));
     if (Math.abs(fadeTarget - mouseFade) < 0.002) mouseFade = fadeTarget;
@@ -879,6 +888,11 @@ export function createSectionField(output: HTMLCanvasElement) {
   intersection.observe(output);
 
   return {
+    setAppearance(appearance: EffectAppearance) {
+      color = appearance.color ? effectColor(appearance.color) : config.color;
+      speed = appearance.speed;
+      start();
+    },
     setBands(next: SurfaceBand[]) {
       bands = next;
       if (bands.length) start();

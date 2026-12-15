@@ -27,7 +27,7 @@ export default function HeroTop() {
       <HeroMatrix className={styles.matrix} theme="red" shape={shape} />
       <HeroCanvasRipple />
       <div className={`lion-content ${styles.layout}`}>
-        <div ref={journey?.copy} className={`lion-copy ${styles.copy}`}>
+        <div data-hex-foreground ref={journey?.copy} className={`lion-copy ${styles.copy}`}>
           <h1 id="hero-heading" className={`lion-headline ${styles.title}`} data-scroll-title-skip>
             {locale === "en" ? (
               <>

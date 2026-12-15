@@ -1,0 +1,60 @@
+const groups = [
+  "[data-hex-foreground]", "[data-nav-state]", ".opening-proof", "[data-screening-media]",
+  "button", "a", "label", "input", "select", "textarea", "img", "video", "[role=img]",
+].join(", ");
+const copy = "h1, h2, h3, h4, h5, h6, p, blockquote, li, dt, dd";
+
+export const foregroundSelector = groups + ", " + copy;
+
+export function readForeground(root: ParentNode) {
+  return Array.from(root.querySelectorAll<HTMLElement>(foregroundSelector)).filter(element => {
+    const group = element.parentElement?.closest(groups);
+    return !group || !root.contains(group);
+  });
+}
+
+export function clipBehindForeground(elements: readonly HTMLElement[], width: number, height: number) {
+  const range = document.createRange();
+  const holes: { left: number; top: number; right: number; bottom: number }[] = [];
+  for (const element of elements) {
+    if (!element.isConnected || element.closest("[hidden]")) continue;
+    const bounds = element.getBoundingClientRect();
+    if (bounds.bottom <= 0 || bounds.top >= height || bounds.width <= 0 || bounds.height <= 0) continue;
+    if (getComputedStyle(element).visibility !== "visible") continue;
+    let rects: Iterable<DOMRect> = [bounds];
+    if (element.matches(copy)) {
+      range.selectNodeContents(element);
+      rects = range.getClientRects();
+    }
+    for (const rect of rects) {
+      if (!rect.width || !rect.height) continue;
+      const left = Math.max(0, Math.floor(rect.left - 10));
+      const top = Math.max(0, Math.floor(rect.top - 8));
+      const right = Math.min(width, Math.ceil(rect.right + 10));
+      const bottom = Math.min(height, Math.ceil(rect.bottom + 8));
+      if (right > left && bottom > top) holes.push({ left, top, right, bottom });
+    }
+  }
+  if (!holes.length) return "none";
+
+  // Union overlapping foreground boxes before subtracting them from the viewport.
+  const stops = [...new Set(holes.flatMap(({ top, bottom }) => [top, bottom]))].sort((a, b) => a - b);
+  const rect = (x1: number, y1: number, x2: number, y2: number) => `M${x1} ${y1}H${x2}V${y2}H${x1}Z`;
+  let path = rect(0, 0, width, height);
+  for (let i = 1; i < stops.length; i++) {
+    const top = stops[i - 1];
+    const bottom = stops[i];
+    const row = holes.filter(box => box.top <= top && box.bottom >= bottom).sort((a, b) => a.left - b.left);
+    let left = 0;
+    let right = 0;
+    for (const box of row) {
+      if (box.left > right) {
+        if (right > left) path += rect(left, top, right, bottom);
+        left = box.left;
+      }
+      right = Math.max(right, box.right);
+    }
+    if (right > left) path += rect(left, top, right, bottom);
+  }
+  return `path(evenodd, "${path}")`;
+}

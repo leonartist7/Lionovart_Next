@@ -1,4 +1,5 @@
 import { createCanvasResizeObserver, getCanvasPixelRatio } from "../canvas-viewport";
+import { effectColor, type EffectAppearance } from "../effect-appearance";
 import { FRAG, VERT } from "./shaders";
 import { createSimulation } from "./simulation";
 import { linkProgram } from "./webgl";
@@ -64,6 +65,8 @@ export function createHexFloat(output: HTMLCanvasElement) {
   const { program, uniforms } = renderer;
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let bands: SurfaceBand[] = [];
+  let speed = 1;
+  let tint: [number, number, number] | null = null;
   let pointer: { x: number; y: number } | undefined;
   let previous: typeof pointer;
   let frame = 0;
@@ -112,6 +115,8 @@ export function createHexFloat(output: HTMLCanvasElement) {
     gl.uniform1f(uniforms.uShine, .68);
     gl.uniform1f(uniforms.uIrid, .22);
     gl.uniform1f(uniforms.uTime, time);
+    gl.uniform1f(uniforms.uHasTint, tint ? 1 : 0);
+    if (tint) gl.uniform3fv(uniforms.uTint, tint);
     gl.enable(gl.SCISSOR_TEST);
     for (const { top, bottom, tone } of bands) {
       const start = Math.round(top * height);
@@ -158,7 +163,7 @@ export function createHexFloat(output: HTMLCanvasElement) {
     const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 1 / 30;
     lastFrame = now;
     if (!motion.matches && bands.length) {
-      time += dt * .7;
+      time += dt * .7 * speed;
       if (simulation && pointer) {
         const point = project(pointer.x, pointer.y);
         if (point) {
@@ -169,7 +174,7 @@ export function createHexFloat(output: HTMLCanvasElement) {
           fluidUntil = now + 1900;
         }
       }
-      if (now < fluidUntil) simulation?.stepSim(dt);
+      if (now < fluidUntil) simulation?.stepSim(Math.min(.05, dt * speed));
     }
     draw();
     if (bands.length && !motion.matches) schedule();
@@ -195,6 +200,11 @@ export function createHexFloat(output: HTMLCanvasElement) {
   resize();
 
   return {
+    setAppearance({ color, speed: rate }: EffectAppearance) {
+      speed = rate;
+      tint = color ? effectColor(color) : null;
+      schedule();
+    },
     setBands(visible: SurfaceBand[]) {
       bands = visible;
       schedule();
