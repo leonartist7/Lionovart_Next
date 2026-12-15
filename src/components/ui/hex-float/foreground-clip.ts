@@ -7,20 +7,45 @@ const copy = "h1, h2, h3, h4, h5, h6, p, blockquote, li, dt, dd";
 export const foregroundSelector = groups + ", " + copy;
 
 export function readForeground(root: ParentNode) {
-  return Array.from(root.querySelectorAll<HTMLElement>(foregroundSelector)).filter(element => {
+  const clipping = new Map<Element, { x: boolean; y: boolean }>();
+  return Array.from(root.querySelectorAll<HTMLElement>(foregroundSelector)).flatMap(element => {
     const group = element.parentElement?.closest(groups);
-    return !group || !root.contains(group);
+    if (group && root.contains(group)) return [];
+    const clips: { node: Element; x: boolean; y: boolean }[] = [];
+    for (let parent = element.parentElement; parent && parent !== root; parent = parent.parentElement) {
+      let axes = clipping.get(parent);
+      if (!axes) {
+        const { overflowX, overflowY, display } = getComputedStyle(parent);
+        axes = { x: display !== "contents" && overflowX !== "visible", y: display !== "contents" && overflowY !== "visible" };
+        clipping.set(parent, axes);
+      }
+      if (axes.x || axes.y) clips.push({ node: parent, ...axes });
+    }
+    return [{ element, clips }];
   });
 }
 
-export function clipBehindForeground(elements: readonly HTMLElement[], width: number, height: number) {
+export function clipBehindForeground(elements: ReturnType<typeof readForeground>, width: number, height: number) {
   const range = document.createRange();
   const holes: { left: number; top: number; right: number; bottom: number }[] = [];
-  for (const element of elements) {
+  const measured = new Map<Element, DOMRect>();
+  for (const { element, clips } of elements) {
     if (!element.isConnected || element.closest("[hidden]")) continue;
     const bounds = element.getBoundingClientRect();
     if (bounds.bottom <= 0 || bounds.top >= height || bounds.width <= 0 || bounds.height <= 0) continue;
-    if (getComputedStyle(element).visibility !== "visible") continue;
+    const style = getComputedStyle(element);
+    if (style.visibility !== "visible" || Number(style.opacity) < .02) continue;
+    // A card crossing a perspective plane can report an enormous projected
+    // rectangle. Only its visible area inside the authored clipping parents counts.
+    let clipLeft = 0, clipTop = 0, clipRight = width, clipBottom = height;
+    for (const { node, x, y } of clips) {
+      const area = measured.get(node) ?? node.getBoundingClientRect();
+      measured.set(node, area);
+      if (x) { clipLeft = Math.max(clipLeft, area.left); clipRight = Math.min(clipRight, area.right); }
+      if (y) { clipTop = Math.max(clipTop, area.top); clipBottom = Math.min(clipBottom, area.bottom); }
+    }
+    if (clipRight <= clipLeft || clipBottom <= clipTop) continue;
+    if (bounds.width > width * 4 || bounds.height > height * 4) continue;
     let rects: Iterable<DOMRect> = [bounds];
     if (element.matches(copy)) {
       range.selectNodeContents(element);
@@ -28,10 +53,10 @@ export function clipBehindForeground(elements: readonly HTMLElement[], width: nu
     }
     for (const rect of rects) {
       if (!rect.width || !rect.height) continue;
-      const left = Math.max(0, Math.floor(rect.left - 10));
-      const top = Math.max(0, Math.floor(rect.top - 8));
-      const right = Math.min(width, Math.ceil(rect.right + 10));
-      const bottom = Math.min(height, Math.ceil(rect.bottom + 8));
+      const left = Math.max(Math.floor(clipLeft), Math.floor(rect.left - 10));
+      const top = Math.max(Math.floor(clipTop), Math.floor(rect.top - 8));
+      const right = Math.min(Math.ceil(clipRight), Math.ceil(rect.right + 10));
+      const bottom = Math.min(Math.ceil(clipBottom), Math.ceil(rect.bottom + 8));
       if (right > left && bottom > top) holes.push({ left, top, right, bottom });
     }
   }
