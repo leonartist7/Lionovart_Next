@@ -30,7 +30,7 @@ export function clipBehindForeground(elements: ReturnType<typeof readForeground>
   const holes: { left: number; top: number; right: number; bottom: number }[] = [];
   const measured = new Map<Element, DOMRect>();
   for (const { element, clips } of elements) {
-    if (!element.isConnected || element.closest("[hidden]")) continue;
+    if (!element.isConnected || element.closest("[hidden], [inert]")) continue;
     const bounds = element.getBoundingClientRect();
     if (bounds.bottom <= 0 || bounds.top >= height || bounds.width <= 0 || bounds.height <= 0) continue;
     const style = getComputedStyle(element);
@@ -48,8 +48,15 @@ export function clipBehindForeground(elements: ReturnType<typeof readForeground>
     if (bounds.width > width * 4 || bounds.height > height * 4) continue;
     let rects: Iterable<DOMRect> = [bounds];
     if (element.matches(copy)) {
-      range.selectNodeContents(element);
-      rects = range.getClientRects();
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const textRects: DOMRect[] = [];
+      while (walker.nextNode()) {
+        const text = walker.currentNode;
+        if (!text.textContent?.trim()) continue;
+        range.selectNodeContents(text);
+        textRects.push(...range.getClientRects());
+      }
+      rects = textRects;
     }
     for (const rect of rects) {
       if (!rect.width || !rect.height) continue;

@@ -27,13 +27,13 @@ export default function HeroTop() {
       <HeroMatrix className={styles.matrix} theme="red" shape={shape} />
       <HeroCanvasRipple />
       <div className={`lion-content ${styles.layout}`}>
-        <div data-hex-foreground ref={journey?.copy} className={`lion-copy ${styles.copy}`}>
+        <div ref={journey?.copy} className={`lion-copy ${styles.copy}`}>
           <h1 id="hero-heading" className={`lion-headline ${styles.title}`} data-scroll-title-skip>
             {locale === "en" ? (
               <>
                 <span className={styles.lead}>LET&apos;S MAKE{" "}</span>
                 <span className={styles.subject}><span>YOUR</span>{" "}<span>BRAND</span>{" "}</span>
-                <span className={`lion-roar lion-roar-editorial ${styles.roar}`}><HeroRoar3D liquidGold backTilt={12} /></span>
+                <span data-hex-foreground className={`lion-roar lion-roar-editorial ${styles.roar}`}><HeroRoar3D liquidGold backTilt={12} /></span>
               </>
             ) : (
               <>
