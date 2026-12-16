@@ -1,16 +1,38 @@
 'use client';
 
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
+import { useLenis } from 'lenis/react';
+import { useIntroLifecycle } from '@/components/ui/IntroLifecycle';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useDissolveStage } from '@/hooks/useDissolveStage';
-import { ScenePortal } from './service-world/PinnedScene';
+import { ScenePortal, usePinnedScene } from './service-world/PinnedScene';
 import styles from './BrandInterlude.module.css';
 
 export default function BrandInterlude() {
   const { runway, stage } = useDissolveStage();
+  const scene = usePinnedScene();
+  const lenis = useLenis();
+  const { released } = useIntroLifecycle();
   const { locale } = useLanguage();
   const title = useId();
   const french = locale === 'fr';
+
+  // The initial hash can resolve against the reading layout before the
+  // shared scene pins. Restore it using the ready scroll owner's geometry.
+  useEffect(() => {
+    if (!scene?.target || !released || location.hash !== '#brand-principle') return;
+    let next = 0;
+    const frame = requestAnimationFrame(() => { next = requestAnimationFrame(() => {
+      const marker = runway.current;
+      if (!marker || location.hash !== '#brand-principle') return;
+      const top = scrollY + marker.getBoundingClientRect().top;
+      if (lenis) {
+        lenis.resize();
+        lenis.scrollTo(top, { immediate: true, force: true, userData: { navigation: true } });
+      } else window.scrollTo({ top, behavior: 'instant' });
+    }); });
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(next); };
+  }, [lenis, released, runway, scene?.target]);
 
   return <div ref={runway} id="brand-principle" className={styles.runway}>
     <ScenePortal>
