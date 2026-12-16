@@ -82,9 +82,9 @@ export default function HeroOpening() {
           style={{ opacity: readingFlow ? 1 : heroOpacity }} inert={!readingFlow && filmOwnsInput}>
           <HeroTop />
         </motion.div>
-        <motion.div className="opening-work-layer" data-opening-cards-layer style={{ opacity: 1 }} inert={!readingFlow && !filmOwnsInput}>
+        <div className="opening-work-layer" data-opening-cards-layer>
           <WhatWeDo pinned />
-        </motion.div>
+        </div>
       </div>
       </div></ScenePortal>
     </div>

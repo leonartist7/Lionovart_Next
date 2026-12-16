@@ -7,6 +7,7 @@ import { cardReadingStack, cardTransportRect, type CardRect } from './card-trans
 import { serviceGalleryHandoff } from './service-gallery-handoff';
 import { cardHandoff } from './card-handoff';
 import { cardLettering, cardTailOpacity } from './card-lettering';
+import BrandInterlude from './BrandInterlude';
 import styles from './ScreeningRoom.module.css';
 
 type ReadingLabel = { x: number; y: number; size: number };
@@ -139,7 +140,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
         paper.style.setProperty('--benefit-paper-top',`${Math.max(0,(w.top-c.top)/Math.max(1,c.height))*100}%`);
         paper.style.setProperty('--benefit-paper-left',`${Math.max(0,(w.left-c.left)/Math.max(1,c.width))*100}%`);
       });
-      if (isStatic || pose.progress < (portrait ? .001 : .50) || panes.length !== 3 || targets.length !== 3) {
+      if (isStatic || pose.motionProgress < (portrait ? .001 : .50) || panes.length !== 3 || targets.length !== 3) {
         panes.forEach((pane,index) => {
           clear(pane);
           if (letteringOrigin) {
@@ -357,6 +358,6 @@ export default function CardsServicesTransition({ children }: { children: ReactN
   }, [scene?.target, scene?.staticLayout, scene?.cardSlots]);
   return <div className={styles.cardTransition} data-card-transition data-scroll-manual>
     <div ref={intro} className={styles.cardIntro}>{children}</div>
-    <div ref={exit} className={styles.cardExit} data-card-exit aria-hidden="true" />
+    <div ref={exit} className={styles.cardExit} data-card-exit><BrandInterlude /></div>
   </div>;
 }

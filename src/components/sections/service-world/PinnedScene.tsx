@@ -98,6 +98,7 @@ export default function PinnedScene({ children, environment }: { children: React
         const top = cached.top - y, bottom = cached.bottom - y;
         const chapter = surface.dataset.sceneChapter;
         let opacity = chapterOpacity(top, bottom, innerHeight);
+        if (chapter === 'interlude' && opening) opacity = opening.interlude;
         if (handoff && chapter === 'services') {
           // Media reveal owns the entrance; its field must not be multiplied
           // by the generic chapter fade. Copy/atmosphere have a separate gate.
@@ -140,7 +141,7 @@ export default function PinnedScene({ children, environment }: { children: React
       const travel = galleryBounds && galleryCount > 1
         ? galleryTravel(galleryProgress(galleryBounds.top - y, galleryBounds.height, innerHeight), galleryCount) / GALLERY_DEPTH_STEP
         : 0;
-      reveal.update(opening?.progress ?? 0, handoff?.artwork ?? 0, travel, galleryCount);
+      reveal.update(opening && opening.interlude < .995 ? opening.motionProgress : 0, handoff?.artwork ?? 0, travel, galleryCount);
       if (targetRef.current) targetRef.current.dataset.activeChapter = current;
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };

@@ -13,7 +13,7 @@
   margin: 0;
   min-height: 100svh;
   align-content: center;
-  padding: calc(var(--hero-nav-clearance, 6.25rem) + clamp(.65rem, 2svh, 2rem)) clamp(.875rem, 4vw, 4rem) max(clamp(4rem, 15svh, 9.5rem), env(safe-area-inset-bottom));
+  padding: calc(var(--hero-nav-clearance, 6.25rem) + clamp(.65rem, 2svh, 2rem)) clamp(.875rem, 4vw, 4rem) max(clamp(6rem, 21svh, 12rem), env(safe-area-inset-bottom));
   background-color: #050406;
   background-size: 100% 100%;
   background-image:
@@ -22,6 +22,7 @@
     radial-gradient(ellipse 74% 48% at 50% 107%, var(--shade), color-mix(in srgb, var(--light) 29%, #100b10) 55%, #050406 100%);
 }
 .matrix { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero:global([data-hex-background-host]) .matrix { display: none; }
 .hero:global(.lion-hero) .layout {
   position: relative;
   z-index: 1;
@@ -104,8 +105,6 @@
   .hero .action :global(.hero-capsule:not(.hero-capsule-open)) { transition: none; }
   .hero .action :global(.hero-invitation:hover .hero-capsule:not(.hero-capsule-open)) { scale: 1; translate: none; }
 }
-.proof { width: min(100%, 40rem); }
-.hero .proof :global(.trust-placement) { min-height: 0; padding: .5rem 0; }
 @media (max-width: 47.99rem) {
   .hero:global(.lion-hero) {
     align-content: start;
@@ -123,9 +122,9 @@
     padding-block-start: calc(var(--hero-nav-clearance, 6.25rem) + max(clamp(.65rem, 3.2svh, 1.375rem), env(safe-area-inset-top)));
   }
 }
-@media (max-width: 23rem) {
-  .hero .proof :global(.opening-proof) { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: .35rem; }
-  .hero .proof :global([data-client-experience-rating]) { grid-column: 1 / -1; grid-row: 1; }
+:global([data-opening-mode="static"]) .hero:global(.lion-hero) {
+  min-height: min(100svh, 41rem);
+  padding-block-end: 2rem;
 }
 
 .canvasRipple {

@@ -6,6 +6,7 @@ import { useIntroLifecycle } from "@/components/ui/IntroLifecycle";
 import styles from "./DisciplineSplit3D.module.css";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useLenis } from "lenis/react";
 import {
   motion,
   cubicBezier,
@@ -24,7 +25,7 @@ import TrustPlacement from "../TrustPlacement";
 import StudioFilmMedia from "../StudioFilmMedia";
 import { BenefitCard } from "../PawRevealStack";
 import { IMAGINE_BENEFITS } from "../imagine-benefits";
-import { LANDSCAPE_FILM_QUERY, usesLandscapeFilm, openingFrameCenters, openingCopyPose, openingSplitGap, openingPointerTilt } from "../lion-journey/opening-layout";
+import { LANDSCAPE_FILM_QUERY, usesLandscapeFilm, openingFrameCenters, openingCopyPose, openingSplitGap, openingPointerTilt, openingDocumentTop } from "../lion-journey/opening-layout";
 const FLOATING_ART = [
   "https://res.cloudinary.com/dgio9uutc/image/upload/v1791997395/lion-branding-320.avif",
   "https://res.cloudinary.com/dgio9uutc/image/upload/v1791997928/nova-voice-agent-256.avif",
@@ -61,6 +62,8 @@ interface FilmFrame {
   stageHeight: number;
   centerOffset: number;
   filmOffset: number;
+  peekOffset: number;
+  peekScale: number;
 }
 
 /* â”€â”€â”€ Motion tuning â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
@@ -291,6 +294,7 @@ export default function DisciplineSplit3D({
   mobilePoster = poster, teaser, mobileTeaser = teaser, pinned = false,
 }: Props) {
   const journey = useLionJourney();
+  const lenis = useLenis();
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -318,7 +322,6 @@ export default function DisciplineSplit3D({
   const [finePointer, setFinePointer] = useState(false);
   const [pointerAvailable, setPointerAvailable] = useState(false);
   const [filmActive, setFilmActive] = useState(true);
-  const [inFilmWindow, setInFilmWindow] = useState(!pinned);
   const [canvasReady, setCanvasReady] = useState(false);
   const [joinedFilmVisible, setJoinedFilmVisible] = useState(true);
   const [filmFrame, setFilmFrame] = useState<FilmFrame | null>(null);
@@ -352,10 +355,8 @@ export default function DisciplineSplit3D({
   const rawOpeningProgress = journey?.openingProgress ?? scrollYProgress;
   // Keep the original film choreography; reserve the final third for Imagine.
   const openingProgress = useTransform(rawOpeningProgress, p => Math.min(1, p * 1.6));
-  const filmEntered = useTransform(openingProgress, p => !pinned || p >= .045);
-  useMotionValueEvent(filmEntered, "change", setInFilmWindow);
   const filmInView = useInView(joinedFilmRef);
-  const filmVisible = filmMayStart && inFilmWindow && filmInView;
+  const filmVisible = filmMayStart && filmInView;
   const { running: previewRunning } = useDecorativeMotion(filmVisible && filmActive);
   const activePoster = isDesktop ? poster : mobilePoster;
   const activeTeaser = previewRunning ? (isDesktop ? teaser : mobileTeaser) : undefined;
@@ -395,26 +396,23 @@ export default function DisciplineSplit3D({
     const height = reduce ? filmFrame.stageHeight : geometry.height;
     return `translateY(${offset + (filmFrame.stageHeight + height) / 2 + 18}px)`;
   });
-  // Let taller phones show more of the film without crowding the invitation.
-  // The settled card and proof assembly moves as one, with the short-screen
-  // second beat reserved for viewports that cannot fit both legibly.
-  const phonePeekLift = Math.min(45, Math.max(0, (viewportHeight - 700) * .25));
-  const tallPhonePeekLift = Math.min(8, Math.max(0, (viewportHeight - 720) * .065));
-  const basePeekY = shortScreen
-    ? isDesktop && !isTablet ? "55svh" : isDesktop ? "59svh" : "51svh"
-    : isDesktop ? isTablet && viewportWidth < 1024 ? "51svh" : "61svh"
-      : isTablet ? "61svh" : `${70 - phonePeekLift / viewportHeight * 100 - tallPhonePeekLift}svh`;
-  // Raising the parked film must not raise its initial peek over the hero.
-  // Project the source frame at the opening scale and keep its top below
-  // the viewport; the shared hero overflow adds the same clearance on top.
-  const clearHero = filmFrame
-    ? (viewportHeight * .59 + 24 - .82 * (filmFrame.filmOffset - filmFrame.height / 2)) / viewportHeight * 100
-    : 110;
-  const peekY = `${Math.max(Number.parseFloat(basePeekY) + (viewportWidth < 920 ? 19 : 22), clearHero)}svh`;
   const settledY = veryShort ? "-8svh" : shortScreen ? isDesktop ? "-5svh" : "-6svh" : isTablet ? "-2svh" : "2svh";
-  // Settle early, then hold the complete film before any crop separates.
-  const entranceY = useTransform(openingProgress, [0, .30], [peekY, settledY]);
-  const entranceScale = useTransform(openingProgress, [0, .30], [.82, 1]);
+  // The same player starts at the fold, settles, then divides into the cards.
+  const settledOffset = Number.parseFloat(settledY) * viewportHeight / 100;
+  const entranceY = useTransform(openingProgress, [0, .30], [filmFrame?.peekOffset ?? viewportHeight, settledOffset]);
+  const entranceScale = useTransform(openingProgress, [0, .30], [filmFrame?.peekScale ?? 1, 1]);
+  const playTop = useTransform(openingProgress, p => `calc(48px + (50% - 48px) * ${FRAME_EASE(cue(p, 0, .26))})`);
+  const openFilm = () => {
+    const opening = journey?.opening.current;
+    const stage = stageRef.current?.closest<HTMLElement>(".hero-opening-stage");
+    if (!pinned || !opening || !stage || openingProgress.get() >= .26) return;
+    const overflow = parseFloat(opening.style.getPropertyValue("--hero-overflow")) || 0;
+    const front = parseFloat(opening.style.getPropertyValue("--opening-front-overflow")) || 0;
+    const start = openingDocumentTop(opening, scrollY) + overflow;
+    const top = start + Math.max(0, opening.offsetHeight - stage.offsetHeight - front) * .30;
+    if (lenis) lenis.scrollTo(top, { duration: .85, lerp: 0, userData: { navigation: true } });
+    else window.scrollTo({ top, behavior: "smooth" });
+  };
   // The video-to-card handoff belongs to this section.  Keeping it local means
   // the cards always reveal as the visitor scrolls through WHAT WE BUILD.
 
@@ -482,9 +480,15 @@ export default function DisciplineSplit3D({
     const width = sourceWidth * scale, height = sourceHeight * scale;
     const centerOffset = cardCenter - stageCenter;
     const filmOffset = sharedCenter - stageCenter;
-    const nextFrame: FilmFrame = { width, height,
-      top: stageHeight / 2 + filmOffset - height / 2,
-      stageWidth, stageHeight, centerOffset, filmOffset };
+    const peekScale = wideFilm ? .94 : Math.max(1, Math.min(1.38, (viewportWidth - 28) / width));
+    const peekHeight = wideFilm ? Math.max(106, Math.min(160, viewport * .16)) : 108;
+    const cta = opening?.querySelector<HTMLElement>(".lion-cta");
+    const ctaBottom = cta && opening ? cta.getBoundingClientRect().bottom - opening.getBoundingClientRect().top : 0;
+    const peekTop = Math.max(viewport + overflow - peekHeight, ctaBottom + 24);
+    const top = stageHeight / 2 + filmOffset - height / 2;
+    const scaledTop = stage.offsetHeight / 2 + (top - stage.offsetHeight / 2) * peekScale;
+    const peekOffset = peekTop - (anchor?.offsetTop ?? 0) - scaledTop;
+    const nextFrame: FilmFrame = { width, height, top, stageWidth, stageHeight, centerOffset, filmOffset, peekScale, peekOffset };
     setFilmFrame(previous => previous
       && (Object.keys(nextFrame) as (keyof FilmFrame)[]).every(key => Math.abs(previous[key] - nextFrame[key]) < 0.1)
       ? previous : nextFrame);
@@ -515,6 +519,8 @@ export default function DisciplineSplit3D({
     const observer = new ResizeObserver(measureFilm);
     if (stageRef.current) observer.observe(stageRef.current);
     if (proofRef.current) observer.observe(proofRef.current);
+    const hero = stageRef.current?.closest(".hero-opening-stage")?.querySelector(".lion-cta");
+    if (hero) observer.observe(hero);
     window.addEventListener("resize", measureFilm);
     return () => { observer.disconnect(); window.removeEventListener("resize", measureFilm); };
   }, [measureFilm]);
@@ -757,7 +763,8 @@ export default function DisciplineSplit3D({
               transform: filmTransform, pointerEvents: joinedFilmVisible ? "auto" : "none" }}
             inert={!joinedFilmVisible}>
             <StudioFilmMedia videoRef={videoRef} source={activeSource} fallback={activeFallback}
-              poster={activePoster} teaser={activeTeaser} active={filmVisible && joinedFilmVisible} />
+              poster={activePoster} teaser={activeTeaser} active={filmVisible && joinedFilmVisible}
+               playTop={pinned && !reduce ? playTop : undefined} onStart={openFilm} />
           </motion.div>
 
           {/* The original outline separates into three straight, fixed-size panels. */}

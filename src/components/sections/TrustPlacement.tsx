@@ -10,7 +10,8 @@ export default function TrustPlacement({ slot }: { slot: "hero" | "video" }) {
   const laurels = slot === "hero";
   return <div ref={slot === "video" ? journey?.proof : undefined} className="trust-placement" data-trust-slot={slot} data-trust-content={laurels ? "laurels" : "brands"}>
     <div className="trust-placement-content">
-      {laurels ? <OpeningProof standalone={false} /> : <HeroTrustLine text={t.hero.trustLine} />}
+      <OpeningProof standalone={false} />
+      {!laurels && <HeroTrustLine text={t.hero.trustLine} />}
     </div>
   </div>;
 }

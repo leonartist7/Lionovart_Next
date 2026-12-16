@@ -15,6 +15,7 @@ function pinnedHost(id: string) {
   switch (id) {
     case "hero": return document.querySelector<HTMLElement>(".lion-hero");
     case "studio": return document.querySelector<HTMLElement>("[data-pinned=true] [data-world-environment]") ?? document.querySelector<HTMLElement>("[data-opening-cards-layer]");
+    case "interlude": return document.querySelector<HTMLElement>("[data-brand-statement]");
     case "services": return document.querySelector<HTMLElement>("[data-services-arrival-layer]") ?? document.querySelector<HTMLElement>("[data-services-stage]");
     case "work": return document.querySelector<HTMLElement>("[data-gallery-lighting]") ?? document.querySelector<HTMLElement>("[data-gallery-stage]");
   }
@@ -59,12 +60,12 @@ function visibleBands(height: number, scope: Scope, cornerWidth: number): Backgr
   if (pinnedChapter) {
     const rect = pinnedChapter.getBoundingClientRect();
     const chapter = pinnedChapter.dataset.activeChapter;
-    const id = chapter === "work" ? "work" : chapter === "services" ? "services" :
+    const id = chapter === "work" || chapter === "services" || chapter === "interlude" ? chapter :
       document.querySelector("[data-opening-hero][inert]") ? "studio" : "hero";
     const host = pinnedHost(id);
     if (host && rect.bottom > top && rect.top < height && rect.height > 0) {
       surfaces.push({ id, host, top: Math.max(rect.top, top) / height, bottom: Math.min(rect.bottom, height) / height,
-        tone: id === "work" || id === "services" ? "light" : "dark" });
+        tone: id === "hero" || id === "studio" ? "dark" : "light" });
     }
   }
 

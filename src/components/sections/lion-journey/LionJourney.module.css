@@ -311,3 +311,7 @@
 .journey :global([data-opening-mode=static] .opening-hero-layer),
 .journey :global([data-opening-mode=static] .opening-work-layer),
 .journey :global([data-opening-mode=static] .opening-work-pinned) { position: relative; inset: auto; height: auto; }
+
+.journey :global([data-trust-slot="video"] .trust-placement-content) { gap: .45rem; }
+.journey :global([data-trust-slot="video"] .opening-laurel img) { height: clamp(2rem, 5svh, 3rem); }
+.journey :global([data-opening-mode="static"] [data-opening-static]) { padding-block-start: 0; }

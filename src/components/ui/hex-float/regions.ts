@@ -9,6 +9,7 @@ const chapters = [
   ["[data-opening-mode]", "hero", "Hero", "Accueil", "dark"],
   ["[data-opening-cards-layer]", "studio", "Studio film & cards", "Film et cartes", "dark"],
   ["[data-card-exit]", "studio", "Studio film & cards", "Film et cartes", "dark"],
+  ["[data-brand-statement]", "interlude", "Brand statement", "Vision de marque", "light"],
   ["#services", "services", "Services", "Services", "light"],
   ["#selected-work", "work", "Selected Work", "Réalisations", "light"],
   ["#about", "about", "About", "À propos", "light"],

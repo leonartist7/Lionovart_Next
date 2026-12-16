@@ -5,7 +5,6 @@ import HeroCanvasRipple from "./HeroCanvasRipple";
 import HeroMatrix from "./HeroMatrix";
 import styles from "./HeroTop.module.css";
 import HeroSitePeek from "@/components/ui/HeroSitePeek";
-import TrustPlacement from "./TrustPlacement";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useLionJourney } from "./lion-journey/LionJourney";
 import HeroRoar3D from "./hero-background/HeroRoar3D";
@@ -45,7 +44,6 @@ export default function HeroTop() {
         </div>
         <p className={`lion-description ${styles.description}`}>{t.hero.subtitle}</p>
         <div className={`lion-cta ${styles.action}`}><HeroSitePeek /></div>
-        <div className={styles.proof}><TrustPlacement slot="hero" /></div>
       </div>
     </section>
   );

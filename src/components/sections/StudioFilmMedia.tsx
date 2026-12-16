@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
+import { motion, type MotionValue } from "framer-motion";
 import { Play } from "lucide-react";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
 import styles from "./StudioFilmMedia.module.css";
@@ -13,10 +14,12 @@ type Props = {
   teaser?: string;
   active: boolean;
   videoRef?: RefObject<HTMLVideoElement | null>;
+  playTop?: MotionValue<string>;
+  onStart?: () => void;
 };
 
 /** The actual film has no source until the visitor starts playback. */
-export default function StudioFilmMedia({ source, fallback, poster, teaser, active, videoRef }: Props) {
+export default function StudioFilmMedia({ source, fallback, poster, teaser, active, videoRef, playTop, onStart }: Props) {
   const tr = usePublicCopy();
   const localVideo = useRef<HTMLVideoElement>(null);
   const player = videoRef ?? localVideo;
@@ -50,6 +53,7 @@ export default function StudioFilmMedia({ source, fallback, poster, teaser, acti
     }
     if (event.detail === 0) video.focus({ preventScroll: true });
     play(video);
+    onStart?.();
   };
 
   useEffect(() => {
@@ -86,10 +90,10 @@ export default function StudioFilmMedia({ source, fallback, poster, teaser, acti
         } else setFailedUrl(src);
       }} />
     {active && (!src || loading || needsPlay) && !failed &&
-      <button type="button" className={styles.play} onClick={start} disabled={loading || !source}
+      <motion.button type="button" className={styles.play} style={{ top: playTop }} onClick={start} disabled={loading || !source}
         aria-label={tr("Play video")} aria-busy={loading} data-studio-film-play>
         <Play aria-hidden="true" fill="currentColor" />
-      </button>}
+      </motion.button>}
     {active && failed &&
       <a className={styles.fallback} href={fallback || source} target="_blank" rel="noopener noreferrer">{tr("Watch video")}</a>}
   </div>;
