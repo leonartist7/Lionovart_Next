@@ -3,12 +3,15 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from 'framer-motion';
 import { createPortal } from 'react-dom';
+import Image from 'next/image';
 import { useLenis } from 'lenis/react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { useSaveData } from '@/hooks/useSaveData';
 import { useDissolveStage } from '@/hooks/useDissolveStage';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { usePublicCopy } from '@/hooks/usePublicCopy';
+import { useGalleryHex } from '@/lib/gallery-hex';
+import { polygonClip, polygonVertices } from '@/lib/shape-preview';
 import { ScenePortal, usePinnedScene } from './service-world/PinnedScene';
 import { prepareScreeningPosters, ScreeningMedia } from './ScreeningMedia';
 import { GALLERY_SERVICE_LABELS, type GalleryWork } from './selected-work/gallery';
@@ -68,13 +71,17 @@ function GalleryPanel({ work, index, count, progress, entry, active, current, se
   </motion.div>;
 }
 
-const HEXAGON = '26,8.43 74,8.43 98,50 74,91.57 26,91.57 2,50';
+const HEXAGON = polygonVertices(6, 48).map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+const GALLERY_HEX = {
+  vertical: polygonClip(6),
+  flat: polygonClip(6, 50, 50, 50, '%', Math.PI / 6),
+};
 
 function GalleryRing({ layer, count, travel }: { layer: number; count: number; travel: MotionValue<number> }) {
   const tint = useId();
   const transform = useTransform(travel, value => {
     const { rotation, tilt } = galleryGlassTurn(value, count, layer);
-    return `rotateY(calc(var(--glass-yaw) * ${tilt})) rotateZ(${rotation}deg)`;
+    return `rotateY(calc(var(--glass-yaw) * ${tilt})) rotateZ(calc(var(--gallery-hex-angle, 0deg) + ${rotation}deg))`;
   });
   return (
     <motion.svg className={styles.glassRing} data-gallery-ring={layer} viewBox="0 0 100 100"
@@ -94,12 +101,31 @@ function GalleryRing({ layer, count, travel }: { layer: number; count: number; t
   );
 }
 
+function ProjectPreview({ work, direction, fr, onOpen }: {
+  work: GalleryWork; direction: 'previous' | 'next'; fr: boolean; onOpen: () => void;
+}) {
+  const label = direction === 'previous'
+    ? (fr ? 'Projet précédent' : 'Previous project')
+    : (fr ? 'Projet suivant' : 'Next project');
+  return <button type="button" className={styles.projectPreview} data-gallery-preview={direction}
+    aria-label={`${label}: ${work.name}`} title={work.name}
+    onClick={event => { event.stopPropagation(); onOpen(); }}>
+    <span className={styles.previewHex}>
+      <span className={styles.previewCrop}>
+        <Image src={work.poster} alt="" fill sizes="(max-width: 1024px) 96px, 128px" loading="lazy" />
+      </span>
+    </span>
+    <span className={styles.previewName}>{work.name}</span>
+  </button>;
+}
+
 /** Scroll moves the exhibits through one stationary viewport, and hands off to the studio introduction. */
 export default function GalleryWalkthrough({ projects, servicesCurves }: {
   projects: readonly GalleryWork[]; servicesCurves: boolean;
 }) {
   const scene = usePinnedScene();
   const lenis = useLenis();
+  const orientation = useGalleryHex();
   const { locale } = useLanguage(); const fr = locale === 'fr';
   const tr = usePublicCopy();
   const { runway, stage, active } = useDissolveStage();
@@ -163,6 +189,9 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
       surface.style.setProperty('--gallery-caption-width',`${layout.captionWidth}px`);
       surface.style.setProperty('--gallery-panel-top',`${layout.panelTop}%`);
       surface.style.setProperty('--gallery-panel-width',`${layout.panelWidth}px`);
+      surface.style.setProperty('--gallery-art-half-height', `${layout.panelHeight / 2}px`);
+      surface.style.setProperty('--gallery-caption-height', `${captionHeight}px`);
+      surface.style.setProperty('--gallery-preview-size', `${layout.previewSize}px`);
       surface.dataset.galleryAxis=layout.vertical?'vertical':'horizontal';
       surface.dataset.galleryCompact=String(layout.compact);
       surface.dataset.geometryReads=String(++reads);
@@ -256,7 +285,7 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
     const interrupt = (event: Event) => {
       if (event instanceof KeyboardEvent) {
         if (!['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
-        if (event.target instanceof Element && event.target.closest('[data-gallery-navigation], [data-work-filter]')) return;
+        if (event.target instanceof Element && event.target.closest('[data-gallery-navigation], [data-gallery-previews], [data-work-filter]')) return;
       }
       if (controller.target === null) return;
       controller.ticket++;
@@ -280,8 +309,7 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
     };
   }, [lenis]);
 
-  const move = (direction: -1 | 1) => {
-    const target = galleryStepTarget(currentProject.current, navigation.current.target, direction, projectCount);
+  const goTo = (target: number, focusProject = false) => {
     const ticket = ++navigation.current.ticket;
     navigation.current.target = target; setRequested(target); setPreviewError(false);
     setSelectedSlug(null);
@@ -291,7 +319,8 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
     };
     void prepareScreeningPosters(projects.slice(target, target + 1)).then(() => {
       if (ticket !== navigation.current.ticket) return;
-      const anchor = runway.current; if (!anchor) return;
+      const anchor = runway.current;
+      if (!anchor) { complete(); return; }
       const box = anchor.getBoundingClientRect();
       const about = target === projectCount ? document.getElementById('about') : null;
       const y = about
@@ -301,6 +330,11 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
         if (ticket !== navigation.current.ticket) return;
         complete();
         about?.focus({ preventScroll: true });
+        if (focusProject) requestAnimationFrame(() => {
+          if (ticket !== navigation.current.ticket) return;
+          const button = stage.current?.querySelector<HTMLButtonElement>(`[data-gallery-index="${target}"] button`);
+          if (button && !button.closest('[inert]')) button.focus({ preventScroll: true });
+        });
       };
       const distance = y - scrollY;
       const duration = galleryNavigationDuration(distance, innerHeight);
@@ -314,6 +348,9 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
     });
   };
 
+  const move = (direction: -1 | 1) => goTo(galleryStepTarget(currentProject.current, navigation.current.target, direction, projectCount));
+  const previous = projects[projectIndex - 1];
+  const next = projects[projectIndex + 1];
   const galleryDock = scene?.galleryDock;
   const galleryNavigation = <motion.nav className={styles.navigation} data-gallery-navigation data-island-contained={!!galleryDock} aria-busy={requested !== null} style={{ opacity: navOpacity }} aria-label={fr ? 'Parcourir les projets' : 'Browse the gallery'} inert={!walking} aria-hidden={!walking}>
           <button type="button" onClick={() => move(-1)} disabled={(requested ?? projectIndex) === 0} aria-label={tr('Previous works')}><ArrowLeft className={styles.horizontalArrow} aria-hidden="true" /><ArrowUp className={styles.verticalArrow} aria-hidden="true" /></button>
@@ -324,7 +361,8 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
   return <section id="selected-work" className={styles.section} data-gallery="compact" data-gallery-story data-nav-surface="light"
     data-scroll-title-skip data-curves={servicesCurves} aria-label={fr ? 'Nos réalisations' : 'Selected Work'}>
     <div ref={runway} className={styles.runway} data-gallery-runway style={{ '--gallery-runway': `${galleryRunwayScreens(projectCount) * 100}svh` } as CSSProperties}>
-      <ScenePortal><div ref={stage} className={styles.stage} data-scroll-title-skip data-dissolve-stage data-gallery-stage data-gallery-rows={projectCount} data-scene-chapter="work" data-walkthrough-pinned={pinned}
+      <ScenePortal><div ref={stage} className={styles.stage} data-scroll-title-skip data-dissolve-stage data-gallery-stage data-gallery-rows={projectCount} data-scene-chapter="work" data-walkthrough-pinned={pinned} data-gallery-hex={orientation}
+        style={{ '--gallery-hex-angle': orientation === 'flat' ? '30deg' : '0deg', '--gallery-window-hex': GALLERY_HEX[orientation] } as CSSProperties}
         onClick={() => { if (selectedSlug) setSelectedSlug(null); }}
         onKeyDown={event => { if (event.key === 'Escape' && selectedSlug) { setSelectedSlug(null); event.stopPropagation(); } }}>
         {!sharedPortal && <motion.header className={styles.header} data-gallery-title style={{ opacity: pinned ? titleOpacity : 1, transform: pinned ? 'translateY(-50%)' : 'none' }}>
@@ -344,6 +382,12 @@ export default function GalleryWalkthrough({ projects, servicesCurves }: {
                   active={active} current={index === projectIndex} onSelect={onSelect} />)}
             </div>
           </div>
+          {active && walking && projectCount > 1 &&
+            <motion.div className={styles.projectPreviews} data-gallery-previews style={{ opacity: navOpacity }}
+              role="group" aria-label={fr ? 'Projets voisins' : 'Adjacent projects'}>
+              {previous && <ProjectPreview work={previous} direction="previous" fr={fr} onOpen={() => goTo(projectIndex - 1, true)} />}
+              {next && <ProjectPreview work={next} direction="next" fr={fr} onOpen={() => goTo(projectIndex + 1, true)} />}
+            </motion.div>}
         </> : <div className={styles.staticGrid}>
           {projects.map(work => <button type="button" key={work.slug} data-static-project={work.slug} className={styles.staticProject} data-focused={selectedSlug === work.slug} data-dimmed={!!selectedSlug && selectedSlug !== work.slug}
             onClick={event => { event.stopPropagation(); event.currentTarget.focus({ preventScroll: true }); onSelect(work.slug); }} aria-label={`Focus work: ${work.name}`} aria-pressed={selectedSlug === work.slug}>

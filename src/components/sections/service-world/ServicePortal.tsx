@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { polygonIris, previewShape, PREVIEW_SHAPES, SHAPE_PREVIEW_EVENT } from '@/lib/shape-preview';
+import { useGalleryHex } from '@/lib/gallery-hex';
+import { polygonClip, polygonIris, polygonRim, previewShape, PREVIEW_SHAPES, SHAPE_PREVIEW_EVENT } from '@/lib/shape-preview';
 import { ScenePortal, usePinnedScene } from './PinnedScene';
 import { galleryLayout, galleryRingDiameter } from '../gallery-layout';
 import { serviceGalleryHandoff } from '../service-gallery-handoff';
@@ -14,6 +15,7 @@ const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 export default function ServicePortal() {
   const scene = usePinnedScene();
   const { locale } = useLanguage();
+  const rotation = useGalleryHex() === 'flat' ? Math.PI / 6 : 0;
   const [origin, setOrigin] = useState<'center' | 'above' | 'below'>('below');
   const switchOrigin = () => setOrigin(value => value === 'center' ? 'above' : value === 'above' ? 'below' : 'center');
   const ring = useRef<HTMLDivElement>(null);
@@ -62,7 +64,6 @@ export default function ServicePortal() {
       const lift = handoff.podiumLift;
       const shape = previewShape(document.documentElement.dataset.portalShape ?? null);
       const sides = shape ? PREVIEW_SHAPES[shape] : 0;
-      const rotation = shape === "hexagon-flat" ? Math.PI / 6 : 0;
       const startY = centered ? h * .48 : h * (fromBelow ? .70 : .26);
       const y = mix(startY, h * .48, lift);
       node.style.transform = `translate3d(${w / 2}px,${y}px,0) translate(-50%,-50%)`;
@@ -103,9 +104,12 @@ export default function ServicePortal() {
       document.removeEventListener('visibilitychange',schedule);
       window.removeEventListener(SHAPE_PREVIEW_EVENT, schedule);
     };
-  },[scene?.target,origin,locale]);
+  },[scene?.target,origin,locale,rotation]);
   if (!scene?.target) return null;
-  return <ScenePortal><div className={styles.space} data-service-portal data-scroll-title-skip>
+  return <ScenePortal><div className={styles.space} data-service-portal data-scroll-title-skip style={{
+    '--preview-portal-polygon': polygonClip(6, 50, 50, 50, '%', rotation),
+    '--preview-portal-edge': polygonRim(6, 48.5, rotation),
+  } as CSSProperties}>
     <div ref={ring} className={styles.carrier} data-service-podium data-disc-origin={origin}>
       <button ref={face} type="button" className={styles.ring} data-shape-portal-face onClick={switchOrigin}
         aria-label={locale==='fr'?'Changer l’entrée du portail':'Change the portal entrance'}>

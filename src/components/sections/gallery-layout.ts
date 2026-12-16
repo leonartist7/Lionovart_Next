@@ -29,12 +29,25 @@ export function galleryLayout(viewportWidth: number, height: number, contentWidt
   // Fit the four corners of a single artwork and its caption inside its circle.
   const textHeight = captionAllowance + captionGap;
   const diagonal = Math.max(textHeight, available - 1.5 * rem);
-  const panelWidth = Math.min(54 * rem, Math.max(5 * rem,
+  const desktopWidth = Math.min(54 * rem, Math.max(5 * rem,
     (Math.sqrt((1 + ratio ** 2) * diagonal ** 2 - textHeight ** 2) - ratio * textHeight) / (1 + ratio ** 2)));
   const panelTop = 48 - textHeight / 2 / height * 100;
+  const previewSize = Math.min(5.5 * rem, Math.max(3.5 * rem, height * .096));
+  const previewHeight = previewSize + (height > 700 ? 1.25 * rem : 0);
+  // Use the phone's width for artwork while reserving the areas above and below it.
+  const centerY = height * panelTop / 100;
+  const artworkHeight = 2 * Math.min(
+    centerY - 5.25 * rem - previewHeight - .5 * rem,
+    height - 5.75 * rem - centerY - textHeight - previewHeight - .5 * rem,
+  );
+  const phoneWidth = Math.min(contentWidth - 1.5 * rem, artworkHeight / ratio);
+  const tabletWidth = Math.min(contentWidth - 12 * rem, (height - 13 * rem) / ratio);
+  const panelWidth = vertical
+    ? Math.max(5 * rem, Math.min(42 * rem, viewportWidth <= 700 ? phoneWidth : tabletWidth))
+    : desktopWidth;
   const gatherY = height * .48 + (height * panelTop / 100 - height * .48) / GALLERY_ENTRY_PROJECTION;
   return { vertical, compact, panelWidth, panelTop, captionAllowance, captionGap,
-    captionWidth: panelWidth, gatherY, y: 0 };
+    captionWidth: panelWidth, panelHeight: panelWidth * ratio, previewSize, gatherY, y: 0 };
 }
 
 export function galleryRingDiameter(layout: ReturnType<typeof galleryLayout>, captionHeight = layout.captionAllowance) {

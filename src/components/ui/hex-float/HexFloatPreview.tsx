@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { EffectAppearance } from "@/components/canvasui/effect-appearance";
 import { usePathname } from "next/navigation";
+import { selectGalleryHex, useGalleryHex } from "@/lib/gallery-hex";
 import { readRegions, regionSelector, type Region } from "./regions";
 import { useLanguage } from "@/contexts/LanguageContext";
 import styles from "./HexFloatCanvas.module.css";
@@ -123,6 +124,8 @@ const options = [
 
 export default function HexFloatPreview() {
   const path = usePathname() ?? "/";
+  const galleryHex = useGalleryHex();
+  const homepage = path === "/" || /^\/(en|fr)\/?$/.test(path);
   const snapshot = useSyncExternalStore(subscribe, settingsSnapshot, () => "");
   const settings = new URLSearchParams(snapshot);
   const mode = modes.find(item => item === settings.get("hexFloat")) ?? "off";
@@ -209,6 +212,18 @@ export default function HexFloatPreview() {
             ))}
           </div>
         </fieldset>
+        {homepage && <fieldset className={styles.custom}>
+          <legend>{french ? "Hexagones des réalisations" : "Selected Work hexagons"}</legend>
+          <div className={styles.options}>
+            {([["vertical", "Vertical sides", "Côtés verticaux"], ["flat", "Flat bottom", "Base horizontale"]] as const).map(([value, en, fr]) => (
+              <label key={value}>
+                <input type="radio" name={panelId + "-gallery-hex"} value={value}
+                  checked={galleryHex === value} onChange={() => selectGalleryHex(value)} />
+                <span>{french ? fr : en}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>}
         <AppearanceControls appearance={appearance} defaultColor={defaultColors[effect]} french={french} onChange={changeAppearance} />
         {mode === "custom" && <fieldset className={styles.custom}>
           <legend>{french ? "Sections de cette page" : "Sections on this page"}</legend>
