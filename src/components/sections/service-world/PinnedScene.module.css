@@ -46,8 +46,6 @@
 .layers :global([data-scene-opening][data-card-handoff-active=true] [data-opening-transition]) { pointer-events:none !important; }
 
 /* The carried media remains on top while the first gallery exhibit arrives underneath. */
-.layers :global([data-scene-opening][data-gallery-transport=true]) { z-index: 7; }
 /* Only the transported service artwork belongs above the gallery. */
-.layers :global([data-scene-opening][data-gallery-transport=true] .opening-hero-layer),
-.layers :global([data-scene-opening][data-gallery-transport=true] .opening-work-layer) { visibility: hidden; }
-.layers :global([data-scene-opening][data-gallery-transport=true] [data-persistent-service-slot]) { visibility: visible; }
+.layers :global([data-scene-opening][data-gallery-transport=true]) { z-index: 7; visibility: hidden; }
+.layers :global([data-scene-opening][data-gallery-transport=true] [data-persistent-service-slot]) { visibility: visible; clip-path: inset(0); }
