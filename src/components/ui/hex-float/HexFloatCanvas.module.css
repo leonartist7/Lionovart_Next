@@ -7,8 +7,8 @@
   pointer-events: none;
 }
 
-:global([data-hex-background-host]) { isolation: isolate; }
-:global([data-hex-background-host="static"]) { position: relative; }
+.host { isolation: isolate; }
+.staticHost { position: relative; }
 
 .layer {
   position: absolute;

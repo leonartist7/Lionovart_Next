@@ -16,6 +16,7 @@ export function createBackgroundLayers(source: HTMLCanvasElement) {
 
   function remove(host: HTMLElement, layer: Layer) {
     layer.container.remove();
+    host.classList.remove(styles.host, styles.staticHost);
     host.removeAttribute("data-hex-background-host");
     layers.delete(host);
   }
@@ -44,7 +45,9 @@ export function createBackgroundLayers(source: HTMLCanvasElement) {
           container.setAttribute("aria-hidden", "true");
           canvas.className = styles.laterals;
           container.append(canvas);
-          host.setAttribute("data-hex-background-host", getComputedStyle(host).position === "static" ? "static" : "positioned");
+          if (getComputedStyle(host).position === "static") host.classList.add(styles.staticHost);
+          host.classList.add(styles.host);
+          host.setAttribute("data-hex-background-host", "");
           host.prepend(container);
           layer = { container, canvas, context, bands: visible };
           layers.set(host, layer);
