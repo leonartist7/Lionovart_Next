@@ -277,6 +277,11 @@ export default function CardsServicesTransition({ children }: { children: ReactN
             slot.style.width=`${desired.width}px`;slot.style.height=`${desired.height}px`;
             slot.style.transform=`translate(-50%,-50%) scale(${1/totalX},${1/totalY})`;
             slot.style.opacity=String(pose.serviceReveal);
+            if (carrying && gallery && landing && landing.height > 1) {
+              slot.style.setProperty('--handoff-frame-ratio', String(mix(16 / 9, landing.width / landing.height, gallery.settle)));
+            } else {
+              slot.style.removeProperty('--handoff-frame-ratio');
+            }
             const interactive=pose.serviceCopy>.8&&services?.dataset.chapterActive==='true';
             slot.inert=!interactive;slot.style.pointerEvents=interactive?'auto':'none';
           }

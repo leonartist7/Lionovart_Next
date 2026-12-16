@@ -41,7 +41,7 @@ export default function ServicePortal() {
         node.dataset.geometryReads = String(++reads);
         dirty = false;
       }
-      const { h, w, diameter, top } = geometry;
+      const { h, w, top } = geometry;
       const handoff = serviceGalleryHandoff(top-scrollY,h);
       const centered = origin === 'center', fromBelow = origin === 'below';
       const visible = handoff.progress > .23 && handoff.progress < .999;
