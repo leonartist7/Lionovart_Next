@@ -38,6 +38,8 @@ export default function BrandInterlude() {
     <ScenePortal>
       <div ref={stage} role="region" aria-labelledby={title} className={styles.chapter}
         data-scene-chapter="interlude" data-brand-statement data-nav-surface="light">
+        <span aria-hidden="true" className={styles.die} />
+        <span aria-hidden="true" className={styles.proof} />
         <div className={styles.copy}>
           <h2 id={title}>
             {french ? 'Votre marque fait une promesse.' : 'Your brand makes the promise.'}{' '}
