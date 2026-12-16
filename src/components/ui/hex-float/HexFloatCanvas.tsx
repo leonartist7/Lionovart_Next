@@ -14,7 +14,7 @@ type Scope = { mode: ActiveMode; regions: Region[]; selected: Set<string> };
 function pinnedHost(id: string) {
   switch (id) {
     case "hero": return document.querySelector<HTMLElement>(".lion-hero");
-    case "studio": return document.querySelector<HTMLElement>("[data-opening-cards-layer]");
+    case "studio": return document.querySelector<HTMLElement>("[data-pinned=true] [data-world-environment]") ?? document.querySelector<HTMLElement>("[data-opening-cards-layer]");
     case "services": return document.querySelector<HTMLElement>("[data-services-arrival-layer]") ?? document.querySelector<HTMLElement>("[data-services-stage]");
     case "work": return document.querySelector<HTMLElement>("[data-gallery-lighting]") ?? document.querySelector<HTMLElement>("[data-gallery-stage]");
   }
@@ -22,6 +22,9 @@ function pinnedHost(id: string) {
 
 function backgroundHost(node: HTMLElement, id: string) {
   if (id === "studio") return node.querySelector<HTMLElement>("[data-opening-work]") ?? node;
+  if (id === "results" && node.matches("[data-brands-scroll-scene]")) {
+    return node.querySelector<HTMLElement>("[data-hex-results-surface]") ?? node;
+  }
   if (id === "footer") return node.querySelector<HTMLElement>("#footer-finale") ?? node;
   return pinnedHost(id) ?? node;
 }
@@ -38,14 +41,16 @@ function visibleBands(height: number, scope: Scope, cornerWidth: number): Backgr
   const pinnedChapter = document.querySelector<HTMLElement>("[data-pinned=true] [data-active-chapter]");
   for (const { node, id, tone } of scope.regions) {
     if (!node.isConnected || node.closest("[inert]")) continue;
-    const rect = node.getBoundingClientRect();
+    const surface = node.matches("[data-brands-scroll-scene]") ? backgroundHost(node, id) : node;
+    const rect = surface.getBoundingClientRect();
     if (rect.height <= 0 || rect.width <= 0 || rect.bottom <= top || rect.top >= height) continue;
     const style = getComputedStyle(node);
     if (style.visibility !== "visible" || Number(style.opacity) < .02) continue;
     let section = id;
     if (node.dataset.openingMode === "pinned" && document.querySelector("[data-opening-hero][inert]")) section = "studio";
-    const host = backgroundHost(node, section);
-    const band = { id: section, host, tone, top: Math.max(rect.top, top) / height, bottom: Math.min(rect.bottom, height) / height };
+    const host = surface !== node ? surface : backgroundHost(node, section);
+    const currentTone = node.dataset.navSurface;
+    const band = { id: section, host, tone: currentTone === "light" || currentTone === "dark" ? currentTone : tone, top: Math.max(rect.top, top) / height, bottom: Math.min(rect.bottom, height) / height };
     // A sticky curtain footer sits behind the scrolling main content.
     if (node.tagName === "FOOTER" && style.position === "sticky") surfaces.splice(scope.mode !== "custom" && page ? 1 : 0, 0, band);
     else surfaces.push(band);

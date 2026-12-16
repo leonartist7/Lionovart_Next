@@ -54,6 +54,7 @@ export default function PinnedScene({ children, environment }: { children: React
     let galleryBounds: { top: number; height: number } | null = null;
     let galleryCount = 0;
     let media: HTMLElement | null = null;
+    let persistent = false;
     let gatherOffset = 0;
     const bounds = new Map<Chapter, { top: number; bottom: number }>();
     const activeStates = new WeakMap<HTMLElement, boolean>();
@@ -75,7 +76,8 @@ export default function PinnedScene({ children, environment }: { children: React
       const rootRem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const layout = galleryLayout(innerWidth, innerHeight, document.documentElement.clientWidth, rootRem);
       media = target.querySelector<HTMLElement>('[data-services-stage] [data-service-media]');
-      if (media) {
+      persistent = !!media?.querySelector('[data-persistent-frames=true]');
+      if (media && !persistent) {
         const frame = (media.querySelector('[data-position=center] [data-service-frame-target], [data-position=center] [data-screening-media]') ?? media).getBoundingClientRect();
         const previousY = Number.parseFloat(media.style.translate.split(' ')[1]) || 0;
         gatherOffset = layout.gatherY - (frame.y + frame.height / 2 - previousY);
@@ -103,10 +105,11 @@ export default function PinnedScene({ children, environment }: { children: React
           opacity = (entering ? Number(Math.max(opening.serviceReveal, opening.expertise) > 0) : chapterOpacity(top, Math.max(bottom, innerHeight), innerHeight)) * handoff.services;
           surface.style.setProperty('--service-gallery-copy', String(handoff.serviceCopy));
           surface.dataset.galleryGathering = String(handoff.progress > 0);
+          surface.dataset.galleryOrbit = String(!persistent && handoff.progress > 0);
           surface.style.setProperty('--service-gallery-gather', String(handoff.gather));
           surface.style.setProperty('--service-gallery-rear', String(handoff.serviceRear));
           surface.style.setProperty('--service-gallery-release', String(handoff.spread));
-          if (media) {
+          if (media && !persistent) {
             media.style.translate = `0 ${gatherOffset * handoff.gather}px`;
             media.style.removeProperty('scale');
           }
@@ -137,7 +140,7 @@ export default function PinnedScene({ children, environment }: { children: React
       const travel = galleryBounds && galleryCount > 1
         ? galleryTravel(galleryProgress(galleryBounds.top - y, galleryBounds.height, innerHeight), galleryCount) / GALLERY_DEPTH_STEP
         : 0;
-      reveal.update(opening?.progress ?? 0, handoff?.progress ?? 0, travel, galleryCount);
+      reveal.update(opening?.progress ?? 0, handoff?.artwork ?? 0, travel, galleryCount);
       if (targetRef.current) targetRef.current.dataset.activeChapter = current;
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };

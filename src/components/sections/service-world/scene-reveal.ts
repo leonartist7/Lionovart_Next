@@ -161,7 +161,7 @@ export function createSceneReveal(root: HTMLElement) {
       if (!from || box.width < 2 || box.height < 2 || box.bottom < 0 ||
           box.top > innerHeight || origin.bottom <= 0 || origin.top >= innerHeight) { hide(); return; }
       const frameLimit = kind === 'project' ? (coarse.matches ? 640 : 1040) : fullStage ? 1280 : 1440;
-      const pixelRatio = kind === 'project' ? (coarse.matches ? 1 : 1.35) : fullStage ? 1 : 1.5;
+      const pixelRatio = kind === 'project' ? (coarse.matches ? 1 : 1.35) : fullStage || coarse.matches ? 1 : 1.5;
       const ratio = Math.min(devicePixelRatio || 1, pixelRatio, frameLimit / Math.max(box.width, box.height));
       const w = Math.max(1, Math.round(box.width * ratio));
       const h = Math.max(1, Math.round(box.height * ratio));
@@ -213,7 +213,7 @@ export function createSceneReveal(root: HTMLElement) {
     host.dataset.actyReveal=next;host.setAttribute('aria-hidden','true');host.inert=true;host.hidden=true;
     host.style.cssText = next === 'cards'
       ? 'position:absolute;z-index:1;pointer-events:none;overflow:hidden'
-      : 'position:absolute;z-index:5;pointer-events:none;overflow:hidden;border-radius:4px';
+      : `position:absolute;z-index:${next === 'gallery' ? 8 : 5};pointer-events:none;overflow:hidden;border-radius:4px`;
     still=document.createElement('canvas');gpu=canvas;layer=host;
     for(const child of [still,gpu])child.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     gpu.hidden=true;host.append(still,gpu);root.append(host);
@@ -230,16 +230,16 @@ export function createSceneReveal(root: HTMLElement) {
   root.addEventListener('playing', schedule, true);
   root.addEventListener('load', schedule, true);
   return {
-    update(opening: number, doorway: number, travel: number, count: number) {
+    update(opening: number, artwork: number, travel: number, count: number) {
       const next: Kind | null = opening > .51 && opening < .92 ? 'cards'
-        : doorway > .49 && doorway < .96 ? 'gallery'
+        : artwork > 0 && artwork < 1 ? 'gallery'
         : travel > .10 && travel < count - .70 && count > 1 && !network?.saveData ? 'project' : null;
       if(!next || reduced.matches || document.hidden){if(kind)clear();failed=false;return;}
       if(failed)return;
       if(next!==kind)start(next);
       pair = next === 'project' ? galleryProjectReveal(travel, count) : null;
       p = next === 'cards' ? ease(clamp((opening - .54) / .34))
-        : next === 'gallery' ? ease(clamp((doorway - .62) / .28)) : pair?.progress ?? 0;
+        : next === 'gallery' ? artwork : pair?.progress ?? 0;
       schedule();
     },
     dispose() {

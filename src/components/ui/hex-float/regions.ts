@@ -13,8 +13,10 @@ const chapters = [
   ["#selected-work", "work", "Selected Work", "Réalisations", "light"],
   ["#about", "about", "About", "À propos", "light"],
   ["[data-process-journey]", "process", "Process", "Processus", "light"],
-  ["#client-experience", "results", "Client results", "Résultats clients", "dark"],
-  ["#closing-studio", "contact", "Closing invitation", "Invitation finale", "dark"],
+  ["#testimonials", "results", "Client results", "Résultats clients", "dark"],
+  ["#client-results", "results", "Client results", "Résultats clients", "light"],
+  ["[data-brands-scroll-scene]", "results", "Client results", "Résultats clients", "light"],
+  ["#closing-cta", "contact", "Closing invitation", "Invitation finale", "dark"],
 ] as const;
 
 export const regionSelector = "main, section, footer, [data-nav-surface], [data-art-directed], [data-opening-cards-layer], [data-card-exit], [data-process-journey]";

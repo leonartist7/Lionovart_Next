@@ -1,4 +1,4 @@
-import type { cardHandoff } from './card-handoff';
+import type { cardTransportPose } from './card-handoff';
 export type CardRect = { x: number; y: number; width: number; height: number };
 const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 const blend = (a: CardRect, b: CardRect, p: number): CardRect => ({
@@ -6,7 +6,7 @@ const blend = (a: CardRect, b: CardRect, p: number): CardRect => ({
 });
 /** The original frames meet at the service anchor, then spread to the live service orbit. */
 export function cardTransportRect(source: CardRect, sourceCenter: CardRect, service: CardRect,
-  serviceCenter: CardRect, pose: ReturnType<typeof cardHandoff>, portrait = false) {
+  serviceCenter: CardRect, pose: ReturnType<typeof cardTransportPose>, portrait = false) {
   if (portrait) {
     const gathered = { ...sourceCenter, x: serviceCenter.x, y: serviceCenter.y };
     return blend(blend(blend(source, gathered, pose.gather), serviceCenter, pose.reshape), service, pose.spread);

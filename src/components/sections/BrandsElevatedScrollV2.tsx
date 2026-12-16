@@ -164,8 +164,8 @@ export default function BrandsElevatedScrollV2() {
       style={{ background: "linear-gradient(to bottom, var(--site-surface-light) 0% 45%, var(--site-surface-closing) 55% 100%)" }}
       aria-label={tr("Brands elevated — selected client results")}
     >
-      <div className="sticky top-0 h-[100dvh] min-h-[100svh] overflow-hidden bg-bg-surface-light">
-        <motion.div className="pointer-events-none absolute inset-0 bg-bg-closing" style={{ opacity: active ? black : black.get() }} aria-hidden />
+      <div data-hex-results-surface className={`${styles.surface} sticky top-0 h-[100dvh] min-h-[100svh] overflow-hidden bg-bg-surface-light`}>
+        <motion.div className={`${styles.wash} pointer-events-none absolute inset-0 bg-bg-closing`} style={{ opacity: active ? black : black.get() }} aria-hidden />
         <Title progress={scrollYProgress} active={active} />
         <div className={`absolute inset-0 z-10 hidden md:block ${styles.cardPlane}`}>
           {CARDS.map((card, i) => <ProofCard key={card.id} card={card} layout={DESKTOP[i]} progress={scrollYProgress} reduced={reduced} active={active} />)}

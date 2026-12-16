@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { usePinnedScene } from './service-world/PinnedScene';
-import { STORY_STATIC_QUERY } from './gallery-layout';
+import { STORY_GALLERY_BREAKPOINT, STORY_STATIC_QUERY } from './gallery-layout';
 import { cardBridgeFrame, type BridgeFrame } from './card-bridge';
 import { cardReadingStack, cardTransportRect, type CardRect } from './card-transport';
 import { serviceGalleryHandoff } from './service-gallery-handoff';
@@ -52,6 +52,10 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     const ambient = node.querySelector<HTMLElement>('[data-opening-ambient]');
     const media = matchMedia(STORY_STATIC_QUERY);
     let frame = 0, dirty = true;
+    let galleryRunway: HTMLElement | null = null;
+    let galleryDocTop: number | undefined;
+    let galleryMedia: HTMLElement | null = null;
+    let galleryFrame: CardRect | undefined;
     let sources: { node:HTMLElement; base:BridgeFrame; reading:CardRect; label:ReadingLabel; unit:number; objectWidth:number; objectInset:number }[] = [];
     const mix = (a:number,b:number,p:number) => a+(b-a)*p;
     const rect = (node:Element):CardRect => { const r=node.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,height:r.height}; };
@@ -87,8 +91,15 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       }
       const pose = cardHandoff(bounds.top, bounds.height, innerHeight);
       if (!isStatic && restorePose.current === null && pendingPose.current === null) readingPose.current = pose.progress > .02 && pose.progress < .995 ? pose.progress : null;
-      const gallery = world?.querySelector('[data-gallery-runway]')?.getBoundingClientRect();
-      const remaining = gallery ? serviceGalleryHandoff(gallery.top,innerHeight).services : 1;
+      if (dirty || !galleryRunway?.isConnected) {
+        galleryRunway = world?.querySelector<HTMLElement>('[data-gallery-runway]') ?? null;
+        galleryDocTop = galleryRunway ? scrollY + galleryRunway.getBoundingClientRect().top : undefined;
+      }
+      const gallery = galleryDocTop === undefined ? null : serviceGalleryHandoff(galleryDocTop - scrollY, innerHeight);
+      const remaining = gallery?.services ?? 1;
+      const carrying = !isStatic && !!gallery && gallery.progress > 0 && remaining > .001;
+      node.dataset.galleryTransport = String(carrying);
+      if (galleryRunway && gallery) galleryRunway.dataset.serviceHandoff = gallery.progress.toFixed(3);
       node.style.opacity = isStatic ? '1' : String(remaining);
       const letteringLayer=scene?.target?.querySelector<HTMLElement>('[data-card-lettering-layer]');
       const identities=[...(letteringLayer?.querySelectorAll<HTMLElement>('[data-card-identity]') ?? [])];
@@ -142,6 +153,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
         });
         dirty = true;
       } else {
+        const needsGalleryMeasure = dirty;
         if (dirty || sources.some((source,index)=>source.node!==panes[index])) {
           panes.forEach(clear);
           const pointer=node.querySelector<HTMLElement>('[data-opening-pointer]');
@@ -175,6 +187,10 @@ export default function CardsServicesTransition({ children }: { children: ReactN
           if(sources.some(({base})=>base.width<=1||base.height<=1)) return;
           dirty = false;
         }
+        if (carrying && (galleryFrame === undefined || !galleryMedia?.isConnected || needsGalleryMeasure)) {
+          galleryMedia = scene?.target?.querySelector<HTMLElement>('[data-gallery-index="0"] [data-screening-media]') ?? null;
+          galleryFrame = galleryMedia ? rect(galleryMedia) : undefined;
+        }
         // Read all live target geometry before writing any frame. These targets
         // never paint artwork; the original three opening panes are the cards.
         const destination = targets.map(target => ({
@@ -188,7 +204,21 @@ export default function CardsServicesTransition({ children }: { children: ReactN
         }));
         const leader=reading[portrait ? 0 : 1];
         const units=sources.map(source=>source.unit);
-        const desiredFrames=reading.map((source,index)=>cardTransportRect(source,leader,destination[index].rect,center.rect,pose,portrait));
+        const landing = galleryFrame;
+        const galleryVertical = innerWidth <= STORY_GALLERY_BREAKPOINT;
+        const desiredFrames = reading.map((source, index) => {
+          const service = destination[index];
+          if (!carrying || !gallery || !landing || landing.width <= 1 || landing.height <= 1) {
+            return cardTransportRect(source, leader, service.rect, center.rect, pose, portrait);
+          }
+          const side = Math.sign(service.rect.x - center.rect.x);
+          const released = service.selected ? landing : {
+            ...landing,
+            x: landing.x + (galleryVertical ? 0 : side * landing.width * .66),
+            y: landing.y + (galleryVertical ? side * landing.height * .76 : 0),
+          };
+          return cardTransportRect(service.rect, center.rect, released, landing, gallery, galleryVertical);
+        });
         const letters = desiredFrames.map((desired, index) => {
           const reading = sources[index].label;
           const merged = cardLettering(desired.width, desired.height, units, index, pose.assembly, portrait);
@@ -205,7 +235,8 @@ export default function CardsServicesTransition({ children }: { children: ReactN
           pane.style.setProperty('--handoff-x',`${fitted.x}px`);
           pane.style.setProperty('--handoff-y',`${fitted.y}px`);
           pane.style.setProperty('--handoff-scale',`${fitted.sx} ${fitted.sy}`);
-          pane.style.setProperty('--handoff-depth',String(1+((target.selected?1:target.opacity)-1)*pose.spread));
+          const serviceDepth = 1 + ((target.selected ? 1 : target.opacity) - 1) * pose.spread;
+          pane.style.setProperty('--handoff-depth', String(carrying && !target.selected ? serviceDepth * (gallery?.serviceRear ?? 1) : serviceDepth));
           pane.style.setProperty('--handoff-material',String(1 - pose.serviceReveal));
           pane.style.setProperty('--handoff-white',String(pose.white));
           pane.style.setProperty('--handoff-assembly',String(pose.assembly));
@@ -302,6 +333,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     world?.querySelectorAll('[data-service-frame-target]').forEach(target=>geometry.observe(target));
     window.addEventListener('scroll', scrolling, { passive: true }); window.addEventListener('resize', resize);
     window.addEventListener('lionovart:service-pose',schedule);
+    window.addEventListener('lionovart:story-layout',resize);
     media.addEventListener('change', resize); document.fonts.addEventListener('loadingdone',resize); void document.fonts.ready.then(resize); sync();
     return () => {
       world?.querySelector<HTMLElement>('[data-services-stage]')?.style.removeProperty('--service-opening-copy');
@@ -309,10 +341,13 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       world?.querySelector<HTMLElement>('[data-services-stage]')?.style.removeProperty('--service-opening-sides');
       sources.forEach(({node:pane})=>clear(pane));
       node.style.opacity = ''; node.inert = false; delete node.dataset.cardHandoffActive; delete node.dataset.cardReadingInteractive;
-      node.style.removeProperty('--handoff-ambient'); if(ambient)ambient.style.visibility='';
+      node.style.removeProperty('--handoff-ambient'); delete node.dataset.galleryTransport;
+      if (galleryRunway) delete galleryRunway.dataset.serviceHandoff;
+      if(ambient)ambient.style.visibility='';
       cancelAnimationFrame(frame); observer.disconnect(); geometry.disconnect(); parentGeometry.disconnect(); replacements.disconnect();
       window.removeEventListener('scroll', scrolling); window.removeEventListener('resize', resize);
-      window.removeEventListener('lionovart:service-pose',schedule);media.removeEventListener('change', resize); document.fonts.removeEventListener('loadingdone',resize);
+      window.removeEventListener('lionovart:service-pose',schedule);
+      window.removeEventListener('lionovart:story-layout',resize);media.removeEventListener('change', resize); document.fonts.removeEventListener('loadingdone',resize);
     };
   }, [scene?.target, scene?.staticLayout, scene?.cardSlots]);
   return <div className={styles.cardTransition} data-card-transition data-scroll-manual>

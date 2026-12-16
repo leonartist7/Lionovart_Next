@@ -5,7 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { polygonIris, previewShape, PREVIEW_SHAPES, SHAPE_PREVIEW_EVENT } from '@/lib/shape-preview';
 import { ScenePortal, usePinnedScene } from './PinnedScene';
 import { galleryLayout, galleryRingDiameter } from '../gallery-layout';
-import { doorwayZoom, serviceGalleryHandoff } from '../service-gallery-handoff';
+import { serviceGalleryHandoff } from '../service-gallery-handoff';
 import styles from './ServicePortal.module.css';
 
 const mix = (a: number, b: number, p: number) => a + (b - a) * p;
@@ -26,7 +26,7 @@ export default function ServicePortal() {
     const gallery = world?.querySelector<HTMLElement>('[data-gallery-runway]');
     if (!gallery) return;
     let frame = 0, disposed = false, dirty = true, reads = 0;
-    let geometry = { h: innerHeight, w: innerWidth, diameter: 1, cover: 1, top: 0, rem: 16 };
+    let geometry = { h: innerHeight, w: innerWidth, diameter: 1, top: 0 };
     const sync = () => {
       frame = 0;
       if (document.hidden) return;
@@ -36,15 +36,12 @@ export default function ServicePortal() {
         const g = gallery.getBoundingClientRect();
         const layout = galleryLayout(innerWidth, h, w, rem);
         const diameter = galleryRingDiameter(layout);
-        const artworkReach = layout.panelWidth * (layout.vertical ? .75 : 11 / 16) / 2
-          + Math.abs(h * (layout.panelTop / 100 - .48));
-        const cover = 2 * Math.hypot(layout.panelWidth / 2, artworkReach);
-        geometry = { h, w, diameter, cover, rem, top: scrollY + g.top };
+        geometry = { h, w, diameter, top: scrollY + g.top };
         node.style.width = `${diameter}px`;
         node.dataset.geometryReads = String(++reads);
         dirty = false;
       }
-      const { h, w, diameter, cover, top, rem } = geometry;
+      const { h, w, diameter, top } = geometry;
       const handoff = serviceGalleryHandoff(top-scrollY,h);
       const centered = origin === 'center', fromBelow = origin === 'below';
       const visible = handoff.progress > .23 && handoff.progress < .999;
@@ -62,21 +59,15 @@ export default function ServicePortal() {
         }
         return;
       }
-      const lift = handoff.podiumLift, pass = handoff.portalPass;
+      const lift = handoff.podiumLift;
       const shape = previewShape(document.documentElement.dataset.portalShape ?? null);
       const sides = shape ? PREVIEW_SHAPES[shape] : 0;
       const rotation = shape === "hexagon-flat" ? Math.PI / 6 : 0;
-      const aperture = sides ? cover / Math.cos(Math.PI / 6) : cover;
-      const door = Math.max(Math.min(w * 1.16, h * .99), aperture * 1.08);
-      const y = mix(fromBelow ? h * 1.08 : Math.max(3.75 * rem, h * .08), h * .48, lift);
-      const size = mix(door, diameter, pass);
-      const zoom = doorwayZoom(handoff.progress);
-      // Both entrance paths advance in positive depth as the aperture opens.
-      node.style.transform = centered
-        ? `translate3d(${w/2}px,${h*.48}px,${zoom.z}px) translate(-50%,-50%) scale(${size / diameter * zoom.size})`
-        : `translate3d(${w/2}px,${y}px,${850*pass}px) translate(-50%,-50%) scale(${size/diameter})`;
+      const startY = centered ? h * .48 : h * (fromBelow ? .70 : .26);
+      const y = mix(startY, h * .48, lift);
+      node.style.transform = `translate3d(${w / 2}px,${y}px,0) translate(-50%,-50%)`;
       const entry = Math.min(1, (handoff.progress - .23) / .12);
-      node.style.opacity = String(entry * entry * (3 - 2 * entry));
+      node.style.opacity = String(entry * entry * (3 - 2 * entry) * handoff.services);
       if (face.current) face.current.style.transform = `rotateX(${centered ? 0 : (fromBelow ? 1 : -1)*78*(1-handoff.podiumFace)}deg)`;
       if (fill.current) {
         const hole = handoff.portalOpen*72;
@@ -119,11 +110,11 @@ export default function ServicePortal() {
       <button ref={face} type="button" className={styles.ring} data-shape-portal-face onClick={switchOrigin}
         aria-label={locale==='fr'?'Changer l’entrée du portail':'Change the portal entrance'}>
         <span ref={fill} className={styles.fill} data-shape-portal-fill />
-        <span ref={invitation} className={styles.invitation} data-gallery-title aria-hidden="true">
-          <span className={styles.invitationLead} data-invitation-lead>{locale==='fr'?'Entrez dans l’univers':'Step inside'}</span>
-          <span role="heading" aria-level={2} id="selected-work-heading" className={styles.invitationWork} data-invitation-work>{locale==='fr'?'de nos réalisations':'our selected work'}</span>
-        </span>
       </button>
     </div>
+    <span ref={invitation} className={styles.invitation} data-gallery-title aria-hidden="true">
+      <span className={styles.invitationLead} data-invitation-lead>{locale==='fr'?'Entrez dans l’univers':'Step inside'}</span>
+      <span role="heading" aria-level={2} id="selected-work-heading" className={styles.invitationWork} data-invitation-work>{locale==='fr'?'de nos réalisations':'our selected work'}</span>
+    </span>
   </div></ScenePortal>;
 }
