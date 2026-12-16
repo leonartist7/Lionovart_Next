@@ -145,9 +145,14 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, tr
       if (!canvas || !renderer) return;
       const height = Math.max(canvas.clientHeight, 1);
       const phone = canvas.clientWidth < 700;
-      bands = visibleBands(height, scope.current, phone ? .43 : .37);
-      canvas.dataset.hexFloatSurfaces = [...new Set(bands.map(band => band.tone))].join(" ");
       const shimmer = treatment === "shimmer";
+      bands = visibleBands(height, scope.current, phone ? .43 : .37);
+      if (phone && effect === "float") {
+        const darkEdgeWidth = shimmer ? .175 : .20;
+        bands = bands.map(band => band.tone === "dark" && band.edgeWidth === undefined
+          ? { ...band, edgeWidth: darkEdgeWidth } : band);
+      }
+      canvas.dataset.hexFloatSurfaces = [...new Set(bands.map(band => band.tone))].join(" ");
       sideWidth = phone ? (shimmer ? .115 : .16) : (shimmer ? .23 : .31);
       const strength = shimmer ? .72 : 1;
       layers.sync(bands, sideWidth, latestAppearance.current.opacity * strength);
@@ -165,7 +170,7 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, tr
       if (band.placement === "bottom-corners") {
         return Math.hypot(side / (band.edgeWidth ?? sideWidth), (1 - row) / servicesCornerHeight) < .86;
       }
-      return !hover || side <= sideWidth * .72;
+      return !hover || side <= (band.edgeWidth ?? sideWidth) * .72;
     }
 
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
@@ -238,7 +243,7 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, tr
       layers.clear();
       renderer.destroy();
     };
-  }, [createRenderer, treatment]);
+  }, [createRenderer, effect, treatment]);
 
   return <canvas ref={ref} className={styles.source} data-hex-float={mode} data-hex-effect={effect} aria-hidden="true" />;
 }

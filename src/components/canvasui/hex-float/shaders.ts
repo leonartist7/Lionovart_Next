@@ -193,6 +193,7 @@ vec4 shade (vec2 sUv) {
 
   float fc = smoothstep(0.18, 0.85, fCell);
 
+  float bevel = 0.0;
   if (onTop) {
     vec2 lp = p.xy - center;
     float e = hwc - hexDist(lp);
@@ -202,8 +203,8 @@ vec4 shade (vec2 sUv) {
       float a2 = abs(dot(lp, N2));
       vec2 dir = ax > a1 && ax > a2 ? N0 : (a1 > a2 ? N1 : N2);
       dir *= sign(dot(lp, dir));
-      float k = (1.0 - smoothstep(0.0, max(bevW, 1.0e-4), e)) * (1.0 - fc);
-      n = normalize(mix(vec3(0.0, 0.0, -1.0), vec3(dir * 0.85, -0.6), k));
+      bevel = 1.0 - smoothstep(0.0, max(bevW, 1.0e-4), e);
+      n = normalize(mix(vec3(0.0, 0.0, -1.0), vec3(dir * 0.85, -0.6), bevel * (1.0 - fc)));
     }
   }
 
@@ -217,6 +218,14 @@ vec4 shade (vec2 sUv) {
   vec3 gold = mix(vec3(0.92, 0.77, 0.60), vec3(0.18, 0.14, 0.11), uLightSurface);
   gold = mix(gold, uTint * mix(1.0, 0.48, uLightSurface), uHasTint);
   vec3 iridescence = 1.0 + uIrid * 0.22 * cos(vec3(0.0, 2.094, 4.188) + p.x + p.y);
+  if (uLightSurface < 0.5) {
+    // A soft face and a lit bevel keep the tiles readable between reflections.
+    float rim = onTop ? bevel : 0.62;
+    float rimLight = rim * (0.29 + 0.06 * max(dot(n, Ld), 0.0));
+    float brightness = clamp(0.09 + light * 0.78 + rimLight, 0.0, 0.78);
+    vec3 metal = min(gold * iridescence, vec3(1.0));
+    return vec4(metal * brightness, brightness) * (1.0 - fc);
+  }
   float alpha = clamp(light + edge, 0.0, 0.8) * (1.0 - fc);
   return vec4(min(gold * iridescence * light * (1.0 - fc), vec3(alpha)), alpha);
 }

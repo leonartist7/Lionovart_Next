@@ -66,7 +66,8 @@ export function createBackgroundLayers(source: HTMLCanvasElement) {
         style.width = `${source.clientWidth}px`;
         style.height = `${source.clientHeight}px`;
         style.opacity = String(opacity);
-        style.setProperty("--hex-edge", `${(cornerBand?.edgeWidth ?? edgeWidth) * 100}%`);
+        const maskWidth = cornerBand?.edgeWidth ?? Math.max(...visible.map(band => band.edgeWidth ?? edgeWidth));
+        style.setProperty("--hex-edge", `${maskWidth * 100}%`);
         if (cornerBand) style.setProperty("--hex-corner-depth", `${servicesCornerHeight * 100}%`);
         layer.bands = visible;
       }
