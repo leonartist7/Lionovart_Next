@@ -4,7 +4,7 @@ import { FRAG, VERT } from "./shaders";
 import { createSimulation } from "./simulation";
 import { linkProgram } from "./webgl";
 
-export type SurfaceBand = { top: number; bottom: number; tone: "light" | "dark" };
+export type SurfaceBand = { top: number; bottom: number; tone: "light" | "dark"; edgeWidth?: number };
 
 const TILT = 15 * Math.PI / 180;
 const DISTANCE = 1.65;
@@ -118,9 +118,9 @@ export function createHexFloat(output: HTMLCanvasElement, present: () => void) {
     gl.uniform1f(uniforms.uTime, time);
     gl.uniform1f(uniforms.uHasTint, tint ? 1 : 0);
     if (tint) gl.uniform3fv(uniforms.uTint, tint);
-    const sidePixels = Math.ceil(width * sideWidth);
     gl.enable(gl.SCISSOR_TEST);
-    for (const { top, bottom, tone } of bands) {
+    for (const { top, bottom, tone, edgeWidth } of bands) {
+      const sidePixels = Math.ceil(width * (edgeWidth ?? sideWidth));
       const start = Math.round(top * height);
       const end = Math.round(bottom * height);
       if (end <= start) continue;

@@ -32,6 +32,14 @@
     #000);
 }
 
+.bottomCorners {
+  mask-image:
+    radial-gradient(ellipse var(--hex-edge) var(--hex-corner-depth) at left bottom,
+      #000 0%, #000d 38%, #0006 70%, transparent 100%),
+    radial-gradient(ellipse var(--hex-edge) var(--hex-corner-depth) at right bottom,
+      #000 0%, #000d 38%, #0006 70%, transparent 100%);
+}
+
 .trigger, .panel {
   position: fixed;
   inset: auto auto max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));

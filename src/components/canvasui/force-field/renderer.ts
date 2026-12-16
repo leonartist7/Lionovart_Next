@@ -637,9 +637,9 @@ export function createSectionField(output: HTMLCanvasElement, present: () => voi
   function drawBands(light: WebGLUniformLocation | null, section: WebGLUniformLocation | null = null) {
     gl!.clearColor(0, 0, 0, 0);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
-    const sidePixels = Math.ceil(output.width * sideWidth);
     gl!.enable(gl!.SCISSOR_TEST);
-    for (const { top, bottom, tone } of bands) {
+    for (const { top, bottom, tone, edgeWidth } of bands) {
+      const sidePixels = Math.ceil(output.width * (edgeWidth ?? sideWidth));
       const first = Math.round(top * output.height);
       const last = Math.round(bottom * output.height);
       if (last <= first) continue;

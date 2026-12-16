@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { createHexFloat } from "@/components/canvasui/hex-float/renderer";
 import type { EffectAppearance } from "@/components/canvasui/effect-appearance";
-import { createBackgroundLayers, type BackgroundBand } from "./background-layers";
+import { createBackgroundLayers, servicesCornerHeight, type BackgroundBand } from "./background-layers";
 import type { HexFloatMode } from "./HexFloatPreview";
 import type { Region } from "./regions";
 import styles from "./HexFloatCanvas.module.css";
@@ -26,7 +26,7 @@ function backgroundHost(node: HTMLElement, id: string) {
   return pinnedHost(id) ?? node;
 }
 
-function visibleBands(height: number, scope: Scope): BackgroundBand[] {
+function visibleBands(height: number, scope: Scope, cornerWidth: number): BackgroundBand[] {
   const header = document.querySelector("[data-nav-state]")?.getBoundingClientRect();
   const top = header && header.top < height ? Math.max(0, header.bottom) : 0;
   if (top >= height) return [];
@@ -75,9 +75,19 @@ function visibleBands(height: number, scope: Scope): BackgroundBand[] {
     if (!surface) continue;
     if (scope.mode === "custom" && !scope.selected.has(surface.id)) continue;
     if ((scope.mode === "light" || scope.mode === "dark") && scope.mode !== surface.tone) continue;
+    const corners = surface.id === "services";
+    // Start the strip slightly above the corner fade so the curve never meets a hard edge.
+    const bandTop = corners ? Math.max(start, 1 - servicesCornerHeight - .05) : start;
+    if (bandTop >= end) continue;
     const previous = bands.at(-1);
-    if (previous?.tone === surface.tone && previous.host === surface.host && previous.bottom === start) previous.bottom = end;
-    else bands.push({ top: start, bottom: end, tone: surface.tone, host: surface.host });
+    if (previous?.tone === surface.tone && previous.host === surface.host && previous.bottom === bandTop) {
+      previous.bottom = end;
+    } else {
+      bands.push({
+        top: bandTop, bottom: end, tone: surface.tone, host: surface.host,
+        ...(corners ? { placement: "bottom-corners", edgeWidth: cornerWidth } : {}),
+      });
+    }
   }
   return bands;
 }
@@ -122,49 +132,55 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, tr
     renderer.setAppearance(latestAppearance.current);
     let frame = 0;
     let bands: BackgroundBand[] = [];
-    let pointerY: number | undefined;
+    let pointer: { x: number; y: number } | undefined;
     let sideWidth = 0;
 
     function sync() {
       frame = 0;
       if (!canvas || !renderer) return;
       const height = Math.max(canvas.clientHeight, 1);
-      bands = visibleBands(height, scope.current);
-      canvas.dataset.hexFloatSurfaces = [...new Set(bands.map(band => band.tone))].join(" ");
       const phone = canvas.clientWidth < 700;
+      bands = visibleBands(height, scope.current, phone ? .43 : .37);
+      canvas.dataset.hexFloatSurfaces = [...new Set(bands.map(band => band.tone))].join(" ");
       const shimmer = treatment === "shimmer";
       sideWidth = phone ? (shimmer ? .115 : .16) : (shimmer ? .23 : .31);
       const strength = shimmer ? .72 : 1;
       layers.sync(bands, sideWidth, latestAppearance.current.opacity * strength);
       renderer.setBands(bands, sideWidth);
-      if (pointerY !== undefined && !includesPointer(pointerY)) renderer.clearPointer();
+      if (pointer && !includesPointer(pointer.x, pointer.y, true)) renderer.clearPointer();
     }
 
-    function includesPointer(y: number) {
-      const row = y / Math.max(canvas?.clientHeight ?? 0, 1);
-      return bands.some(band => row >= band.top && row <= band.bottom);
+    function includesPointer(x: number, y: number, hover: boolean) {
+      if (!canvas) return false;
+      const row = y / Math.max(canvas.clientHeight, 1);
+      const column = x / Math.max(canvas.clientWidth, 1);
+      const side = Math.min(column, 1 - column);
+      const band = bands.find(item => row >= item.top && row <= item.bottom);
+      if (!band) return false;
+      if (band.placement === "bottom-corners") {
+        return Math.hypot(side / (band.edgeWidth ?? sideWidth), (1 - row) / servicesCornerHeight) < .86;
+      }
+      return !hover || side <= sideWidth * .72;
     }
 
     const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
     const pointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
-      pointerY = event.clientY;
-      const width = canvas.clientWidth;
-      const edge = Math.min(event.clientX, width - event.clientX) <= width * sideWidth * .72;
-      if (includesPointer(event.clientY) && edge &&
+      pointer = { x: event.clientX, y: event.clientY };
+      if (includesPointer(pointer.x, pointer.y, true) &&
         !(event.target instanceof Element && event.target.closest("[popover]"))) {
         renderer.setPointer(event.clientX, event.clientY);
       }
       else renderer.clearPointer();
     };
     const impact = (event: PointerEvent) => {
-      if (includesPointer(event.clientY) && !(event.target instanceof Element && event.target.closest("button, a, input, [popover]"))) {
+      if (includesPointer(event.clientX, event.clientY, false) && !(event.target instanceof Element && event.target.closest("button, a, input, [popover]"))) {
         renderer.impact?.(event.clientX, event.clientY);
       }
     };
     const pointerLeave = (event: PointerEvent) => {
       if (!event.relatedTarget) {
-        pointerY = undefined;
+        pointer = undefined;
         renderer.clearPointer();
       }
     };

@@ -1,7 +1,12 @@
 import type { SurfaceBand } from "@/components/canvasui/hex-float/renderer";
 import styles from "./HexFloatCanvas.module.css";
 
-export type BackgroundBand = SurfaceBand & { host: HTMLElement };
+export const servicesCornerHeight = .32;
+
+export type BackgroundBand = SurfaceBand & {
+  host: HTMLElement;
+  placement?: "bottom-corners";
+};
 
 type Layer = {
   container: HTMLDivElement;
@@ -52,6 +57,8 @@ export function createBackgroundLayers(source: HTMLCanvasElement) {
           layer = { container, canvas, context, bands: visible };
           layers.set(host, layer);
         }
+        const cornerBand = visible.find(band => band.placement === "bottom-corners");
+        layer.canvas.classList.toggle(styles.bottomCorners, Boolean(cornerBand));
         const rect = layer.container.getBoundingClientRect();
         const { style } = layer.canvas;
         style.left = `${-rect.left}px`;
@@ -59,19 +66,20 @@ export function createBackgroundLayers(source: HTMLCanvasElement) {
         style.width = `${source.clientWidth}px`;
         style.height = `${source.clientHeight}px`;
         style.opacity = String(opacity);
-        style.setProperty("--hex-edge", `${edgeWidth * 100}%`);
+        style.setProperty("--hex-edge", `${(cornerBand?.edgeWidth ?? edgeWidth) * 100}%`);
+        if (cornerBand) style.setProperty("--hex-corner-depth", `${servicesCornerHeight * 100}%`);
         layer.bands = visible;
       }
     },
     present() {
       const { width, height } = source;
       if (!width || !height) return;
-      const edge = Math.ceil(width * sideWidth);
       for (const { canvas, context, bands } of layers.values()) {
         if (canvas.width !== width) canvas.width = width;
         if (canvas.height !== height) canvas.height = height;
         context.clearRect(0, 0, width, height);
-        for (const { top, bottom } of bands) {
+        for (const { top, bottom, edgeWidth } of bands) {
+          const edge = Math.ceil(width * (edgeWidth ?? sideWidth));
           const y = Math.round(top * height);
           const rows = Math.round(bottom * height) - y;
           if (!rows || !edge) continue;
