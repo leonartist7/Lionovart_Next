@@ -47,3 +47,7 @@
 
 /* The carried media remains on top while the first gallery exhibit arrives underneath. */
 .layers :global([data-scene-opening][data-gallery-transport=true]) { z-index: 7; }
+/* Only the transported service artwork belongs above the gallery. */
+.layers :global([data-scene-opening][data-gallery-transport=true] .opening-hero-layer),
+.layers :global([data-scene-opening][data-gallery-transport=true] .opening-work-layer) { visibility: hidden; }
+.layers :global([data-scene-opening][data-gallery-transport=true] [data-persistent-service-slot]) { visibility: visible; }
