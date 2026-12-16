@@ -76,9 +76,10 @@ function savedSettings() {
 
 function settingsSnapshot() {
   const params = new URLSearchParams(location.search);
-  if (!params.has("hexFloat")) return savedSettings();
+  if (!params.has("hexFloat") && !params.has("hexEdges")) return savedSettings();
   const active = new URLSearchParams({ hexFloat: params.get("hexFloat") ?? "off" });
   if (params.get("hexEffect") === "force-field") active.set("hexEffect", "force-field");
+  if (params.get("hexEdges") === "field") active.set("hexEdges", "field");
   params.getAll("hexSection").forEach(id => active.append("hexSection", id));
   return active.toString();
 }
@@ -126,6 +127,7 @@ export default function HexFloatPreview() {
   const settings = new URLSearchParams(snapshot);
   const mode = modes.find(item => item === settings.get("hexFloat")) ?? "off";
   const effect: HexEffect = settings.get("hexEffect") === "force-field" ? "force-field" : "float";
+  const treatment = settings.get("hexEdges") === "field" ? "field" : "shimmer";
   const ActiveCanvas = effect === "force-field" ? FieldCanvas : Canvas;
   const picks = new Set(settings.getAll("hexSection"));
   const [appearances, setAppearances] = useState<Record<HexEffect, EffectAppearance>>({
@@ -174,7 +176,7 @@ export default function HexFloatPreview() {
   return (
     <>
       {appearance.opacity > 0 && mode !== "off" && (mode !== "custom" || regions.some(region => picks.has(region.id))) &&
-        <ActiveCanvas key={path} mode={mode} regions={regions} selected={picks} appearance={appearance} />}
+        <ActiveCanvas key={path} mode={mode} regions={regions} selected={picks} appearance={appearance} treatment={treatment} />}
       <button type="button" className={styles.trigger} popoverTarget={panelId}
         aria-label={label} title={label}>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"

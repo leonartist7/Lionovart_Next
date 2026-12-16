@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { createHexFloat, type SurfaceBand } from "@/components/canvasui/hex-float/renderer";
+import { createHexFloat } from "@/components/canvasui/hex-float/renderer";
 import type { EffectAppearance } from "@/components/canvasui/effect-appearance";
-import { clipBehindForeground, foregroundSelector, readForeground } from "./foreground-clip";
+import { createBackgroundLayers, type BackgroundBand } from "./background-layers";
 import type { HexFloatMode } from "./HexFloatPreview";
 import type { Region } from "./regions";
 import styles from "./HexFloatCanvas.module.css";
@@ -11,13 +11,29 @@ import styles from "./HexFloatCanvas.module.css";
 type ActiveMode = Exclude<HexFloatMode, "off">;
 type Scope = { mode: ActiveMode; regions: Region[]; selected: Set<string> };
 
-function visibleBands(height: number, scope: Scope): SurfaceBand[] {
+function pinnedHost(id: string) {
+  switch (id) {
+    case "hero": return document.querySelector<HTMLElement>(".lion-hero");
+    case "studio": return document.querySelector<HTMLElement>("[data-opening-cards-layer]");
+    case "services": return document.querySelector<HTMLElement>("[data-services-arrival-layer]") ?? document.querySelector<HTMLElement>("[data-services-stage]");
+    case "work": return document.querySelector<HTMLElement>("[data-gallery-lighting]") ?? document.querySelector<HTMLElement>("[data-gallery-stage]");
+  }
+}
+
+function backgroundHost(node: HTMLElement, id: string) {
+  if (id === "studio") return node.querySelector<HTMLElement>("[data-opening-work]") ?? node;
+  if (id === "footer") return node.querySelector<HTMLElement>("#footer-finale") ?? node;
+  return pinnedHost(id) ?? node;
+}
+
+function visibleBands(height: number, scope: Scope): BackgroundBand[] {
   const header = document.querySelector("[data-nav-state]")?.getBoundingClientRect();
   const top = header && header.top < height ? Math.max(0, header.bottom) : 0;
   if (top >= height) return [];
-  const surfaces: (SurfaceBand & { id: string })[] = [];
-  if (scope.mode !== "custom") {
-    surfaces.push({ id: "", tone: "dark", top: top / height, bottom: 1 });
+  const surfaces: (BackgroundBand & { id: string })[] = [];
+  const page = document.querySelector<HTMLElement>("main");
+  if (scope.mode !== "custom" && page) {
+    surfaces.push({ id: "", host: page, tone: "dark", top: top / height, bottom: 1 });
   }
   const pinnedChapter = document.querySelector<HTMLElement>("[data-pinned=true] [data-active-chapter]");
   for (const { node, id, tone } of scope.regions) {
@@ -28,9 +44,10 @@ function visibleBands(height: number, scope: Scope): SurfaceBand[] {
     if (style.visibility !== "visible" || Number(style.opacity) < .02) continue;
     let section = id;
     if (node.dataset.openingMode === "pinned" && document.querySelector("[data-opening-hero][inert]")) section = "studio";
-    const band = { id: section, tone, top: Math.max(rect.top, top) / height, bottom: Math.min(rect.bottom, height) / height };
+    const host = backgroundHost(node, section);
+    const band = { id: section, host, tone, top: Math.max(rect.top, top) / height, bottom: Math.min(rect.bottom, height) / height };
     // A sticky curtain footer sits behind the scrolling main content.
-    if (node.tagName === "FOOTER" && style.position === "sticky") surfaces.splice(scope.mode === "custom" ? 0 : 1, 0, band);
+    if (node.tagName === "FOOTER" && style.position === "sticky") surfaces.splice(scope.mode !== "custom" && page ? 1 : 0, 0, band);
     else surfaces.push(band);
   }
   // Pinned chapters share one stage; the visible chapter can change before its runway reaches the top.
@@ -39,8 +56,9 @@ function visibleBands(height: number, scope: Scope): SurfaceBand[] {
     const chapter = pinnedChapter.dataset.activeChapter;
     const id = chapter === "work" ? "work" : chapter === "services" ? "services" :
       document.querySelector("[data-opening-hero][inert]") ? "studio" : "hero";
-    if (rect.bottom > top && rect.top < height && rect.height > 0) {
-      surfaces.push({ id, top: Math.max(rect.top, top) / height, bottom: Math.min(rect.bottom, height) / height,
+    const host = pinnedHost(id);
+    if (host && rect.bottom > top && rect.top < height && rect.height > 0) {
+      surfaces.push({ id, host, top: Math.max(rect.top, top) / height, bottom: Math.min(rect.bottom, height) / height,
         tone: id === "work" || id === "services" ? "light" : "dark" });
     }
   }
@@ -48,7 +66,7 @@ function visibleBands(height: number, scope: Scope): SurfaceBand[] {
   // At chapter boundaries a viewport can contain several surfaces. Resolve
   // nested chapters first and draw each vertical band just once.
   const boundaries = [...new Set(surfaces.flatMap(surface => [surface.top, surface.bottom]))].sort((a, b) => a - b);
-  const bands: SurfaceBand[] = [];
+  const bands: BackgroundBand[] = [];
   for (let index = 1; index < boundaries.length; index += 1) {
     const start = boundaries[index - 1];
     const end = boundaries[index];
@@ -58,8 +76,8 @@ function visibleBands(height: number, scope: Scope): SurfaceBand[] {
     if (scope.mode === "custom" && !scope.selected.has(surface.id)) continue;
     if ((scope.mode === "light" || scope.mode === "dark") && scope.mode !== surface.tone) continue;
     const previous = bands.at(-1);
-    if (previous?.tone === surface.tone && previous.bottom === start) previous.bottom = end;
-    else bands.push({ top: start, bottom: end, tone: surface.tone });
+    if (previous?.tone === surface.tone && previous.host === surface.host && previous.bottom === start) previous.bottom = end;
+    else bands.push({ top: start, bottom: end, tone: surface.tone, host: surface.host });
   }
   return bands;
 }
@@ -67,11 +85,12 @@ function visibleBands(height: number, scope: Scope): SurfaceBand[] {
 type SectionRenderer = NonNullable<ReturnType<typeof createHexFloat>> & { impact?: (x: number, y: number) => void };
 export type SectionCanvasProps = Scope & {
   appearance: EffectAppearance;
-  createRenderer?: (canvas: HTMLCanvasElement) => SectionRenderer | null;
+  treatment: "shimmer" | "field";
+  createRenderer?: (canvas: HTMLCanvasElement, present: () => void) => SectionRenderer | null;
   effect?: "float" | "force-field";
 };
 
-export default function HexFloatCanvas({ mode, regions, selected, appearance, createRenderer = createHexFloat, effect = "float" }: SectionCanvasProps) {
+export default function HexFloatCanvas({ mode, regions, selected, appearance, treatment, createRenderer = createHexFloat, effect = "float" }: SectionCanvasProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   const scope = useRef({ mode, regions, selected });
   const latestAppearance = useRef(appearance);
@@ -86,12 +105,14 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, cr
   useEffect(() => {
     latestAppearance.current = appearance;
     rendererRef.current?.setAppearance(appearance);
+    syncMode.current();
   }, [appearance]);
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    const renderer = createRenderer(canvas);
+    const layers = createBackgroundLayers(canvas);
+    const renderer = createRenderer(canvas, layers.present);
     if (!renderer) {
       canvas.dataset.hexFloatStatus = "unavailable";
       return;
@@ -100,10 +121,9 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, cr
     rendererRef.current = renderer;
     renderer.setAppearance(latestAppearance.current);
     let frame = 0;
-    let bands: SurfaceBand[] = [];
+    let bands: BackgroundBand[] = [];
     let pointerY: number | undefined;
-    let foreground = readForeground(document.body);
-    let previousClip = "";
+    let sideWidth = 0;
 
     function sync() {
       frame = 0;
@@ -111,14 +131,12 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, cr
       const height = Math.max(canvas.clientHeight, 1);
       bands = visibleBands(height, scope.current);
       canvas.dataset.hexFloatSurfaces = [...new Set(bands.map(band => band.tone))].join(" ");
-      renderer.setBands(bands);
-      if (bands.length) {
-        const clip = clipBehindForeground(foreground, canvas.clientWidth, height);
-        if (clip !== previousClip) {
-          canvas.style.clipPath = clip;
-          previousClip = clip;
-        }
-      }
+      const phone = canvas.clientWidth < 700;
+      const shimmer = treatment === "shimmer";
+      sideWidth = phone ? (shimmer ? .115 : .16) : (shimmer ? .23 : .31);
+      const strength = shimmer ? .72 : 1;
+      layers.sync(bands, sideWidth, latestAppearance.current.opacity * strength);
+      renderer.setBands(bands, sideWidth);
       if (pointerY !== undefined && !includesPointer(pointerY)) renderer.clearPointer();
     }
 
@@ -132,8 +150,8 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, cr
       if (event.pointerType === "touch") return;
       pointerY = event.clientY;
       const width = canvas.clientWidth;
-      const edge = event.clientX <= width * .20 || event.clientX >= width * .80;
-      if (includesPointer(event.clientY) && (effect !== "force-field" || edge) &&
+      const edge = Math.min(event.clientX, width - event.clientX) <= width * sideWidth * .72;
+      if (includesPointer(event.clientY) && edge &&
         !(event.target instanceof Element && event.target.closest("[popover]"))) {
         renderer.setPointer(event.clientX, event.clientY);
       }
@@ -153,6 +171,7 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, cr
     const contextLost = () => {
       canvas.dataset.hexFloatStatus = "unavailable";
       rendererRef.current = null;
+      layers.clear();
       renderer.destroy();
     };
     const resize = new ResizeObserver(schedule);
@@ -161,10 +180,9 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, cr
     if (main) resize.observe(main);
     if (footer) resize.observe(footer);
     const changes = new MutationObserver(records => {
-      if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(node =>
-        node instanceof Element && (node.matches(foregroundSelector) || node.querySelector(foregroundSelector))
-      ))) foreground = readForeground(document.body);
-      schedule();
+      if (records.some(record => record.type === "attributes" ||
+        [...record.addedNodes, ...record.removedNodes].some(node => node instanceof Element && !node.hasAttribute("data-hex-background"))
+      )) schedule();
     });
     changes.observe(document.body, {
       subtree: true, childList: true, attributes: true,
@@ -196,9 +214,10 @@ export default function HexFloatCanvas({ mode, regions, selected, appearance, cr
       window.removeEventListener("pointermove", pointerMove);
       document.removeEventListener("pointerout", pointerLeave);
       canvas.removeEventListener("webglcontextlost", contextLost);
+      layers.clear();
       renderer.destroy();
     };
-  }, [createRenderer, effect]);
+  }, [createRenderer, treatment]);
 
-  return <canvas ref={ref} className={styles.backdrop} style={{ opacity: appearance.opacity }} data-hex-float={mode} data-hex-effect={effect} aria-hidden="true" />;
+  return <canvas ref={ref} className={styles.source} data-hex-float={mode} data-hex-effect={effect} aria-hidden="true" />;
 }

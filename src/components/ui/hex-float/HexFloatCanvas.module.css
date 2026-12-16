@@ -1,11 +1,35 @@
-.backdrop {
+.source {
   position: fixed;
   inset: 0;
-  z-index: 11;
   width: 100%;
   height: 100%;
+  opacity: 0;
   pointer-events: none;
-  clip-path: inset(100%);
+}
+
+:global([data-hex-background-host]) { isolation: isolate; }
+:global([data-hex-background-host="static"]) { position: relative; }
+
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.laterals {
+  position: absolute;
+  mask-image: linear-gradient(90deg,
+    #000,
+    #000b calc(var(--hex-edge) * .44),
+    #0003 calc(var(--hex-edge) * .78),
+    transparent var(--hex-edge),
+    transparent calc(100% - var(--hex-edge)),
+    #0003 calc(100% - var(--hex-edge) * .78),
+    #000b calc(100% - var(--hex-edge) * .44),
+    #000);
 }
 
 .trigger, .panel {

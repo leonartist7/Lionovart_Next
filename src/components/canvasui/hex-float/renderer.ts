@@ -11,7 +11,7 @@ const DISTANCE = 1.65;
 const FRAME_MS = 1000 / 30;
 
 /** Renders the Canvas UI tiles as decoration over the live page. */
-export function createHexFloat(output: HTMLCanvasElement) {
+export function createHexFloat(output: HTMLCanvasElement, present: () => void) {
   const context = output.getContext("webgl2", {
     alpha: true, antialias: false, depth: false, stencil: false,
     premultipliedAlpha: true, powerPreference: "low-power",
@@ -66,6 +66,7 @@ export function createHexFloat(output: HTMLCanvasElement) {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let bands: SurfaceBand[] = [];
   let speed = 1;
+  let sideWidth = .22;
   let tint: [number, number, number] | null = null;
   let pointer: { x: number; y: number } | undefined;
   let previous: typeof pointer;
@@ -117,15 +118,18 @@ export function createHexFloat(output: HTMLCanvasElement) {
     gl.uniform1f(uniforms.uTime, time);
     gl.uniform1f(uniforms.uHasTint, tint ? 1 : 0);
     if (tint) gl.uniform3fv(uniforms.uTint, tint);
+    const sidePixels = Math.ceil(width * sideWidth);
     gl.enable(gl.SCISSOR_TEST);
     for (const { top, bottom, tone } of bands) {
       const start = Math.round(top * height);
       const end = Math.round(bottom * height);
       if (end <= start) continue;
-      gl.scissor(0, height - end, width, end - start);
       gl.uniform2f(uniforms.uBand, top, bottom);
       gl.uniform1f(uniforms.uLightSurface, tone === "light" ? 1 : 0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      for (const x of [0, width - sidePixels]) {
+        gl.scissor(x, height - end, sidePixels, end - start);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
     }
     gl.disable(gl.SCISSOR_TEST);
   }
@@ -177,6 +181,7 @@ export function createHexFloat(output: HTMLCanvasElement) {
       if (now < fluidUntil) simulation?.stepSim(Math.min(.05, dt * speed));
     }
     draw();
+    present();
     if (bands.length && !motion.matches) schedule();
   }
 
@@ -205,7 +210,8 @@ export function createHexFloat(output: HTMLCanvasElement) {
       tint = color ? effectColor(color) : null;
       schedule();
     },
-    setBands(visible: SurfaceBand[]) {
+    setBands(visible: SurfaceBand[], edgeWidth: number) {
+      sideWidth = edgeWidth;
       bands = visible;
       schedule();
     },

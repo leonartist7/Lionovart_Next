@@ -374,6 +374,7 @@ in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uScene;
 uniform sampler2D uBloom;
+uniform vec2 uSection;
 uniform float uBloomStrength;
 uniform vec3 uColor;
 uniform float uLight;
@@ -390,12 +391,12 @@ void main(){
   float darkMix = clamp((1.0 - uLight) * 1.4 - 0.2, 0.0, 1.0);
   float alpha = mix(lightA, darkA, darkMix);
   vec3 col = min(mix(lightCol, darkCol, darkMix), vec3(alpha));
-  float side = min(vUv.x, 1.0 - vUv.x);
-  float frame = 1.0 - smoothstep(0.17, 0.26, side);
-  outColor = vec4(col, alpha) * frame;
+  float y = 1.0 - vUv.y;
+  float fade = smoothstep(0.0, 0.045, min(y - uSection.x, uSection.y - y));
+  outColor = vec4(col, alpha) * fade;
 }`;
 
-export function createSectionField(output: HTMLCanvasElement) {
+export function createSectionField(output: HTMLCanvasElement, present: () => void) {
   const gl = output.getContext("webgl2", {
     alpha: true,
     depth: false,
@@ -579,6 +580,7 @@ export function createSectionField(output: HTMLCanvasElement) {
     Math.min(Math.max(value, min), max);
 
   let bands: SurfaceBand[] = [];
+  let sideWidth = .22;
   let color = config.color;
   let speed = config.speed;
 
@@ -599,7 +601,9 @@ export function createSectionField(output: HTMLCanvasElement) {
   let dpr = 1;
 
   function syncCanvasSize() {
-    dpr = Math.min(1.5, getCanvasPixelRatio(output, gl!));
+    const area = Math.max(1, output.clientWidth * output.clientHeight);
+    const budget = output.clientWidth < 700 ? 240_000 : 720_000;
+    dpr = Math.min(getCanvasPixelRatio(output, gl!), Math.sqrt(budget / area));
     const width = Math.max(1, Math.round(output.clientWidth * dpr));
     const height = Math.max(1, Math.round(output.clientHeight * dpr));
     if (output.width !== width || output.height !== height) {
@@ -630,16 +634,21 @@ export function createSectionField(output: HTMLCanvasElement) {
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
   }
 
-  function drawBands(light: WebGLUniformLocation | null) {
+  function drawBands(light: WebGLUniformLocation | null, section: WebGLUniformLocation | null = null) {
     gl!.clearColor(0, 0, 0, 0);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
+    const sidePixels = Math.ceil(output.width * sideWidth);
     gl!.enable(gl!.SCISSOR_TEST);
     for (const { top, bottom, tone } of bands) {
       const first = Math.round(top * output.height);
       const last = Math.round(bottom * output.height);
-      gl!.scissor(0, output.height - last, output.width, last - first);
+      if (last <= first) continue;
       gl!.uniform1f(light, tone === "light" ? 1 : 0);
-      drawQuad();
+      if (section) gl!.uniform2f(section, top, bottom);
+      for (const x of [0, output.width - sidePixels]) {
+        gl!.scissor(x, output.height - last, sidePixels, last - first);
+        drawQuad();
+      }
     }
     gl!.disable(gl!.SCISSOR_TEST);
   }
@@ -765,7 +774,7 @@ export function createSectionField(output: HTMLCanvasElement) {
       bloomOn ? clamp(config.bloom, 0, 1) * 1.6 : 0,
     );
     gl!.uniform3f(cu.uColor, r, g, b);
-    drawBands(cu.uLight);
+    drawBands(cu.uLight, cu.uSection);
   }
 
   let raf = 0;
@@ -803,8 +812,9 @@ export function createSectionField(output: HTMLCanvasElement) {
       ripplesLive ||
       clock - lastInput < TRAIL_LIFE ||
       mouseFade !== fadeTarget;
-    if (busy || reducedMotion || now - lastDraw >= 31) {
+    if (reducedMotion || now - lastDraw >= 31) {
       render();
+      present();
       lastDraw = now;
     }
     if (reducedMotion && !busy) {
@@ -893,7 +903,9 @@ export function createSectionField(output: HTMLCanvasElement) {
       speed = appearance.speed;
       start();
     },
-    setBands(next: SurfaceBand[]) {
+    setBands(next: SurfaceBand[], edgeWidth: number) {
+      if (destroyed) return;
+      sideWidth = edgeWidth;
       bands = next;
       if (bands.length) start();
       else {

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LIONOVART · Lateral effects review</title>
+  <style>
+    :root { color-scheme: dark; font: 15px/1.5 system-ui; color: #faf2e5; background: #101013; }
+    body { margin: 0 auto; max-width: 1540px; padding: 24px clamp(16px, 3vw, 44px); }
+    header, .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    header { justify-content: space-between; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 24px; }
+    h2 { margin: 0; font-size: 16px; }
+    select, a { color: inherit; }
+    select { font: inherit; padding: 6px 8px; border: 1px solid #736556; border-radius: 6px; background: #221e1e; }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr)); gap: 24px; }
+    article { min-width: 0; }
+    .caption { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 9px; }
+    a { color: #e4bf87; text-underline-offset: 3px; }
+    .window { position: relative; overflow: hidden; background: #050507; margin: auto; }
+    iframe { display: block; position: absolute; inset: 0 auto auto 0; border: 0; transform-origin: top left; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lateral effects</h1>
+    <div class="controls">
+      <label>Effect <select id="effect"><option value="force-field">Force Field</option><option value="float">Hex Float</option></select></label>
+      <label>Viewport <select id="viewport"><option value="desktop">Desktop</option><option value="phone">Phone</option></select></label>
+    </div>
+  </header>
+  <main>
+    <article data-treatment="shimmer">
+      <div class="caption"><h2>Subtle shimmer</h2><a target="_blank" rel="noopener">Open full preview</a></div>
+      <div class="window"><iframe title="Subtle shimmer on the LIONOVART homepage"></iframe></div>
+    </article>
+    <article data-treatment="field">
+      <div class="caption"><h2>Lateral field</h2><a target="_blank" rel="noopener">Open full preview</a></div>
+      <div class="window"><iframe title="Lateral field on the LIONOVART homepage"></iframe></div>
+    </article>
+  </main>
+  <script>
+    const viewport = document.getElementById("viewport");
+    const effect = document.getElementById("effect");
+    const examples = [...document.querySelectorAll("article")];
+    function sizePreviews() {
+      const [width, height] = viewport.value === "phone" ? [390, 844] : [1440, 900];
+      for (const article of examples) {
+        const window = article.querySelector(".window");
+        const iframe = window.querySelector("iframe");
+        const scale = Math.min(article.clientWidth / width, 1);
+        window.style.width = width * scale + "px";
+        window.style.height = height * scale + "px";
+        iframe.style.width = width + "px";
+        iframe.style.height = height + "px";
+        iframe.style.transform = "scale(" + scale + ")";
+      }
+    }
+    function loadPreviews() {
+      for (const article of examples) {
+        const url = new URL("/", location.origin);
+        url.search = new URLSearchParams({
+          hexFloat: "all", hexEffect: effect.value, hexEdges: article.dataset.treatment, shape: "hexagon"
+        });
+        article.querySelector("iframe").src = url.href;
+        article.querySelector("a").href = url.href;
+      }
+    }
+    viewport.addEventListener("change", sizePreviews);
+    effect.addEventListener("change", loadPreviews);
+    addEventListener("resize", sizePreviews);
+    sizePreviews();
+    loadPreviews();
+  </script>
+</body>
+</html>

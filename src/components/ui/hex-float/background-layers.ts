@@ -1,0 +1,85 @@
+import type { SurfaceBand } from "@/components/canvasui/hex-float/renderer";
+import styles from "./HexFloatCanvas.module.css";
+
+export type BackgroundBand = SurfaceBand & { host: HTMLElement };
+
+type Layer = {
+  container: HTMLDivElement;
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D;
+  bands: BackgroundBand[];
+};
+
+export function createBackgroundLayers(source: HTMLCanvasElement) {
+  const layers = new Map<HTMLElement, Layer>();
+  let sideWidth = 0;
+
+  function remove(host: HTMLElement, layer: Layer) {
+    layer.container.remove();
+    host.removeAttribute("data-hex-background-host");
+    layers.delete(host);
+  }
+
+  return {
+    sync(bands: BackgroundBand[], edgeWidth: number, opacity: number) {
+      sideWidth = edgeWidth;
+      const active = new Map<HTMLElement, BackgroundBand[]>();
+      for (const band of bands) {
+        const list = active.get(band.host) ?? [];
+        list.push(band);
+        active.set(band.host, list);
+      }
+      for (const [host, layer] of layers) {
+        if (!active.has(host)) remove(host, layer);
+      }
+      for (const [host, visible] of active) {
+        let layer = layers.get(host);
+        if (!layer) {
+          const container = document.createElement("div");
+          const canvas = document.createElement("canvas");
+          const context = canvas.getContext("2d");
+          if (!context) continue;
+          container.className = styles.layer;
+          container.setAttribute("data-hex-background", "");
+          container.setAttribute("aria-hidden", "true");
+          canvas.className = styles.laterals;
+          container.append(canvas);
+          host.setAttribute("data-hex-background-host", getComputedStyle(host).position === "static" ? "static" : "positioned");
+          host.prepend(container);
+          layer = { container, canvas, context, bands: visible };
+          layers.set(host, layer);
+        }
+        const rect = layer.container.getBoundingClientRect();
+        const { style } = layer.canvas;
+        style.left = `${-rect.left}px`;
+        style.top = `${-rect.top}px`;
+        style.width = `${source.clientWidth}px`;
+        style.height = `${source.clientHeight}px`;
+        style.opacity = String(opacity);
+        style.setProperty("--hex-edge", `${edgeWidth * 100}%`);
+        layer.bands = visible;
+      }
+    },
+    present() {
+      const { width, height } = source;
+      if (!width || !height) return;
+      const edge = Math.ceil(width * sideWidth);
+      for (const { canvas, context, bands } of layers.values()) {
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        context.clearRect(0, 0, width, height);
+        for (const { top, bottom } of bands) {
+          const y = Math.round(top * height);
+          const rows = Math.round(bottom * height) - y;
+          if (!rows || !edge) continue;
+          for (const x of [0, width - edge]) {
+            context.drawImage(source, x, y, edge, rows, x, y, edge, rows);
+          }
+        }
+      }
+    },
+    clear() {
+      for (const [host, layer] of layers) remove(host, layer);
+    },
+  };
+}
