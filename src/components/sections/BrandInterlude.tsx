@@ -12,13 +12,13 @@ export default function BrandInterlude() {
   const title = useId();
   const french = locale === 'fr';
 
-  return <div ref={runway} className={styles.runway}>
+  return <div ref={runway} id="brand-principle" className={styles.runway}>
     <ScenePortal>
       <div ref={stage} role="region" aria-labelledby={title} className={styles.chapter}
         data-scene-chapter="interlude" data-brand-statement data-nav-surface="light">
         <div className={styles.copy}>
           <h2 id={title}>
-            {french ? 'Votre marque fait une promesse.' : 'Your brand makes the promise.'}
+            {french ? 'Votre marque fait une promesse.' : 'Your brand makes the promise.'}{' '}
             <em>{french ? 'Vos systèmes vous aident à la tenir.' : 'Your systems help you keep it.'}</em>
           </h2>
           <p>{french

@@ -25,6 +25,7 @@
   margin: 0;
   font: 600 clamp(2.15rem, 1.4rem + 4vw, 5.25rem)/1.01 var(--font-clash-display), sans-serif;
   letter-spacing: -.04em;
+  word-spacing: .035em;
   text-wrap: balance;
 }
 .copy em {
@@ -44,7 +45,14 @@
   text-wrap: pretty;
 }
 
-:global([data-story-static="false"]) .runway { position: absolute; inset: 0; }
+.runway { scroll-margin-top: 5rem; }
+:global([data-story-static="false"]) .runway {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(78% - 22svh);
+  height: 1px;
+  scroll-margin-top: 0;
+}
 :global([data-pinned="true"]) .chapter { position: absolute; inset: 0; z-index: 5; min-height: 0; visibility: hidden; }
 
 @media (max-width: 40rem) {

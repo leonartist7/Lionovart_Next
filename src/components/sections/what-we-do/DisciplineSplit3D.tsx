@@ -484,7 +484,9 @@ export default function DisciplineSplit3D({
     const peekHeight = wideFilm ? Math.max(106, Math.min(160, viewport * .16)) : 108;
     const cta = opening?.querySelector<HTMLElement>(".lion-cta");
     const ctaBottom = cta && opening ? cta.getBoundingClientRect().bottom - opening.getBoundingClientRect().top : 0;
-    const peekTop = Math.max(viewport + overflow - peekHeight, ctaBottom + 24);
+    const heroRunway = journey?.opening.current;
+    const pageInset = pinned && heroRunway ? Math.max(0, openingDocumentTop(heroRunway, scrollY)) : 0;
+    const peekTop = Math.max(viewport + overflow - pageInset - peekHeight, ctaBottom + 24);
     const top = stageHeight / 2 + filmOffset - height / 2;
     const scaledTop = stage.offsetHeight / 2 + (top - stage.offsetHeight / 2) * peekScale;
     const peekOffset = peekTop - (anchor?.offsetTop ?? 0) - scaledTop;
@@ -492,7 +494,7 @@ export default function DisciplineSplit3D({
     setFilmFrame(previous => previous
       && (Object.keys(nextFrame) as (keyof FilmFrame)[]).every(key => Math.abs(previous[key] - nextFrame[key]) < 0.1)
       ? previous : nextFrame);
-  }, [pinned, settledY]);
+  }, [journey?.opening, pinned, settledY]);
 
   useEffect(() => {
     const opening = sectionRef.current?.closest<HTMLElement>(".hero-opening-pinned");
@@ -768,7 +770,7 @@ export default function DisciplineSplit3D({
           </motion.div>
 
           {/* The original outline separates into three straight, fixed-size panels. */}
-          <motion.div ref={cardGroupRef} className={`opening-card-morph relative ${styles.hitPlane}`}
+          <motion.div ref={cardGroupRef} className={`opening-card-morph relative ${styles.hitPlane}`} inert={!contentReady && !reduce}
             style={{ transform: cardTransform, opacity: reduce || filmFrame ? 1 : 0,
               transformStyle: "preserve-3d" }}>
           {/* Glass plane â€” tilts as one sheet so the three panes stay a single

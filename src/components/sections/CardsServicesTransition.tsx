@@ -107,7 +107,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       const showLettering = !isStatic && remaining > .001 && !node.querySelector('[data-film-active=true]');
       const letteringOrigin = showLettering ? letteringLayer?.getBoundingClientRect() : undefined;
       if (letteringLayer) {
-        letteringLayer.style.opacity = String(showLettering ? remaining : 0);
+        letteringLayer.style.opacity = String(showLettering ? remaining * (1 - pose.interlude) : 0);
         letteringLayer.style.setProperty('--identity-paper', `${pose.white * 100}%`);
       }
       const placeIdentity = (index: number, desired: CardRect, lettering: ReadingLabel) => {
