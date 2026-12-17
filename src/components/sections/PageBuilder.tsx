@@ -1,4 +1,4 @@
-import BrandInterlude from "./BrandInterlude";
+import CardsServicesTransition from "./CardsServicesTransition";
 import ServiceWorld from "./service-world/ServiceWorld";
 import { HeroCompositionProvider } from "./hero-background/HeroComposition";
 import HeroBackground from "@/components/sections/hero-background/HeroBackground";
@@ -30,20 +30,20 @@ function NovaSection({ id, children }: { id: string; children: React.ReactNode }
 export function PageBuilder() {
   return (
     <TrailAttractionProvider>
+      {/* One shared runway joins the benefit cards, work and services. */}
       <div className="relative z-[2]">
-        <HeroCompositionProvider>
-          <LionJourney>
-            <HeroBackground />
-            <HeroOpening inFlow />
-            <span data-voice-reveal-boundary aria-hidden="true" />
-          </LionJourney>
-        </HeroCompositionProvider>
-        <BrandInterlude />
         <WorkBrowseProvider>
-          <ServiceWorld mediaFirst>
-            <NovaSection id="services"><ServicesSwitcher /></NovaSection>
-            <SelectedWork compact servicesCurves />
-          </ServiceWorld>
+        <ServiceWorld mediaFirst>
+        <CardsServicesTransition>
+          <HeroCompositionProvider><LionJourney>
+            <HeroBackground />
+            <HeroOpening />
+            <span data-voice-reveal-boundary aria-hidden="true" />
+          </LionJourney></HeroCompositionProvider>
+        </CardsServicesTransition>
+        <NovaSection id="services"><ServicesSwitcher /></NovaSection>
+        <SelectedWork compact servicesCurves />
+        </ServiceWorld>
         </WorkBrowseProvider>
         <AboutScene />
         <ProcessExperience />

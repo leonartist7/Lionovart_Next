@@ -226,7 +226,7 @@ function Pane({
           <div className={styles.integratedFace} data-imagine-card={i}>
             <BenefitCard item={IMAGINE_BENEFITS[i]} index={i} artwork={card.image}
               code={card.code} serviceTitle={card.title} accent={card.accent} enabled={interactive}
-              foregroundCode={foregroundCode} />
+              foregroundCode={foregroundCode} studioFace />
           </div>
           {/* Hover reflections stay on the rim, off the shared paper. */}
           {armed ? (
@@ -353,6 +353,7 @@ export default function DisciplineSplit3D({
   const filmInView = useInView(joinedFilmRef);
   const filmVisible = filmMayStart && filmInView;
   const { running: previewRunning } = useDecorativeMotion(filmVisible && filmActive);
+  const { running: dotsRunning } = useDecorativeMotion(contentReady && filmInView);
   const activePoster = isDesktop ? poster : mobilePoster;
   const activeTeaser = previewRunning ? (isDesktop ? teaser : mobileTeaser) : undefined;
   const activeSource = isDesktop ? video : mobileVideo;
@@ -748,6 +749,8 @@ export default function DisciplineSplit3D({
           }}
         />
 
+        {contentReady && <div className={styles.studioDots}
+          aria-hidden="true" data-studio-dots data-dots-running={dotsRunning} />}
         <div ref={(node) => journey?.setVideo(node)}
           className="opening-video-anchor relative z-40 w-[min(80vw,360px)] min-[920px]:w-[min(82vw,1120px)]"
           style={{ '--panel-height': isDesktop ? 'calc(var(--opening-film-width) * 9 / 16)' : 'calc(var(--opening-film-width) * 16 / 27)' } as React.CSSProperties}>

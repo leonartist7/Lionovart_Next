@@ -6,9 +6,8 @@ export type Region = {
 };
 
 const chapters = [
-  ["[data-opening-mode=static] .lion-hero, [data-opening-mode=pinned]", "hero", "Hero", "Accueil", "dark"],
-  ["[data-studio-cards]", "studio", "Studio cards", "Cartes du studio", "dark"],
-  ["[data-opening-mode=pinned] [data-opening-cards-layer], [data-scene-layers] [data-opening-cards-layer]", "studio", "Studio film & cards", "Film et cartes", "dark"],
+  ["[data-opening-mode]", "hero", "Hero", "Accueil", "dark"],
+  ["[data-opening-cards-layer]", "studio", "Studio film & cards", "Film et cartes", "dark"],
   ["[data-card-exit]", "studio", "Studio film & cards", "Film et cartes", "dark"],
   ["[data-brand-statement]", "interlude", "Brand statement", "Vision de marque", "light"],
   ["#services", "services", "Services", "Services", "light"],

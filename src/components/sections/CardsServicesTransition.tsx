@@ -57,7 +57,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     let galleryDocTop: number | undefined;
     let galleryMedia: HTMLElement | null = null;
     let galleryFrame: CardRect | undefined;
-    let sources: { node:HTMLElement; base:BridgeFrame; reading:CardRect; label:ReadingLabel; unit:number; objectWidth:number; objectInset:number }[] = [];
+    let sources: { node:HTMLElement; base:BridgeFrame; reading:CardRect; label:ReadingLabel; unit:number; objectWidth:number; objectLeft:number; objectTop:number }[] = [];
     const mix = (a:number,b:number,p:number) => a+(b-a)*p;
     const rect = (node:Element):CardRect => { const r=node.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,height:r.height}; };
     const readLabel = (pane: HTMLElement, bounds: CardRect): ReadingLabel => {
@@ -176,9 +176,10 @@ export default function CardsServicesTransition({ children }: { children: ReactN
             const object=pane.querySelector<HTMLElement>('[data-floating-card-object]');
             const objectStyle = object && getComputedStyle(object);
             const objectWidth = objectStyle ? parseFloat(objectStyle.width) : 48;
-            const objectInset = objectStyle ? parseFloat(objectStyle.right) : 4;
+            const objectLeft = parseFloat(objectStyle?.left ?? '') || 0;
+            const objectTop = parseFloat(objectStyle?.top ?? '') || 0;
             const label = readLabel(pane, r);
-            return { node:pane, base:{...r,parentX,parentY,motionX:matrix.m41,motionY:matrix.m42}, reading:r, label, unit, objectWidth, objectInset };
+            return { node:pane, base:{...r,parentX,parentY,motionX:matrix.m41,motionY:matrix.m42}, reading:r, label, unit, objectWidth, objectLeft, objectTop };
           });
           if(pointer) pointer.style.transform=savedPointer ?? '';
           if (portrait) {
@@ -229,7 +230,7 @@ export default function CardsServicesTransition({ children }: { children: ReactN
             size: mix(desired.height * reading.size, merged.size, pose.white),
           };
         });
-        sources.forEach(({node:pane,base,objectWidth,objectInset},index)=>{
+        sources.forEach(({node:pane,base,objectWidth,objectLeft,objectTop:objectTopInset},index)=>{
           const target=destination[index];
           const desired=desiredFrames[index];
           const fitted=cardBridgeFrame(base,desired,1,1,false);
@@ -261,11 +262,11 @@ export default function CardsServicesTransition({ children }: { children: ReactN
           const objectSize = Math.min(104, desired.width * (portrait ? .23 : .09), desired.height * .36);
           const gap = Math.max(6, desired.width * .018);
           const groupLeft = portrait ? desired.width * .08 : desired.width * .92 - 3 * objectSize - 2 * gap;
-          const objectRight = desired.width - groupLeft - index * (objectSize + gap) - objectSize;
+          const artLeft = groupLeft + index * (objectSize + gap);
           const objectTop = Math.max(8, desired.height * .055);
           pane.style.setProperty('--handoff-object', String(pose.objects));
-          pane.style.setProperty('--handoff-art-x', `${(objectInset - objectRight / identityX) * pose.assembly}px`);
-          pane.style.setProperty('--handoff-art-y', `${(objectTop / identityY - objectInset) * pose.assembly}px`);
+          pane.style.setProperty('--handoff-art-x', `${(artLeft / identityX - objectLeft) * pose.assembly}px`);
+          pane.style.setProperty('--handoff-art-y', `${(objectTop / identityY - objectTopInset) * pose.assembly}px`);
           pane.style.setProperty('--handoff-art-scale-x', String(mix(1, objectSize / (objectWidth * identityX), pose.assembly)));
           pane.style.setProperty('--handoff-art-scale-y', String(mix(1, objectSize / (objectWidth * identityY), pose.assembly)));
           // No rear card may share the selected card's stacking level.

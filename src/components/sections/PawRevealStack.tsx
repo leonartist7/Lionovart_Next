@@ -20,9 +20,9 @@ const BENEFITS = IMAGINE_BENEFITS;
 function artworkSource(source: string, width: number) {
   return source.includes("res.cloudinary.com/") ? source.replace("/image/upload/", `/image/upload/f_auto,q_auto,c_limit,w_${width}/`) : source;
 }
-export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, floatingArtwork, enabled = true, flow = false, foregroundCode = false }: {
+export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, studioFace = false, floatingArtwork, enabled = true, flow = false, foregroundCode = false }: {
   item: typeof BENEFITS[number]; index: number; artwork?: string; code?: string;
-  serviceTitle?: string; accent?: string; floatingArtwork?: string; enabled?: boolean; flow?: boolean; foregroundCode?: boolean;
+  serviceTitle?: string; accent?: string; studioFace?: boolean; floatingArtwork?: string; enabled?: boolean; flow?: boolean; foregroundCode?: boolean;
 }) {
   const integrated = !!artwork;
   const tr = usePublicCopy();
@@ -100,25 +100,24 @@ export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, 
     </div>
   </div>;
 
-  // eslint-disable-next-line @next/next/no-img-element
-  const art = artwork && <img src={artworkSource(artwork, 800)} alt="" loading="lazy" decoding="async"
-    srcSet={[240, 480, 800].map(width => `${artworkSource(artwork, width)} ${width}w`).join(", ")}
-    sizes={floatingArtwork ? "(min-width: 768px) 12vw, 31vw" : flow ? "(min-width: 1056px) 32vw, (min-width: 704px) 48vw, 100vw" : "(min-width: 768px) 32vw, 68vw"} />;
-  const seam = <div className={styles.cardSeam} data-card-seam>
-    <Image src={CARD_SEAM_IMAGE} alt="" fill sizes="(max-width: 999px) 90vw, (max-width: 2000px) 30vw, 560px" />
-  </div>;
+  const artworkImage = (sizes: string) => artwork && (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={artworkSource(artwork, 800)} alt="" loading="lazy" decoding="async"
+      srcSet={[240, 480, 800].map(width => `${artworkSource(artwork, width)} ${width}w`).join(", ")} sizes={sizes} />
+  );
+  const codeLabel = <span className={styles.pillarCode} data-benefit-code data-foreground={foregroundCode}>{code}</span>;
 
-  return <article className={styles.card} data-benefit-card data-benefit-index={index} data-scroll-title-skip data-integrated={integrated} data-flow={flow} data-editorial={Boolean(floatingArtwork)} data-revealed={open} data-phase={phase} data-show-benefit={showBenefit}>
+  return <article className={styles.card} data-benefit-card data-benefit-index={index} data-scroll-title-skip data-integrated={integrated} data-flow={flow} data-studio-face={studioFace} data-revealed={open} data-phase={phase} data-show-benefit={showBenefit}>
     {integrated && <div className={styles.benefitPaper} data-benefit-paper aria-hidden="true" />}
     {integrated && <header className={styles.integratedHeading} data-benefit-heading>
-      {!floatingArtwork && <div className={styles.integratedIdentity} data-benefit-identity>
-        <span className={styles.pillarCode} data-benefit-code data-foreground={foregroundCode}>{code}</span>
+      <div className={styles.integratedIdentity} data-benefit-identity>
+        {!studioFace && codeLabel}
         {accent && <p className={styles.serviceTagline} data-benefit-tagline>{accent}</p>}
-      </div>}
+      </div>
       {serviceTitle && <h3 className={styles.serviceTitle} data-benefit-service-title>{serviceTitle}</h3>}
-      {floatingArtwork && <Image className={styles.editorialObject} data-floating-card-object={code}
-        src={floatingArtwork} alt="" width={160} height={160} sizes="128px" />}
+      {floatingArtwork && <Image className={styles.flowObject} src={floatingArtwork} alt="" width={96} height={96} sizes="88px" />}
     </header>}
+    {integrated && studioFace && <div className={styles.studioCode}>{codeLabel}</div>}
     {!integrated && <div className={styles.cardTop}>
       <div className={styles.cardCopy}>
         <p className={styles.cardBody} data-benefit-measure="copy" aria-hidden={showBenefit}>{tr(item.body)}</p>
@@ -133,9 +132,9 @@ export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, 
         {details}
         <motion.div ref={coverRef} className={styles.detailCover} data-benefit-cover animate={cover} aria-hidden={integrated ? showBenefit : true}>
           {artwork && <>
-            {!floatingArtwork && <div className={styles.coverArtwork} aria-hidden="true" data-benefit-cover-art>
-              {art}
-            </div>}
+            <div className={styles.coverArtwork} aria-hidden="true" data-benefit-cover-art>
+              {artworkImage(flow ? "(min-width: 1056px) 32vw, (min-width: 704px) 48vw, 100vw" : "(min-width: 768px) 32vw, 68vw")}
+            </div>
             <div className={styles.integratedCopy}>
               <p data-benefit-title>{tr(item.title)}</p>
             </div>
@@ -145,16 +144,15 @@ export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, 
           <Image src={PAW_IMAGE} alt="" fill sizes="(max-width: 767px) 144px, (max-width: 2000px) 12vw, 240px" className={styles.pawImage} />
         </motion.div>
       </div>
-      {floatingArtwork ? <>
-        <div className={styles.editorialArt} data-curved-card-art aria-hidden="true">{art}</div>
-        <div className={styles.seamCarrier} aria-hidden="true">{seam}</div>
-      </> : <motion.div className={styles.seamCarrier} animate={cover} aria-hidden="true">
-        {seam}
-      </motion.div>}
+      {studioFace && artwork && <div className={styles.sideArtwork} data-curved-card-art aria-hidden="true">
+        {artworkImage("(max-width: 767px) 25vw, 160px")}
+      </div>}
+      <motion.div className={styles.seamCarrier} animate={cover} aria-hidden="true">
+        <div className={styles.cardSeam} data-card-seam>
+          <Image src={CARD_SEAM_IMAGE} alt="" fill sizes="(max-width: 999px) 90vw, (max-width: 2000px) 30vw, 560px" />
+        </div>
+      </motion.div>
     </div>
-    {floatingArtwork && <div className={styles.editorialFooter}>
-      <span className={styles.pillarCode} data-benefit-code>{code}</span>
-    </div>}
     <button ref={trigger} type="button" className={styles.cardToggle} aria-expanded={showBenefit} aria-busy={busy} aria-controls={panelId}
       aria-label={`${tr(showBenefit ? "Hide benefit" : "Reveal benefit")}: ${tr(item.title)}`} disabled={!enabled}
       onPointerDown={event => { if (event.isPrimary && event.button === 0) event.currentTarget.setPointerCapture(event.pointerId); }}

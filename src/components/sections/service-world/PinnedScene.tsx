@@ -136,9 +136,9 @@ export default function PinnedScene({ children, environment }: { children: React
         if (opacity > .5) current = surface.dataset.sceneChapter ?? current;
         // The carried service film keeps its original element and clock while
         // controls yield to the incoming chapter.
-        const carrying = chapter === 'services' && !document.hidden && handoff &&
-          ((opening && opening.serviceReveal > 0 && opening.progress < 1) ||
-           ((opening?.progress ?? 1) >= 1 && handoff.progress > 0 && handoff.progress < .90));
+        const carrying = chapter === 'services' && !document.hidden && handoff && opening &&
+          ((opening.serviceReveal > 0 && opening.progress < 1) ||
+           (opening.progress >= 1 && handoff.progress > 0 && handoff.progress < .90));
         const playing = active || Boolean(carrying);
         if (activeStates.get(surface) !== playing) {
           activeStates.set(surface, playing); onActive(playing);

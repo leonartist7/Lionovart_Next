@@ -187,3 +187,13 @@
 .world[data-world-mode=media] :global(:is([data-services-stage], [data-persistent-service-slot]) [data-screening-media]::after) {
   content: none;
 }
+
+/* Small light points remain visible at the perimeter without WebGL. */
+.world[data-world-mode=media] .environment::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--world-light);
+  background: radial-gradient(circle, #fff 0 .85px, #b1a18b75 1.05px, transparent 1.65px) center / 21px 21px;
+  mask-image: radial-gradient(ellipse 59% 70% at 50% 39%, transparent 44%, #000 97%);
+}

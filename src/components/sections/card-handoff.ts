@@ -57,7 +57,7 @@ export function cardHandoff(top: number, height: number, viewport: number) {
     sculpture: 1 - smooth((motionProgress - .53) / .055),
     pointer: 1 - smooth((motionProgress - .53) / .055),
     intro: 1,
-    light: smooth((motionProgress - daylightStart) / .30),
+    light: Math.max(smooth((motionProgress - daylightStart) / .30), interval(progress, [.64, .70])),
     proof: 1 - smooth(motionProgress / .05),
   };
 }

@@ -11,11 +11,11 @@ import WhatWeDo from "../WhatWeDo";
 import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
 import { useLionJourney } from "./LionJourney";
 
-export default function HeroOpening({ inFlow = false }: { inFlow?: boolean }) {
+export default function HeroOpening() {
   const { opening: openingRef, openingProgress } = useLionJourney()!;
   const scene = usePinnedScene();
   const reduced = useHydratedReducedMotion();
-  const readingFlow = inFlow || (scene?.staticLayout ?? reduced);
+  const readingFlow = scene?.staticLayout ?? reduced;
   const handoffEnd = 0.25 / 1.6;
   const [filmOwnsInput, setFilmOwnsInput] = useState(() => openingProgress.get() > handoffEnd);
   const heroOpacity = useTransform(openingProgress, [0, HERO_FADE_START, 0.26 / 1.6], [1, 1, 0]);
@@ -72,12 +72,10 @@ export default function HeroOpening({ inFlow = false }: { inFlow?: boolean }) {
   }, []);
 
   return (
-    <div ref={openingRef} className={inFlow ? "hero-opening" : "hero-opening hero-opening-pinned"} data-opening-mode={readingFlow ? "static" : "pinned"} data-opening-imagine="inline" data-nav-surface="dark">
-      {!inFlow && <>
-        <span id="what-we-build" className="opening-work-anchor" aria-hidden="true" />
-        <span id="imagine" className="opening-imagine-anchor" aria-hidden="true" />
-        <span id="problems" className="opening-imagine-anchor" aria-hidden="true" />
-      </>}
+    <div ref={openingRef} className="hero-opening hero-opening-pinned" data-opening-mode={readingFlow ? "static" : "pinned"} data-opening-imagine="inline" data-nav-surface="dark">
+      <span id="what-we-build" className="opening-work-anchor" aria-hidden="true" />
+      <span id="imagine" className="opening-imagine-anchor" aria-hidden="true" />
+      <span id="problems" className="opening-imagine-anchor" aria-hidden="true" />
       <ScenePortal><div className={journeyStyles.journey} data-scene-opening data-opening-imagine="inline">
       <div className="hero-opening-stage" data-opening-imagine="inline">
         <motion.div data-nova-section="hero" data-opening-hero className="opening-hero-layer"
@@ -85,7 +83,7 @@ export default function HeroOpening({ inFlow = false }: { inFlow?: boolean }) {
           <HeroTop />
         </motion.div>
         <div className="opening-work-layer" data-opening-cards-layer>
-          <WhatWeDo pinned={!inFlow} inFlow={inFlow} />
+          <WhatWeDo pinned />
         </div>
       </div>
       </div></ScenePortal>

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
-import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
 import { useInView } from "framer-motion";
 
 import { usePinnedScene } from './service-world/PinnedScene';
@@ -21,9 +20,6 @@ const SPLIT_VIDEO = "https://res.cloudinary.com/dgio9uutc/video/upload/v17909927
 const MOBILE_VIDEO = "https://res.cloudinary.com/dgio9uutc/video/upload/v1791007250/hero_demo_mobile.mp4";
 const VIDEO_POSTER = "https://res.cloudinary.com/dgio9uutc/video/upload/so_0,f_jpg,q_90/v1790992779/Demo_hero.jpg";
 const MOBILE_VIDEO_POSTER = "https://res.cloudinary.com/dgio9uutc/video/upload/so_0,f_jpg,q_90/v1791007250/hero_demo_mobile.jpg";
-
-const WIDE_TEASER = "/images/hero_img/studio-teaser-wide.gif";
-const PHONE_TEASER = "/images/hero_img/studio-teaser-portrait.gif";
 
 const CARDS = [
   {
@@ -67,51 +63,25 @@ function ReadingFilm() {
   </div>;
 }
 
-function ReadingCards({ editorial }: { editorial: boolean }) {
-  const tr = usePublicCopy();
-  const section = useRef<HTMLDivElement>(null);
-  const visible = useInView(section);
-  const { running } = useDecorativeMotion(visible);
-
-  useEffect(() => {
-    if (!editorial || !section.current) return;
-    const treatment = new URLSearchParams(location.search).get("cardsLight");
-    if (treatment === "right" || treatment === "off") section.current.dataset.cardsLight = treatment;
-  }, [editorial]);
-
-  return <div ref={section} className={editorial ? styles.cardSection : undefined}
-    data-opening-benefits data-studio-cards={editorial ? "" : undefined} data-cards-motion={running}>
-    {editorial && <>
-      <span className={styles.anchor} id="imagine" aria-hidden="true" />
-      <span className={styles.anchor} id="problems" aria-hidden="true" />
-      <div className={styles.atmosphere} aria-hidden="true" />
-    </>}
-    <div className={styles.cards}>
-      {CARDS.map((card, index) => <BenefitCard key={card.code} item={IMAGINE_BENEFITS[index]} index={index}
-        artwork={card.image} code={card.code} serviceTitle={tr(editorial && index === 0 ? "Branding" : card.title)}
-        accent={editorial ? undefined : tr(card.accent)} floatingArtwork={editorial ? FLOATING_ART[index] : undefined} flow />)}
-    </div>
-  </div>;
-}
-
-export default function WhatWeDo({ pinned = false, inFlow = false }: { pinned?: boolean; inFlow?: boolean }) {
+export default function WhatWeDo({ pinned = false }: { pinned?: boolean }) {
   const tr = usePublicCopy();
   const journey = useLionJourney();
-  const scene = usePinnedScene();
-  const readingFlow = inFlow || scene?.staticLayout;
+  const readingFlow = usePinnedScene()?.staticLayout ?? false;
+  const cards = CARDS.map((card, index) => ({ ...card, title: tr(index === 0 ? "Branding" : card.title),
+    accent: index === 0 ? undefined : tr(card.accent), body: tr(card.body) }));
   return (
     <section id="opening-work" data-nova-section="what-we-do" className={`${journey ? "opening-work" : "bg-bg-dark"}${pinned ? " opening-work-pinned" : ""} text-white`}>
-      {readingFlow ? <>
-        <div id={inFlow ? "what-we-build" : undefined} className={styles.flow} data-opening-static>
-          <ReadingFilm />
-          <TrustPlacement slot="video" />
-          {!inFlow && <ReadingCards editorial={false} />}
+      {readingFlow ? <div className={styles.flow} data-opening-static>
+        <ReadingFilm />
+        <TrustPlacement slot="video" />
+        <div className={styles.cards} data-opening-benefits>
+          {cards.map((card, index) => <BenefitCard key={card.code} item={IMAGINE_BENEFITS[index]} index={index}
+            artwork={card.image} code={card.code} serviceTitle={card.title} accent={card.accent}
+            studioFace flow floatingArtwork={FLOATING_ART[index]} />)}
         </div>
-        {inFlow && <ReadingCards editorial />}
-      </> : <DisciplineSplit3D cards={CARDS.map(card => ({ ...card, title: tr(card.title), accent: tr(card.accent), body: tr(card.body) }))} video={SPLIT_VIDEO} mobileVideo={MOBILE_VIDEO}
-        mobileVideoFallback={SPLIT_VIDEO}
-        poster={VIDEO_POSTER} mobilePoster={MOBILE_VIDEO_POSTER} teaser={WIDE_TEASER} mobileTeaser={PHONE_TEASER} pinned={pinned} />}
-      {!pinned && !inFlow && <div className="opening-proof-stage"><OpeningProof /></div>}
+      </div> : <DisciplineSplit3D cards={cards} video={SPLIT_VIDEO} mobileVideo={MOBILE_VIDEO}
+        mobileVideoFallback={SPLIT_VIDEO} poster={VIDEO_POSTER} mobilePoster={MOBILE_VIDEO_POSTER} pinned={pinned} />}
+      {!pinned && <div className="opening-proof-stage"><OpeningProof /></div>}
     </section>
   );
 }

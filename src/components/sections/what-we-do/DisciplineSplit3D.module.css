@@ -174,3 +174,37 @@
   line-height: .9;
   -webkit-text-stroke-color: color-mix(in srgb, #f5e5c2, #8e7c64 var(--identity-paper, 0%));
 }
+
+.floatingObject {
+  right: auto;
+  left: 8%;
+  top: clamp(4.75rem, 6vw, 6.25rem);
+  transform-origin: top left;
+}
+
+@media (width < 768px) and ((width < 600px) or (aspect-ratio < 6/5)) {
+  .floatingObject { left: .75rem; top: clamp(2.75rem, 12vw, 3.5rem); }
+  .pane:has(:global([data-studio-face=true])) .floatingCarrier { visibility: visible; }
+}
+
+.studioDots {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: clip;
+  opacity: var(--handoff-ambient, 1);
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 67% 60% at 50% 53%, transparent 28%, #000 92%);
+}
+.studioDots::before {
+  content: "";
+  position: absolute;
+  inset: -2rem;
+  background:
+    radial-gradient(circle, #fffaf1aa 0 .65px, transparent 1.4px) 0 0 / 31px 31px,
+    radial-gradient(circle, #fffaf188 0 .6px, transparent 1.25px) 19px 11px / 47px 47px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studioDots[data-dots-running=true]::before { animation: driftStudioDots 24s ease-in-out infinite alternate; }
+}
+@keyframes driftStudioDots { to { transform: translateY(-1.5rem); } }
