@@ -53,7 +53,7 @@
   height: 1px;
   scroll-margin-top: 0;
 }
-:global([data-pinned="true"]) .chapter { position: absolute; inset: 0; z-index: 5; min-height: 0; visibility: hidden; }
+:global([data-scene-layers]) .chapter { position: absolute; inset: 0; z-index: 5; min-height: 0; visibility: hidden; }
 
 .runway[data-brand-in-flow=true] { position: relative; pointer-events: auto; }
 

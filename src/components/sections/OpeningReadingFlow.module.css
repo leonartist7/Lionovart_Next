@@ -31,7 +31,8 @@
   width: min(100%, 84vw, 26rem);
   margin-inline: auto;
 }
-.mobileCards > article {
+.mobileCards > article[data-studio-face=true][data-integrated=true] {
+  margin: 0;
   border: 1px solid #beab9160;
   border-radius: .875rem;
   background: #08080af2;

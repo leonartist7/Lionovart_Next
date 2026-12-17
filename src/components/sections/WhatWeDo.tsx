@@ -80,7 +80,7 @@ export function MobileStudioCards() {
   const { scrollYProgress } = useScroll({ target: section, offset: ["start end", "center center"] });
   const x = useTransform(scrollYProgress, [0, 1], ["64%", "0%"]);
   const opacity = useTransform(scrollYProgress, [0, .75], [0, 1]);
-  return <div ref={section} className={styles.mobileDeck} data-mobile-card-flow data-opening-benefits data-lenis-prevent>
+  return <div ref={section} className={styles.mobileDeck} data-mobile-card-flow data-opening-benefits data-nav-surface="dark" data-lenis-prevent>
     <BrandingBackdrop artwork={cards[0].image} x={available ? x : 0} opacity={available ? opacity : 1} />
     <div className={studioStyles.studioDots} data-studio-dots data-dots-running={running} aria-hidden="true" />
     <div className={styles.mobileCards}>
