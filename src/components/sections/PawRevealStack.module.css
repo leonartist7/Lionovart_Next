@@ -515,3 +515,45 @@
     opacity: .65;
   }
 }
+
+/* Continue the curved artwork into the right edge of the Branding header. */
+.brandingDetail {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 57%;
+  overflow: clip;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #0009 34%, #000 69%);
+}
+.brandingDetail img {
+  position: absolute;
+  inset: -14% 0;
+  height: 128%;
+  width: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 64% center;
+  transform: scale(1.32);
+  transform-origin: 64% center;
+}
+.brandingDetail[data-view="field"] img {
+  filter: blur(22px) saturate(1.25);
+  transform: scale(1.65);
+}
+@media (width < 768px) {
+  .brandingDetail { width: 49%; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .integratedHeading:has(.brandingDetail) { view-timeline-name: --branding-header; }
+    .brandingDetail img {
+      animation: brandingDrift linear both;
+      animation-timeline: --branding-header;
+    }
+    @keyframes brandingDrift {
+      from { translate: 0 7%; }
+      to { translate: 0 -7%; }
+    }
+  }
+}

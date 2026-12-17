@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { motion, useAnimation } from "framer-motion";
+import { useBrandingView } from "@/lib/branding-view";
 import Image from "next/image";
 import { Check, Minus, Plus } from "lucide-react";
 import { useLenis } from "lenis/react";
@@ -20,6 +21,15 @@ const BENEFITS = IMAGINE_BENEFITS;
 function artworkSource(source: string, width: number) {
   return source.includes("res.cloudinary.com/") ? source.replace("/image/upload/", `/image/upload/f_auto,q_auto,c_limit,w_${width}/`) : source;
 }
+function BrandingDetail({ artwork }: { artwork: string }) {
+  const view = useBrandingView();
+  return <span className={styles.brandingDetail} data-view={view} aria-hidden="true">
+    {/* The lateral panel and this enlarged detail share the same source and focal point. */}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={artworkSource(artwork, 480)} alt="" loading="lazy" decoding="async" />
+  </span>;
+}
+
 export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, floatingArtwork, enabled = true, flow = false, foregroundCode = false }: {
   item: typeof BENEFITS[number]; index: number; artwork?: string; code?: string;
   serviceTitle?: string; accent?: string; floatingArtwork?: string; enabled?: boolean; flow?: boolean; foregroundCode?: boolean;
@@ -111,6 +121,7 @@ export function BenefitCard({ item, index, artwork, code, serviceTitle, accent, 
   return <article className={styles.card} data-benefit-card data-benefit-index={index} data-scroll-title-skip data-integrated={integrated} data-flow={flow} data-editorial={Boolean(floatingArtwork)} data-revealed={open} data-phase={phase} data-show-benefit={showBenefit}>
     {integrated && <div className={styles.benefitPaper} data-benefit-paper aria-hidden="true" />}
     {integrated && <header className={styles.integratedHeading} data-benefit-heading>
+      {flow && floatingArtwork && code === "LION" && artwork && <BrandingDetail artwork={artwork} />}
       {!floatingArtwork && <div className={styles.integratedIdentity} data-benefit-identity>
         <span className={styles.pillarCode} data-benefit-code data-foreground={foregroundCode}>{code}</span>
         {accent && <p className={styles.serviceTagline} data-benefit-tagline>{accent}</p>}
