@@ -1,0 +1,24 @@
+.layer {
+  position: absolute;
+  inset: 5% -3% 3% auto;
+  width: 55%;
+  pointer-events: none;
+  overflow: clip;
+  mask-image: linear-gradient(90deg, transparent, #0009 30%, #000 77%),
+    linear-gradient(180deg, transparent, #000 17% 83%, transparent);
+  mask-composite: intersect;
+}
+.layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 64% 52%;
+  opacity: .8;
+}
+.layer[data-branding-background="field"] img {
+  filter: blur(32px) saturate(1.2);
+  transform: scale(1.18);
+}
+@media (max-width: 767px) {
+  .layer { width: 70%; inset-block: 3% 6%; }
+}

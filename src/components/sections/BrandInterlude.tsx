@@ -8,8 +8,8 @@ import { useDissolveStage } from '@/hooks/useDissolveStage';
 import { ScenePortal, usePinnedScene } from './service-world/PinnedScene';
 import styles from './BrandInterlude.module.css';
 
-export default function BrandInterlude() {
-  const { runway, stage } = useDissolveStage();
+export default function BrandInterlude({ inFlow = false }: { inFlow?: boolean }) {
+  const { runway, stage } = useDissolveStage({ inFlow });
   const scene = usePinnedScene();
   const lenis = useLenis();
   const { released } = useIntroLifecycle();
@@ -20,7 +20,7 @@ export default function BrandInterlude() {
   // The initial hash can resolve against the reading layout before the
   // shared scene pins. Restore it using the ready scroll owner's geometry.
   useEffect(() => {
-    if (!scene?.target || !released || location.hash !== '#brand-principle') return;
+    if (inFlow || !scene?.target || !released || location.hash !== '#brand-principle') return;
     let next = 0;
     const frame = requestAnimationFrame(() => { next = requestAnimationFrame(() => {
       const marker = runway.current;
@@ -32,14 +32,10 @@ export default function BrandInterlude() {
       } else window.scrollTo({ top, behavior: 'instant' });
     }); });
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(next); };
-  }, [lenis, released, runway, scene?.target]);
+  }, [lenis, released, runway, scene?.target, inFlow]);
 
-  return <div ref={runway} id="brand-principle" className={styles.runway}>
-    <ScenePortal>
-      <div ref={stage} role="region" aria-labelledby={title} className={styles.chapter}
+  const chapter = <div ref={stage} role="region" aria-labelledby={title} className={styles.chapter}
         data-scene-chapter="interlude" data-brand-statement data-nav-surface="light">
-        <span aria-hidden="true" className={styles.die} />
-        <span aria-hidden="true" className={styles.proof} />
         <div className={styles.copy}>
           <h2 id={title}>
             {french ? 'Votre marque fait une promesse.' : 'Your brand makes the promise.'}{' '}
@@ -49,7 +45,8 @@ export default function BrandInterlude() {
             ? 'Nous relions stratégie, design, contenu et technologie pour offrir une expérience cohérente à chaque point de contact.'
             : 'We connect strategy, design, content and technology so customers get the same experience wherever they meet your brand.'}</p>
         </div>
-      </div>
-    </ScenePortal>
+      </div>;
+  return <div ref={runway} id="brand-principle" className={styles.runway} data-brand-in-flow={inFlow}>
+    {inFlow ? chapter : <ScenePortal>{chapter}</ScenePortal>}
   </div>;
 }

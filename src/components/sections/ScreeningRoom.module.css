@@ -1,6 +1,7 @@
 .cardTransition { position: relative; z-index: 3; }
 .cardIntro { position: relative; }
 .cardExit { position: relative; height: 194svh; }
+.cardExit[data-natural-cards=true] { height: auto; pointer-events: auto; }
 .partnership { position: relative; z-index: 25; }
 .partnershipStage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .partnershipStage[data-dissolve-pinned=true], .galleryStage[data-dissolve-pinned=true] { position: fixed; inset: 0; height: 100svh; }

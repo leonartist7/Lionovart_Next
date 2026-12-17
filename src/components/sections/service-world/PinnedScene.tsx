@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { galleryProgress, galleryTravel, GALLERY_DEPTH_STEP } from '../gallery-journey';
 import { galleryLayout } from '../gallery-layout';
@@ -10,11 +10,18 @@ import { serviceGalleryHandoff } from '../service-gallery-handoff';
 import styles from './PinnedScene.module.css';
 import { createSceneReveal } from './scene-reveal';
 import { useStoryLayout } from './useStoryLayout';
+import { LANDSCAPE_FILM_QUERY } from '../lion-journey/opening-layout';
 
 type Chapter = { anchor: HTMLElement; surface: HTMLElement; onActive: (active: boolean) => void };
-type Scene = { galleryDock: HTMLDivElement | null; setGalleryDock: (node: HTMLDivElement | null) => void; cardSlots: readonly (HTMLElement | null)[]; registerCardSlot: (index: number, slot: HTMLElement | null) => void; target: HTMLDivElement | null; staticLayout: boolean; register: (chapter: Chapter) => () => void };
+type Scene = { galleryDock: HTMLDivElement | null; setGalleryDock: (node: HTMLDivElement | null) => void; cardSlots: readonly (HTMLElement | null)[]; registerCardSlot: (index: number, slot: HTMLElement | null) => void; target: HTMLDivElement | null; staticLayout: boolean; naturalCards: boolean; register: (chapter: Chapter) => () => void };
 const Context = createContext<Scene | null>(null);
 export const usePinnedScene = () => useContext(Context);
+
+function subscribeToOrientation(notify: () => void) {
+  const query = window.matchMedia(LANDSCAPE_FILM_QUERY);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+}
 
 /** One physical viewport owns every visual chapter. Document anchors only measure travel. */
 export default function PinnedScene({ children, environment }: { children: ReactNode; environment: ReactNode }) {
@@ -30,6 +37,8 @@ export default function PinnedScene({ children, environment }: { children: React
   const targetRef = useRef<HTMLDivElement | null>(null);
   const mount = useCallback((node: HTMLDivElement | null) => { targetRef.current = node; setTarget(node); }, []);
   const { enabled, reason } = useStoryLayout(targetRef);
+  const portrait = useSyncExternalStore(subscribeToOrientation, () => !matchMedia(LANDSCAPE_FILM_QUERY).matches, () => false);
+  const naturalCards = enabled && portrait;
   const chapters = useRef(new Set<Chapter>());
   const scheduleRef = useRef(() => {});
   const register = useCallback((chapter: Chapter) => {
@@ -41,9 +50,10 @@ export default function PinnedScene({ children, environment }: { children: React
     if (!root) return;
     root.dataset.storyStatic = String(!enabled);
     root.dataset.storyLayoutReason = reason;
+    root.dataset.phoneCardsFlow = String(naturalCards);
     window.dispatchEvent(new Event('lionovart:story-layout'));
-    return () => { delete root.dataset.storyStatic; delete root.dataset.storyLayoutReason; };
-  }, [enabled, reason]);
+    return () => { delete root.dataset.storyStatic; delete root.dataset.storyLayoutReason; delete root.dataset.phoneCardsFlow; };
+  }, [enabled, reason, naturalCards]);
   useEffect(() => {
     if (!enabled || !target) return;
     let frame = 0;
@@ -51,6 +61,8 @@ export default function PinnedScene({ children, environment }: { children: React
     const reveal = createSceneReveal(target);
     let dirty = true, reads = 0;
     let exitBounds: { top: number; height: number } | null = null;
+    let naturalTop: number | undefined;
+    let openingSurface: HTMLElement | null = null;
     let galleryBounds: { top: number; height: number } | null = null;
     let galleryCount = 0;
     let media: HTMLElement | null = null;
@@ -64,7 +76,10 @@ export default function PinnedScene({ children, environment }: { children: React
       dirty = false;
       const y = scrollY;
       const exit = root?.querySelector<HTMLElement>('[data-card-exit]')?.getBoundingClientRect();
-      exitBounds = exit ? { top: y + exit.top, height: exit.height } : null;
+      exitBounds = exit && !naturalCards ? { top: y + exit.top, height: exit.height } : null;
+      const deck = naturalCards ? root?.querySelector('[data-mobile-card-flow]')?.getBoundingClientRect() : undefined;
+      naturalTop = deck ? y + deck.top : undefined;
+      openingSurface = target.querySelector('[data-scene-opening]');
       const gallery = root?.querySelector<HTMLElement>('[data-gallery-runway]')?.getBoundingClientRect();
       galleryBounds = gallery ? { top: y + gallery.top, height: gallery.height } : null;
       galleryCount = Number(target.querySelector<HTMLElement>('[data-gallery-stage]')?.dataset.galleryRows) || 0;
@@ -89,6 +104,11 @@ export default function PinnedScene({ children, environment }: { children: React
       if (dirty) measure();
       let current = 'opening';
       const y = scrollY;
+      if (naturalTop !== undefined) {
+        const exit = Math.max(0, Math.min(innerHeight, y + innerHeight - naturalTop));
+        target.style.setProperty('--opening-flow-exit', `${-exit}px`);
+        if (openingSurface) openingSurface.inert = exit >= innerHeight;
+      }
       const opening = exitBounds ? cardHandoff(exitBounds.top - y, exitBounds.height, innerHeight) : null;
       const handoff = galleryBounds ? serviceGalleryHandoff(galleryBounds.top - y, innerHeight) : null;
       for (const registered of chapters.current) {
@@ -98,13 +118,7 @@ export default function PinnedScene({ children, environment }: { children: React
         const top = cached.top - y, bottom = cached.bottom - y;
         const chapter = surface.dataset.sceneChapter;
         let opacity = chapterOpacity(top, bottom, innerHeight);
-        if (chapter === 'interlude' && opening) {
-          opacity = opening.interlude;
-          if (opacity > .001) {
-            const travel = Math.max(-1, Math.min(1, (opening.progress - .762) / .122));
-            surface.style.setProperty('--proof-travel', travel.toFixed(3));
-          }
-        }
+        if (chapter === 'interlude' && opening) opacity = opening.interlude;
         if (handoff && chapter === 'services') {
           // Media reveal owns the entrance; its field must not be multiplied
           // by the generic chapter fade. Copy/atmosphere have a separate gate.
@@ -183,18 +197,20 @@ export default function PinnedScene({ children, environment }: { children: React
     void document.fonts.ready.then(refreshGeometry); sync();
     return () => {
       reveal.dispose();
+      target.style.removeProperty('--opening-flow-exit');
+      if (openingSurface) openingSurface.inert = false;
       cancelAnimationFrame(frame); resize.disconnect(); fitted.disconnect(); replacements.disconnect(); locale.disconnect(); scheduleRef.current = () => {};
       window.removeEventListener('scroll', schedule); window.removeEventListener('resize', refreshGeometry);
       window.removeEventListener('pageshow', refreshGeometry); document.removeEventListener('visibilitychange', schedule);
       window.removeEventListener('lionovart:story-layout', refreshGeometry);
       document.removeEventListener('load', refreshGeometry, true);
     };
-  }, [enabled, target]);
-  const context = useMemo(() => ({ target: enabled ? target : null, staticLayout: !enabled, register, cardSlots, registerCardSlot, galleryDock, setGalleryDock }), [enabled, target, register, cardSlots, registerCardSlot, galleryDock]);
+  }, [enabled, target, naturalCards]);
+  const context = useMemo(() => ({ target: enabled ? target : null, staticLayout: !enabled, naturalCards, register, cardSlots, registerCardSlot, galleryDock, setGalleryDock }), [enabled, target, naturalCards, register, cardSlots, registerCardSlot, galleryDock]);
   return <Context.Provider value={context}>
     <div className={styles.viewport} data-pinned-scene data-pinned={enabled}>
       {environment}
-      <div ref={mount} className={styles.layers} data-scene-layers />
+      <div ref={mount} className={styles.layers} data-scene-layers data-natural-cards={naturalCards} />
     </div>
     <div className={styles.runways} data-scene-runways data-pinned={enabled}>{children}</div>
   </Context.Provider>;

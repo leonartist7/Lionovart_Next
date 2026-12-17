@@ -5,13 +5,13 @@ import { STORY_STATIC_QUERY } from '@/components/sections/gallery-layout';
 import { chapterOpacity } from '@/components/sections/chapter-dissolve';
 
 /** Fixed visual stage, ordinary document runway, complete static accessibility fallback. */
-export function useDissolveStage() {
+export function useDissolveStage({ inFlow = false }: { inFlow?: boolean } = {}) {
   const scene = usePinnedScene();
   const runway = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   useEffect(() => {
     const anchor = runway.current, surface = stage.current;
-    if (!anchor || !surface) return;
+    if (!anchor || !surface || inFlow) return;
     if (scene?.target) {
       surface.dataset.dissolvePinned = 'false';
       return scene.register({ anchor, surface, onActive: setActive });
@@ -46,6 +46,6 @@ export function useDissolveStage() {
       surface.style.removeProperty('opacity'); surface.style.removeProperty('visibility'); surface.style.removeProperty('pointer-events');
       surface.inert = false; delete surface.dataset.dissolvePinned;
     };
-  }, [runway, stage, scene]);
+  }, [runway, stage, scene, inFlow]);
   return { runway, stage, active };
 }

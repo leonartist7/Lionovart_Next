@@ -2,9 +2,12 @@
 
 import { useRef, useSyncExternalStore } from "react";
 import { usePublicCopy } from "@/hooks/usePublicCopy";
-import { useInView } from "framer-motion";
+import { useInView, useScroll, useTransform } from "framer-motion";
+import { useDecorativeMotion } from "@/hooks/useDecorativeMotion";
+import studioStyles from "./what-we-do/DisciplineSplit3D.module.css";
 
 import { usePinnedScene } from './service-world/PinnedScene';
+import BrandingBackdrop from "./BrandingBackdrop";
 import { BenefitCard } from './PawRevealStack';
 import { FLOATING_ART, IMAGINE_BENEFITS } from './imagine-benefits';
 import { LANDSCAPE_FILM_QUERY } from './lion-journey/opening-layout';
@@ -63,24 +66,51 @@ function ReadingFilm() {
   </div>;
 }
 
-export default function WhatWeDo({ pinned = false }: { pinned?: boolean }) {
+function useStudioCards() {
   const tr = usePublicCopy();
-  const journey = useLionJourney();
-  const readingFlow = usePinnedScene()?.staticLayout ?? false;
-  const cards = CARDS.map((card, index) => ({ ...card, title: tr(index === 0 ? "Branding" : card.title),
+  return CARDS.map((card, index) => ({ ...card, title: tr(index === 0 ? "Branding" : card.title),
     accent: index === 0 ? undefined : tr(card.accent), body: tr(card.body) }));
+}
+
+export function MobileStudioCards() {
+  const cards = useStudioCards();
+  const section = useRef<HTMLDivElement>(null);
+  const visible = useInView(section);
+  const { running, available } = useDecorativeMotion(visible);
+  const { scrollYProgress } = useScroll({ target: section, offset: ["start end", "center center"] });
+  const x = useTransform(scrollYProgress, [0, 1], ["64%", "0%"]);
+  const opacity = useTransform(scrollYProgress, [0, .75], [0, 1]);
+  return <div ref={section} className={styles.mobileDeck} data-mobile-card-flow data-opening-benefits data-lenis-prevent>
+    <BrandingBackdrop artwork={cards[0].image} x={available ? x : 0} opacity={available ? opacity : 1} />
+    <div className={studioStyles.studioDots} data-studio-dots data-dots-running={running} aria-hidden="true" />
+    <div className={styles.mobileCards}>
+      {cards.map((card, index) => <BenefitCard key={card.code} item={IMAGINE_BENEFITS[index]} index={index}
+        artwork={card.image} code={card.code} serviceTitle={card.title} accent={card.accent}
+        studioFace floatingArtwork={FLOATING_ART[index]} />)}
+    </div>
+  </div>;
+}
+
+export default function WhatWeDo({ pinned = false }: { pinned?: boolean }) {
+  const journey = useLionJourney();
+  const scene = usePinnedScene();
+  const readingFlow = scene?.staticLayout ?? false;
+  const cards = useStudioCards();
   return (
     <section id="opening-work" data-nova-section="what-we-do" className={`${journey ? "opening-work" : "bg-bg-dark"}${pinned ? " opening-work-pinned" : ""} text-white`}>
       {readingFlow ? <div className={styles.flow} data-opening-static>
         <ReadingFilm />
         <TrustPlacement slot="video" />
-        <div className={styles.cards} data-opening-benefits>
+        <div className={styles.cardsBackdrop}>
+          <BrandingBackdrop artwork={cards[0].image} />
+          <div className={styles.cards} data-opening-benefits>
           {cards.map((card, index) => <BenefitCard key={card.code} item={IMAGINE_BENEFITS[index]} index={index}
             artwork={card.image} code={card.code} serviceTitle={card.title} accent={card.accent}
             studioFace flow floatingArtwork={FLOATING_ART[index]} />)}
+          </div>
         </div>
       </div> : <DisciplineSplit3D cards={cards} video={SPLIT_VIDEO} mobileVideo={MOBILE_VIDEO}
-        mobileVideoFallback={SPLIT_VIDEO} poster={VIDEO_POSTER} mobilePoster={MOBILE_VIDEO_POSTER} pinned={pinned} />}
+        mobileVideoFallback={SPLIT_VIDEO} poster={VIDEO_POSTER} mobilePoster={MOBILE_VIDEO_POSTER} pinned={pinned} filmOnly={scene?.naturalCards} />}
       {!pinned && <div className="opening-proof-stage"><OpeningProof /></div>}
     </section>
   );

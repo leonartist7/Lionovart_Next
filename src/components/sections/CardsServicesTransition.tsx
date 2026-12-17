@@ -8,18 +8,21 @@ import { serviceGalleryHandoff } from './service-gallery-handoff';
 import { cardHandoff } from './card-handoff';
 import { cardLettering, cardTailOpacity } from './card-lettering';
 import BrandInterlude from './BrandInterlude';
+import { MobileStudioCards } from './WhatWeDo';
 import styles from './ScreeningRoom.module.css';
 
 type ReadingLabel = { x: number; y: number; size: number };
 
 export default function CardsServicesTransition({ children }: { children: ReactNode }) {
   const scene = usePinnedScene();
+  const naturalCards = scene?.naturalCards ?? false;
   const intro = useRef<HTMLDivElement>(null), exit = useRef<HTMLDivElement>(null);
   const readingPose = useRef<number | null>(null), restorePose = useRef<number | null>(null), pendingPose = useRef<number | null>(null);
   const restoringFlow = useRef(false);
   // A short landscape viewport switches to the existing reading-flow layout.
   // Keep the same narrative beat across that ownership change.
   useEffect(() => {
+    if (naturalCards) return;
     const remember = () => {
       // Use the last reading state, rather than post-resize geometry: the
       // phone film reflows before the layout-change event is dispatched.
@@ -27,8 +30,9 @@ export default function CardsServicesTransition({ children }: { children: ReactN
     };
     window.addEventListener('lionovart:story-layout-will-change', remember);
     return () => window.removeEventListener('lionovart:story-layout-will-change', remember);
-  }, [scene?.staticLayout]);
+  }, [scene?.staticLayout, naturalCards]);
   useEffect(() => {
+    if (naturalCards) return;
     const remembered = restorePose.current;
     if (remembered === null) return;
     restorePose.current = null;
@@ -45,8 +49,9 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       restoringFlow.current = false;
     }); });
     return () => { cancelAnimationFrame(frame); restoringFlow.current = false; };
-  }, [scene?.staticLayout]);
+  }, [scene?.staticLayout, naturalCards]);
   useEffect(() => {
+    if (naturalCards) return;
     const node = (scene?.target?.querySelector('[data-scene-opening]') ?? intro.current) as HTMLElement | null, runway = exit.current;
     if (!node || !runway) return;
     const world = node.closest('[data-service-world]');
@@ -356,9 +361,12 @@ export default function CardsServicesTransition({ children }: { children: ReactN
       window.removeEventListener('lionovart:service-pose',schedule);
       window.removeEventListener('lionovart:story-layout',resize);media.removeEventListener('change', resize); document.fonts.removeEventListener('loadingdone',resize);
     };
-  }, [scene?.target, scene?.staticLayout, scene?.cardSlots]);
+  }, [scene?.target, scene?.staticLayout, scene?.cardSlots, naturalCards]);
   return <div className={styles.cardTransition} data-card-transition data-scroll-manual>
     <div ref={intro} className={styles.cardIntro}>{children}</div>
-    <div ref={exit} className={styles.cardExit} data-card-exit><BrandInterlude /></div>
+    <div ref={exit} className={styles.cardExit} data-card-exit data-natural-cards={naturalCards}>
+      {naturalCards && <MobileStudioCards />}
+      <BrandInterlude inFlow={naturalCards} />
+    </div>
   </div>;
 }

@@ -16,8 +16,9 @@ function chapterTop(chapter: ReviewChapter) {
   const world = document.querySelector<HTMLElement>("[data-service-world]");
   if (!world?.dataset.storyLayoutReason || world.dataset.storyLayoutReason === "pending") return;
   const { target, runway, progress } = chapters[chapter];
-  const flow = world.dataset.storyStatic === "true";
-  const anchor = world.querySelector(flow ? target : runway);
+  const phoneFlow = world.dataset.phoneCardsFlow === "true" && chapter !== "selected-work";
+  const flow = world.dataset.storyStatic === "true" || phoneFlow;
+  const anchor = world.querySelector(phoneFlow && chapter === "service-cards" ? "[data-mobile-card-flow]" : flow ? target : runway);
   if (!anchor) return;
   const bounds = anchor.getBoundingClientRect();
   const top = scrollY + bounds.top;

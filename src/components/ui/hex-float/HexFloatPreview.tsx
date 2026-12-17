@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { EffectAppearance } from "@/components/canvasui/effect-appearance";
 import { usePathname } from "next/navigation";
+import { selectBrandingView, useBrandingView } from "@/lib/branding-view";
 import { selectGalleryHex, useGalleryHex } from "@/lib/gallery-hex";
 import { readRegions, regionSelector, type Region } from "./regions";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -124,6 +125,7 @@ const options = [
 
 export default function HexFloatPreview() {
   const path = usePathname() ?? "/";
+  const brandingView = useBrandingView();
   const galleryHex = useGalleryHex();
   const homepage = path === "/" || /^\/(en|fr)\/?$/.test(path);
   const snapshot = useSyncExternalStore(subscribe, settingsSnapshot, () => "");
@@ -189,6 +191,18 @@ export default function HexFloatPreview() {
         </svg>
       </button>
       <div id={panelId} popover="auto" className={styles.panel}>
+        {homepage && <fieldset>
+          <legend>{french ? "Fond des cartes" : "Cards background"}</legend>
+          <div className={styles.options}>
+            {([["detail", "Detail crop", "Détail"], ["field", "Colour field", "Couleurs"]] as const).map(([value, en, fr]) => (
+              <label key={value}>
+                <input type="radio" name={panelId + "-branding"} checked={brandingView === value}
+                  onChange={() => selectBrandingView(value)} />
+                <span>{french ? fr : en}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>}
         <fieldset>
           <legend>{french ? "Effet" : "Effect"}</legend>
           <div className={styles.options}>

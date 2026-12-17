@@ -23,6 +23,7 @@ import { SPLIT_START, SPLIT_END } from "../lion-journey/motion";
 import { useLionJourney } from "../lion-journey/LionJourney";
 import TrustPlacement from "../TrustPlacement";
 import StudioFilmMedia from "../StudioFilmMedia";
+import BrandingBackdrop from "../BrandingBackdrop";
 import { BenefitCard } from "../PawRevealStack";
 import { FLOATING_ART, IMAGINE_BENEFITS } from "../imagine-benefits";
 import { LANDSCAPE_FILM_QUERY, usesLandscapeFilm, openingFrameCenters, openingCopyPose, openingSplitGap, openingPointerTilt, openingDocumentTop } from "../lion-journey/opening-layout";
@@ -47,6 +48,7 @@ interface Props {
   teaser?: string;
   mobileTeaser?: string;
   pinned?: boolean;
+  filmOnly?: boolean;
 }
 
 interface FilmFrame {
@@ -286,7 +288,7 @@ function Pane({
 export default function DisciplineSplit3D({
   cards, video, mobileVideo = video, videoFallback = video,
   mobileVideoFallback = mobileVideo, poster = "/images/hero_img/footage-07-poster.jpg",
-  mobilePoster = poster, teaser, mobileTeaser = teaser, pinned = false,
+  mobilePoster = poster, teaser, mobileTeaser = teaser, pinned = false, filmOnly = false,
 }: Props) {
   const journey = useLionJourney();
   const lenis = useLenis();
@@ -349,7 +351,7 @@ export default function DisciplineSplit3D({
   const scrollFlip = useTransform(scrollYProgress, [SPLIT_START, SPLIT_FINISH], [0, 1], { clamp: true });
   const rawOpeningProgress = journey?.openingProgress ?? scrollYProgress;
   // Keep the original film choreography; reserve the final third for Imagine.
-  const openingProgress = useTransform(rawOpeningProgress, p => Math.min(1, p * 1.6));
+  const openingProgress = useTransform(rawOpeningProgress, p => Math.min(filmOnly ? .38 : 1, p * 1.6));
   const filmInView = useInView(joinedFilmRef);
   const filmVisible = filmMayStart && filmInView;
   const { running: previewRunning } = useDecorativeMotion(filmVisible && filmActive);
@@ -370,6 +372,8 @@ export default function DisciplineSplit3D({
   // footage tints the head and makes it appear see-through.
   const pinnedWashOpacity = useTransform(openingProgress, [0, .36, .5], [0, 0, .3]);
   const flip = pinned ? openingFlip : scrollFlip;
+  const backdropX = useTransform(flip, [.35, 1], ["62%", "0%"], { ease: FRAME_EASE });
+  const backdropOpacity = useTransform(flip, [.35, .8], [0, 1]);
   const filmOpacity = useTransform(flip, [HANDOFF_START, FILM_FADE_END], [1, 0], { ease: FRAME_EASE });
   // Switch from the native film to matching pane crops while still joined.
   const joinedFilmOpacity = useTransform(flip, p => p <= HANDOFF_START ? 1 : 0);
@@ -749,7 +753,9 @@ export default function DisciplineSplit3D({
           }}
         />
 
-        {contentReady && <div className={styles.studioDots}
+        {!filmOnly && cards[0]?.image && <BrandingBackdrop artwork={cards[0].image}
+          x={reduce ? 0 : backdropX} opacity={reduce ? 1 : backdropOpacity} />}
+        {!filmOnly && contentReady && <div className={styles.studioDots}
           aria-hidden="true" data-studio-dots data-dots-running={dotsRunning} />}
         <div ref={(node) => journey?.setVideo(node)}
           className="opening-video-anchor relative z-40 w-[min(80vw,360px)] min-[920px]:w-[min(82vw,1120px)]"
@@ -768,7 +774,9 @@ export default function DisciplineSplit3D({
           </motion.div>
 
           {/* The original outline separates into three straight, fixed-size panels. */}
-          <motion.div ref={cardGroupRef} className={`opening-card-morph relative ${styles.hitPlane}`} inert={!contentReady && !reduce}
+          {filmOnly ? <div aria-hidden="true">
+            {cards.map(card => <div key={card.code} className={`opening-pane-sizing ${styles.paneSizer}`} />)}
+          </div> : <motion.div ref={cardGroupRef} className={`opening-card-morph relative ${styles.hitPlane}`} inert={!contentReady && !reduce}
             style={{ transform: cardTransform, opacity: reduce || filmFrame ? 1 : 0,
               transformStyle: "preserve-3d" }}>
           {/* Glass plane â€” tilts as one sheet so the three panes stay a single
@@ -821,7 +829,7 @@ export default function DisciplineSplit3D({
               }}
             />
           </motion.div>
-          </motion.div>
+          </motion.div>}
           {pinned && <motion.div ref={proofRef} className="opening-proof-stage" style={{ opacity: reduce ? 1 : proofPresence, transform: proofTransform }}>
             <div className={styles.captionStack}>
               <motion.div className={styles.captionLayer} data-opening-trust style={{ opacity: reduce ? 1 : trustOpacity }} aria-hidden={!reduce && !trustVisible} inert={!reduce && !trustVisible}><TrustPlacement slot="video" /></motion.div>

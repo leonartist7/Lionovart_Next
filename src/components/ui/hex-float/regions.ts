@@ -8,7 +8,8 @@ export type Region = {
 const chapters = [
   ["[data-opening-mode]", "hero", "Hero", "Accueil", "dark"],
   ["[data-opening-cards-layer]", "studio", "Studio film & cards", "Film et cartes", "dark"],
-  ["[data-card-exit]", "studio", "Studio film & cards", "Film et cartes", "dark"],
+  ["[data-mobile-card-flow]", "studio", "Studio cards", "Cartes du studio", "dark"],
+  ["[data-card-exit]:not([data-natural-cards=true])", "studio", "Studio film & cards", "Film et cartes", "dark"],
   ["[data-brand-statement]", "interlude", "Brand statement", "Vision de marque", "light"],
   ["#services", "services", "Services", "Services", "light"],
   ["#selected-work", "work", "Selected Work", "Réalisations", "light"],
@@ -20,7 +21,7 @@ const chapters = [
   ["#closing-cta", "contact", "Closing invitation", "Invitation finale", "dark"],
 ] as const;
 
-export const regionSelector = "main, section, footer, [data-nav-surface], [data-art-directed], [data-opening-cards-layer], [data-card-exit], [data-process-journey]";
+export const regionSelector = "main, section, footer, [data-nav-surface], [data-art-directed], [data-opening-cards-layer], [data-mobile-card-flow], [data-card-exit], [data-process-journey]";
 
 function toneOf(node: HTMLElement): Region["tone"] {
   for (let parent: HTMLElement | null = node; parent; parent = parent.parentElement) {

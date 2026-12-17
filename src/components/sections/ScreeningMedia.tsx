@@ -133,7 +133,7 @@ function PersistentServiceContent({ slot, position, children }: { slot: HTMLElem
 export function ServiceScreen({ service, variant, active, paused, onVariant }: { service: string; variant: number; active: boolean; paused: boolean; onVariant: (index: number) => void }) {
   const { locale } = useLanguage();
   const scene = usePinnedScene();
-  const persistent = !!scene?.target && scene.cardSlots.every(Boolean);
+  const persistent = !!scene?.target && !scene.naturalCards && scene.cardSlots.every(Boolean);
   const exhibits = serviceExhibits(service);
   const assets = serviceScreenAssets(service);
   return <div className={glass.stage} data-service-triptych data-persistent-frames={persistent} data-paused={paused || !active}

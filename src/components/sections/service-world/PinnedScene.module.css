@@ -49,3 +49,8 @@
 /* Only the transported service artwork belongs above the gallery. */
 .layers :global([data-scene-opening][data-gallery-transport=true]) { z-index: 7; visibility: hidden; }
 .layers :global([data-scene-opening][data-gallery-transport=true] [data-persistent-service-slot]) { visibility: visible; clip-path: inset(0); }
+
+/* The phone deck and white statement are document content above the shared
+   viewport. The original hero and film leave with the incoming deck. */
+:global([data-phone-cards-flow=true]) .runways { z-index: auto; }
+.layers[data-natural-cards=true] :global([data-scene-opening]) { translate: 0 var(--opening-flow-exit, 0px); }

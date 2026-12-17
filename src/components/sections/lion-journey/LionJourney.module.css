@@ -315,3 +315,7 @@
 .journey :global([data-trust-slot="video"] .trust-placement-content) { gap: .45rem; }
 .journey :global([data-trust-slot="video"] .opening-laurel img) { height: clamp(2rem, 5svh, 3rem); }
 .journey :global([data-opening-mode="static"] [data-opening-static]) { padding-block-start: 0; }
+
+:global([data-phone-cards-flow=true]) .journey :global(.hero-opening-pinned[data-opening-imagine="inline"]) {
+  height: calc(174svh + var(--hero-overflow, 0px));
+}

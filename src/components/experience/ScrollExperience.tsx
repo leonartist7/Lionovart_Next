@@ -106,6 +106,7 @@ export default function ScrollExperience({ children }: { children: ReactNode }) 
     const measure = () => {
       scenes = []; stops = [];
       const opening = document.querySelector<HTMLElement>(".hero-opening-pinned");
+      const flowDeck = document.querySelector<HTMLElement>("[data-mobile-card-flow]");
       if (opening) {
         const stage = (opening.closest("[data-service-world]") ?? opening).querySelector<HTMLElement>(".hero-opening-stage");
         const imagine = document.querySelector<HTMLElement>("[data-imagine-chapter]");
@@ -120,8 +121,9 @@ export default function ScrollExperience({ children }: { children: ReactNode }) 
         const inlineBenefits = opening.dataset.openingImagine === "inline";
         const timelineScale = integratedImagine ? 1.6 : 1;
         const cardStop: ScrollStop = { id: "cards", label: "LION · NOVA · ART",
-          y: inlineBenefits && reduced ? top(opening.querySelector(".opening-video-anchor") ?? opening) - 80 : start + span * .84 / timelineScale,
-          kind: "opening" };
+          y: flowDeck ? top(flowDeck) - 24
+            : inlineBenefits && reduced ? top(opening.querySelector(".opening-video-anchor") ?? opening) - 80 : start + span * .84 / timelineScale,
+          kind: flowDeck ? "section" : "opening" };
         const openingStops: ScrollStop[] = [
           { id: "hero", label: "Opening", y: start, kind: "opening" },
           { id: "film", label: "Studio film", y: start + span * .36 / timelineScale, kind: "opening" },
@@ -132,7 +134,7 @@ export default function ScrollExperience({ children }: { children: ReactNode }) 
         const frontStart = start + span * (inlineBenefits ? .84 : .525);
         scenes.push({ start, end, extent: end + extra, timelineSpan: span, inlineBenefits,
           frontReading: frontExtra ? { start: frontStart, end: frontStart + frontExtra } : undefined,
-          kind: "opening", stops: openingStops });
+          kind: "opening", stops: flowDeck ? openingStops.filter(stop => stop.kind === "opening") : openingStops });
         stops.push(...openingStops);
         if (inlineBenefits) stops.push({ ...cardStop, id: "imagine", label: "Card benefits" });
         document.documentElement.dataset.scrollOpeningStart = String(start);
@@ -219,6 +221,8 @@ export default function ScrollExperience({ children }: { children: ReactNode }) 
       // interpolated scroll frame, and reading holds cannot advance by themselves.
       eligible = false; clearTimeout(timer);
       if (unavailable()) return;
+      const naturalDeck = document.querySelector<HTMLElement>("[data-mobile-card-flow]")?.getBoundingClientRect();
+      if (naturalDeck && naturalDeck.top < innerHeight && naturalDeck.bottom > 0) return;
       const rested = stops.find(p => ["film", "cards", "imagine", "partnership"].includes(p.id) && Math.abs(p.y - scrollY) < 40);
       if (rested) sonic.current?.chapter(rested.id);
       const stop = chooseScrollStop({ mode, y: scrollY, gestureStart, direction, viewport: innerHeight, scenes, boundaries: stops });
@@ -286,7 +290,7 @@ export default function ScrollExperience({ children }: { children: ReactNode }) 
     };
     const resize = () => { cancel(); cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { frame = 0; measure(); }); };
     const observer = new ResizeObserver(resize);
-    for (const selector of [".hero-opening", "[data-imagine-chapter]", "[data-work-runway]", "#services", "#about", "#process"]) {
+    for (const selector of [".hero-opening", "[data-mobile-card-flow]", "[data-imagine-chapter]", "[data-work-runway]", "#services", "#about", "#process"]) {
       const el = document.querySelector(selector); if (el) observer.observe(el);
     }
     const passive = { passive: true, capture: true } as const;
@@ -299,6 +303,7 @@ export default function ScrollExperience({ children }: { children: ReactNode }) 
     window.addEventListener("resize", resize);
     window.addEventListener("load", resize);
     window.addEventListener("pageshow", resize);
+    window.addEventListener("lionovart:story-layout", resize);
     window.addEventListener("keydown", key);
     window.addEventListener("pointerdown", pause);
     window.addEventListener("click", click, true);
@@ -317,6 +322,7 @@ export default function ScrollExperience({ children }: { children: ReactNode }) 
       window.removeEventListener("touchcancel", touchEnd, true);
       lenis.off("scroll", onScroll); window.removeEventListener("resize", resize);
       window.removeEventListener("load", resize); window.removeEventListener("pageshow", resize);
+      window.removeEventListener("lionovart:story-layout", resize);
       window.removeEventListener("keydown", key); window.removeEventListener("pointerdown", pause);
       window.removeEventListener("click", click, true); window.removeEventListener("hashchange", hashNavigation);
       window.removeEventListener("pointerover", hover);
