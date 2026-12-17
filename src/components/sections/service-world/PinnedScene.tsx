@@ -98,13 +98,7 @@ export default function PinnedScene({ children, environment }: { children: React
         const top = cached.top - y, bottom = cached.bottom - y;
         const chapter = surface.dataset.sceneChapter;
         let opacity = chapterOpacity(top, bottom, innerHeight);
-        if (chapter === 'interlude' && opening) {
-          opacity = opening.interlude;
-          if (opacity > .001) {
-            const travel = Math.max(-1, Math.min(1, (opening.progress - .762) / .122));
-            surface.style.setProperty('--proof-travel', travel.toFixed(3));
-          }
-        }
+        if (chapter === 'interlude' && opening) opacity = opening.interlude;
         if (handoff && chapter === 'services') {
           // Media reveal owns the entrance; its field must not be multiplied
           // by the generic chapter fade. Copy/atmosphere have a separate gate.

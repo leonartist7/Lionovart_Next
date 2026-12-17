@@ -5,6 +5,7 @@ import { usePublicCopy } from "@/hooks/usePublicCopy";
 import { useInView } from "framer-motion";
 
 import { usePinnedScene } from './service-world/PinnedScene';
+import BrandingBackdrop from "./BrandingBackdrop";
 import { BenefitCard } from './PawRevealStack';
 import { FLOATING_ART, IMAGINE_BENEFITS } from './imagine-benefits';
 import { LANDSCAPE_FILM_QUERY } from './lion-journey/opening-layout';
@@ -74,10 +75,13 @@ export default function WhatWeDo({ pinned = false }: { pinned?: boolean }) {
       {readingFlow ? <div className={styles.flow} data-opening-static>
         <ReadingFilm />
         <TrustPlacement slot="video" />
-        <div className={styles.cards} data-opening-benefits>
+        <div className={styles.cardsBackdrop}>
+          <BrandingBackdrop artwork={cards[0].image} />
+          <div className={styles.cards} data-opening-benefits>
           {cards.map((card, index) => <BenefitCard key={card.code} item={IMAGINE_BENEFITS[index]} index={index}
             artwork={card.image} code={card.code} serviceTitle={card.title} accent={card.accent}
             studioFace flow floatingArtwork={FLOATING_ART[index]} />)}
+          </div>
         </div>
       </div> : <DisciplineSplit3D cards={cards} video={SPLIT_VIDEO} mobileVideo={MOBILE_VIDEO}
         mobileVideoFallback={SPLIT_VIDEO} poster={VIDEO_POSTER} mobilePoster={MOBILE_VIDEO_POSTER} pinned={pinned} />}

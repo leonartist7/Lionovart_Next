@@ -23,6 +23,7 @@ import { SPLIT_START, SPLIT_END } from "../lion-journey/motion";
 import { useLionJourney } from "../lion-journey/LionJourney";
 import TrustPlacement from "../TrustPlacement";
 import StudioFilmMedia from "../StudioFilmMedia";
+import BrandingBackdrop from "../BrandingBackdrop";
 import { BenefitCard } from "../PawRevealStack";
 import { FLOATING_ART, IMAGINE_BENEFITS } from "../imagine-benefits";
 import { LANDSCAPE_FILM_QUERY, usesLandscapeFilm, openingFrameCenters, openingCopyPose, openingSplitGap, openingPointerTilt, openingDocumentTop } from "../lion-journey/opening-layout";
@@ -370,6 +371,8 @@ export default function DisciplineSplit3D({
   // footage tints the head and makes it appear see-through.
   const pinnedWashOpacity = useTransform(openingProgress, [0, .36, .5], [0, 0, .3]);
   const flip = pinned ? openingFlip : scrollFlip;
+  const backdropX = useTransform(flip, [.35, 1], ["62%", "0%"], { ease: FRAME_EASE });
+  const backdropOpacity = useTransform(flip, [.35, .8], [0, 1]);
   const filmOpacity = useTransform(flip, [HANDOFF_START, FILM_FADE_END], [1, 0], { ease: FRAME_EASE });
   // Switch from the native film to matching pane crops while still joined.
   const joinedFilmOpacity = useTransform(flip, p => p <= HANDOFF_START ? 1 : 0);
@@ -749,6 +752,8 @@ export default function DisciplineSplit3D({
           }}
         />
 
+        {cards[0]?.image && <BrandingBackdrop artwork={cards[0].image}
+          x={reduce ? 0 : backdropX} opacity={reduce ? 1 : backdropOpacity} />}
         {contentReady && <div className={styles.studioDots}
           aria-hidden="true" data-studio-dots data-dots-running={dotsRunning} />}
         <div ref={(node) => journey?.setVideo(node)}
