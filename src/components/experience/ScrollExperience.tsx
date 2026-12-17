@@ -138,6 +138,16 @@ export default function ScrollExperience({ children }: { children: ReactNode }) 
         document.documentElement.dataset.scrollOpeningStart = String(start);
         document.documentElement.dataset.scrollOpeningEnd = String(end);
       }
+      if (!opening) {
+        for (const [selector, id, label] of [
+          ["#what-we-build", "film", "Studio film"],
+          ["#imagine", "cards", "LION · NOVA · ART"],
+          ["#imagine", "imagine", "Card benefits"],
+        ]) {
+          const anchor = document.querySelector(selector);
+          if (anchor) stops.push({ id, label, y: top(anchor) - 80, kind: "section" });
+        }
+      }
       const imagineHeading = document.querySelector("#imagine-heading");
       if (imagineHeading && !stops.some(s => s.id === "imagine")) {
         const stop: ScrollStop = { id: "imagine", label: "Imagine", y: top(imagineHeading) - 88, kind: "section" };

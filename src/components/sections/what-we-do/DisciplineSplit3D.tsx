@@ -24,13 +24,8 @@ import { useLionJourney } from "../lion-journey/LionJourney";
 import TrustPlacement from "../TrustPlacement";
 import StudioFilmMedia from "../StudioFilmMedia";
 import { BenefitCard } from "../PawRevealStack";
-import { IMAGINE_BENEFITS } from "../imagine-benefits";
+import { FLOATING_ART, IMAGINE_BENEFITS } from "../imagine-benefits";
 import { LANDSCAPE_FILM_QUERY, usesLandscapeFilm, openingFrameCenters, openingCopyPose, openingSplitGap, openingPointerTilt, openingDocumentTop } from "../lion-journey/opening-layout";
-const FLOATING_ART = [
-  "https://res.cloudinary.com/dgio9uutc/image/upload/v1791997395/lion-branding-320.avif",
-  "https://res.cloudinary.com/dgio9uutc/image/upload/v1791997928/nova-voice-agent-256.avif",
-  "https://res.cloudinary.com/dgio9uutc/image/upload/v1791998348/art-creative-256.avif",
-];
 
 // Locked tag style (flip to red here if preferred).
 interface Card {

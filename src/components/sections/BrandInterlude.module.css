@@ -100,14 +100,14 @@
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :global([data-story-static="true"]) .chapter { view-timeline-name: --brand-proof; }
-    :global([data-story-static="true"]) .die,
-    :global([data-story-static="true"]) .proof {
+    .chapter:not([data-pinned="true"] *) { view-timeline-name: --brand-proof; }
+    .chapter:not([data-pinned="true"] *) .die,
+    .chapter:not([data-pinned="true"] *) .proof {
       animation: proofDrift linear both;
       animation-timeline: --brand-proof;
     }
-    :global([data-story-static="true"]) .die { --drift: 1rem; }
-    :global([data-story-static="true"]) .proof { --drift: 2rem; }
+    .chapter:not([data-pinned="true"] *) .die { --drift: 1rem; }
+    .chapter:not([data-pinned="true"] *) .proof { --drift: 2rem; }
     @keyframes proofDrift {
       from { translate: 0 var(--drift); }
       to { translate: 0 calc(-1 * var(--drift)); }

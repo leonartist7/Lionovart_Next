@@ -1,6 +1,6 @@
 export const IMAGINE_BENEFITS = [
   {
-    title: "Look as good as your work.",
+    title: "Lead with confidence.",
     artwork: "https://res.cloudinary.com/dgio9uutc/image/upload/v1791991389/brand-value-500.avif",
     body: "Let your image reflect the quality of your work.",
     detail: "Trust, before a word.",
@@ -23,4 +23,10 @@ export const IMAGINE_BENEFITS = [
     stat: { value: "33", unit: "%", label: "Potential revenue lift from consistency", source: "https://www.prnewswire.com/news-releases/study-finds-companies-with-consistent-branding-can-see-up-to-33-increase-in-revenue-300967219.html", sourceLabel: "Survey: Lucidpress (2019)", qualifier: "Up to" },
     points: ["A recognisable voice", "A consistent world, everywhere"],
   },
+];
+
+export const FLOATING_ART = [
+  "https://res.cloudinary.com/dgio9uutc/image/upload/v1791997395/lion-branding-320.avif",
+  "https://res.cloudinary.com/dgio9uutc/image/upload/v1791997928/nova-voice-agent-256.avif",
+  "https://res.cloudinary.com/dgio9uutc/image/upload/v1791998348/art-creative-256.avif",
 ];

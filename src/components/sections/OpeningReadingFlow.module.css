@@ -3,3 +3,75 @@
 .film { position: relative; display: block; width: min(100%, 24rem); aspect-ratio: 9 / 16; height: auto; margin: 0 auto 3rem; object-fit: contain; background: #08080a; border-radius: 1rem; pointer-events: auto; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2rem; }
 @media (min-width: 768px), (min-width: 600px) and (min-aspect-ratio: 6/5) { .film { width: 100%; aspect-ratio: 16 / 9; } }
+
+/* The film and cards take up exactly the space their content needs. */
+.flow:has(+ .cardSection) {
+  scroll-margin-top: 5rem;
+  padding-block-end: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.flow:has(+ .cardSection) .film {
+  margin-block-end: clamp(.85rem, 2vw, 1.75rem);
+}
+
+.cardSection {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: clamp(2rem, 6vw, 6rem) max(1rem, env(safe-area-inset-right)) clamp(3rem, 8vw, 7rem) max(1rem, env(safe-area-inset-left));
+  --light-x: 9%;
+  --card-light: #71332665;
+  background: radial-gradient(ellipse at var(--light-x) 38%, var(--card-light), transparent 63%), #08080a;
+}
+
+.cardSection[data-cards-light="right"] { --light-x: 91%; --card-light: #6d563b70; }
+.cardSection[data-cards-light="off"] { --card-light: transparent; }
+.cardSection .cards {
+  position: relative;
+  width: min(100%, 80rem);
+  margin-inline: auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.75rem, 2vw, 1.75rem);
+}
+
+.anchor { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; scroll-margin-top: 5rem; pointer-events: none; }
+
+.atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  mask-image: radial-gradient(ellipse 68% 76% at 50% 50%, transparent 30%, #000 82%);
+  pointer-events: none;
+}
+
+.atmosphere::before, .atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: -3rem;
+  background: radial-gradient(circle, #fff9ee99 0 .6px, transparent 1.25px) center / 29px 29px;
+}
+
+.atmosphere::after {
+  background-size: 47px 47px;
+  background-position: 12px 21px;
+  opacity: .55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atmosphere::before, .atmosphere::after { animation: dotDrift 15s linear infinite paused; }
+  .atmosphere::after { --step: 47px; animation-duration: 24s; animation-direction: reverse; }
+  .cardSection[data-cards-motion="true"] .atmosphere::before,
+  .cardSection[data-cards-motion="true"] .atmosphere::after { animation-play-state: running; }
+}
+
+@keyframes dotDrift { to { transform: translateY(calc(-1 * var(--step, 29px))); } }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cardSection .cards > article { transition: transform .35s cubic-bezier(.22, 1, .36, 1), border-color .35s ease; }
+  .cardSection .cards > article:hover { transform: perspective(65rem) translateY(-4px) rotateX(2deg); border-color: #c9ad7a88; }
+}
+
+@media (width < 768px) {
+  .cardSection .cards { width: min(100%, 31rem); grid-template-columns: minmax(0, 1fr); }
+  .atmosphere { mask-image: linear-gradient(90deg, #000, transparent 34% 66%, #000); }
+}
