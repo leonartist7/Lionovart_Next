@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { transition as t, emptyBrief as b } from "../../src/lib/portal/kickoff.ts";
+const form={...b,service:"Website",action:"save"}, d=t(b,form,false);
+assert(d.revision===1);
+assert(!t(d,form,false));assert(!t(b,{...form,action:"submit"},false));assert(!t(b,form,true));
+const input={...d,goal:"Bookings",audience:"Visitors",action:"submit",stage:"accepted"};
+const s=t(d,input,false);assert.equal(s.stage,"submitted");
+assert(!t(d,{...input,goal:"a".repeat(1001)},false));
+assert(!t(s,{revision:2,action:"accept"},false));
+assert.equal(t(s,{revision:2,action:"return"},true).stage,"draft");
+assert.equal(t(s,{revision:2,action:"accept"},true).stage,"accepted");
+console.log("9 transition assertions passed");
