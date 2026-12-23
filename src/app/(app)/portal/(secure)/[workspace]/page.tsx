@@ -1,3 +1,6 @@
+import { Kickoff } from "@/components/portal/Kickoff";
+import { adminDb } from "@/lib/firebase-admin";
+import { emptyBrief, type Brief } from "@/lib/portal/kickoff";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -38,10 +41,20 @@ export default async function WorkspaceOverviewPage({
     ? await listPendingApprovals(access.workspace.id, access.membership.role)
     : [];
 
+  const mode = canAdd ? "studio" : roleAtLeast(access.membership.role, "collaborator") ? "client" : "read";
+  const brief = adminDb && access.workspace.status === "active"
+    ? await adminDb.collection("workspaces").doc(access.workspace.id).collection("onboarding").doc("kickoff")
+        .get().then(doc => (doc.data() as Brief | undefined) ?? emptyBrief)
+        .catch(() => null)
+    : undefined;
+
   return (
     <WorkspaceOverview
       workspaceName={access.workspace.name}
       firstName={session.name.split(" ")[0]}
+      kickoffSlot={brief ? (
+        <Kickoff key={access.workspace.id} initial={brief} mode={mode} slug={slug} hasProjects={projects.length > 0} />
+      ) : brief === null ? <p role="status">Brief unavailable. Reload to try again.</p> : undefined}
       workspaceSlug={slug}
       projects={projects}
       addProjectSlot={canAdd ? <ProjectFormDialog workspaceSlug={slug} /> : undefined}
