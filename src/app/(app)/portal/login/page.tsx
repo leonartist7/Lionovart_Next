@@ -14,8 +14,8 @@ export default async function PortalLoginPage() {
 
   return (
     <PortalSignIn
-      heading="Welcome back"
-      subheading="Sign in to your LIONOVART workspace."
+      heading="Open your workspace"
+      subheading="First visit? Open your invitation and use the email it was sent to. Returning members can sign in below."
     />
   );
 }
