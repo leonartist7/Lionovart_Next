@@ -20,6 +20,7 @@ export function WorkspaceOverview({
   firstName,
   workspaceSlug,
   projects,
+  kickoffSlot,
   addProjectSlot,
   awaitingApprovals = [],
 }: {
@@ -27,6 +28,7 @@ export function WorkspaceOverview({
   firstName: string;
   workspaceSlug: string;
   projects: ProjectWithMilestones[];
+  kickoffSlot?: React.ReactNode;
   addProjectSlot?: React.ReactNode;
   awaitingApprovals?: ApprovalCardData[];
 }) {
@@ -58,9 +60,10 @@ export function WorkspaceOverview({
           {workspaceName}
         </p>
         <h1 className="font-heading text-foreground text-3xl leading-[1.05] font-bold tracking-[-0.025em] md:mt-2 md:text-4xl">
-          Welcome back, {firstName}.
+          Welcome, {firstName}.
         </h1>
       </header>
+      {kickoffSlot}
 
       {projects.length === 0 ? (
         <section className="border-border bg-card mt-8 max-w-xl rounded-2xl border p-6 md:p-8">
