@@ -1,26 +1,8 @@
 import localFont from "next/font/local";
-import { DM_Sans, Playfair_Display } from "next/font/google";
-
-/**
- * Shared across both root layouts — `(site)` and `(app)` — so the marketing
- * site and the portal resolve the same font files and CSS variables.
- */
-
-export const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-dm-sans",
-  display: "swap",
-});
-
-/** Expressive marketing accents; never the default body or interface font. */
-export const playfairDisplay = Playfair_Display({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500"],
-  style: ["normal", "italic"],
-  variable: "--font-playfair-display",
-  display: "swap",
-  preload: false,
-});
+// Preview only: keep the bundled display face and let browsers load body fonts.
+import "./preview-fonts.css";
+export const dmSans = { variable: "preview-sans", className: "preview-sans", style: { fontFamily: '"DM Sans", Arial, sans-serif' } };
+export const playfairDisplay = { variable: "preview-serif-var", className: "preview-serif", style: { fontFamily: '"Playfair Display", Georgia, serif' } };
 
 // Only weights used in UI (medium/semibold/bold/black→700). Skip 200/300 to cut font bytes.
 export const clashDisplay = localFont({
